@@ -1,7 +1,8 @@
 # Source this file; it defines report_path_rewrite(), the single path rewrite
 # behind the record writers (flow/smoke/run-smoke.sh, flow/tile/run-synth.sh,
-# layout/run-par.sh). A record is committed evidence: it carries repo-relative
-# paths and a symbolic $PDK_ROOT only, never a host-absolute path.
+# layout/run-par.sh, layout/run-lvs.sh). A record is committed evidence: it
+# carries repo-relative paths and a symbolic $PDK_ROOT only, never a
+# host-absolute path.
 #
 # The PDK root is recognised first. The default install target is inside the
 # checkout (flow/.pdk-root, flow/pdk-root.sh), so stripping the checkout prefix

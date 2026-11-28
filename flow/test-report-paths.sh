@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# PDK-free test of the record path rewrite the smoke, tile synthesis and
-# place-and-route record writers share, flow/report-paths.sh (issue #205).
+# PDK-free test of the record path rewrite the smoke, tile synthesis,
+# place-and-route and LVS record writers share, flow/report-paths.sh (issue
+# #205).
 #
 #   flow/test-report-paths.sh
 #
@@ -14,7 +15,7 @@
 # Nothing is downloaded and no PDK, klt or yosys is needed. Sections 1-6 run
 # the rewrite as a text filter over fixture roots. Sections 7-8 read the
 # committed records as fixtures and never write them. Section 9 checks that the
-# three writers delegate. Section 10 copies flow/tile/run-synth.sh into a
+# four writers delegate. Section 10 copies flow/tile/run-synth.sh into a
 # scratch checkout and runs the copy against a fixture PDK store and a stub
 # klt, which is how the writer's own call -- its scratch argument, its
 # redirections and its provenance scan -- is exercised without the HDL tools.
@@ -199,7 +200,8 @@ rm "$work/rec/c.json" "$work/rec/d.json"
 # Every committed record is already in final form, so the rewrite its own
 # writer applies must return it unchanged from either PDK location.
 for pdk in "$local_pdk" "$external_pdk"; do
-  for rec in "$root/layout/records/step0-par.json" "$root"/flow/smoke/records/mcu*.json; do
+  for rec in "$root/layout/records/lvs.json" "$root/layout/records/step0-par.json" \
+      "$root"/flow/smoke/records/mcu*.json; do
     out="$(report_path_rewrite "$root" "$pdk" < "$rec")"
     [[ "$out" == "$(cat "$rec")" ]] || fail "$rec is changed by the rewrite (pdk=$pdk)"
   done
@@ -209,12 +211,12 @@ for pdk in "$local_pdk" "$external_pdk"; do
 done
 
 # ---------------------------------------------------------------- 8. committed evidence round-trips
-# Put back what the P&R writer stripped -- the checkout prefix on every
-# repo-relative path, and a real PDK root in place of $PDK_ROOT -- and the
-# rewrite must reproduce the committed record byte for byte from either PDK
-# location: the issue's check, on the real record.
-record="$root/layout/records/step0-par.json"
+# Put back what the P&R and LVS writers stripped -- the checkout prefix on
+# every repo-relative path, and a real PDK root in place of $PDK_ROOT -- and
+# the rewrite must reproduce the committed record byte for byte from either
+# PDK location: the issue's check, on the real records.
 for pdk in "$local_pdk" "$external_pdk"; do
+  record="$root/layout/records/step0-par.json"
   sed -E -e "s#\"(layout|flow)/#\"$checkout/\\1/#g" -e "s#\\\$PDK_ROOT#$pdk#g" \
     "$record" > "$work/raw-par.json"
   jq -e --arg checkout "$checkout" --arg map "$pdk/$layer_map" \
@@ -222,10 +224,20 @@ for pdk in "$local_pdk" "$external_pdk"; do
     "$work/raw-par.json" > /dev/null || fail "round trip: netlist or layer map was not expanded (pdk=$pdk)"
   report_path_rewrite "$checkout" "$pdk" < "$work/raw-par.json" | cmp -s - "$record" \
     || fail "round trip: the P&R record did not come back byte for byte (pdk=$pdk)"
+
+  record="$root/layout/records/lvs.json"
+  sed -E -e "s#\"(layout|flow)/#\"$checkout/\\1/#g" -e "s#\\\$PDK_ROOT#$pdk#g" \
+    "$record" > "$work/raw-lvs.json"
+  jq -e --arg checkout "$checkout" \
+    --arg spice "$pdk/gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/spice/gf180mcu_fd_sc_mcu7t5v0.spice" \
+    '.layout.path == ($checkout + "/layout/logic_tile_routed.gds") and .provenance.pin_order_sources[0].path == $spice' \
+    "$work/raw-lvs.json" > /dev/null || fail "round trip: layout or pin-order source was not expanded (pdk=$pdk)"
+  report_path_rewrite "$checkout" "$pdk" < "$work/raw-lvs.json" | cmp -s - "$record" \
+    || fail "round trip: the LVS record did not come back byte for byte (pdk=$pdk)"
 done
 
-# ---------------------------------------------------------------- 9. the three writers delegate
-for w in flow/smoke/run-smoke.sh flow/tile/run-synth.sh layout/run-par.sh; do
+# ---------------------------------------------------------------- 9. the four writers delegate
+for w in flow/smoke/run-smoke.sh flow/tile/run-synth.sh layout/run-par.sh layout/run-lvs.sh; do
   grep -q 'report-paths\.sh' "$root/$w" || fail "$w does not source flow/report-paths.sh"
   grep -q 'report_path_rewrite ' "$root/$w" || fail "$w does not call report_path_rewrite"
   grep -q 'PDK_ROOT#g' "$root/$w" && fail "$w carries its own \$PDK_ROOT substitution again"

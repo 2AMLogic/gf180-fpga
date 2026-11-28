@@ -25,6 +25,7 @@ export PDK="${PDK:-$(jq -er .smoke_variant "$root/flow/pdk.json")}"
 "$root/flow/setup-pdk.sh" --verify || exit 2
 cd "$root" || exit 1
 source "$root/flow/klt.sh" || exit 2
+source "$root/flow/report-paths.sh" || exit 2
 
 if [[ "${1:-}" == "--check" ]]; then
   klt lvs --check "layout/records/lvs.json"
@@ -34,5 +35,5 @@ fi
 pdk_root="$(cd "$PDK_ROOT" && pwd)"
 klt lvs - --format json < "layout/records/lvs-request.json" > "layout/records/lvs.json"
 echo "lvs: klt lvs exit=$? (0 match, 3 mismatch)"
-sed -i "s#$pdk_root#\$PDK_ROOT#g" "layout/records/lvs.json"
+report_path_rewrite "$root" "$pdk_root" -- "layout/records/lvs.json"
 klt env-provenance scan "layout/records/lvs.json"
