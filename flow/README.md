@@ -96,7 +96,7 @@ A stage that fails leaves its record as it was (an earlier record stays byte
 for byte; none is created) and makes the script exit non-zero, after the
 other library and the provenance scan have run. Those paths are
 regression-tested without a PDK in `flow/smoke/test-run-smoke.sh` (CI
-`smoke-runner` workflow).
+`flow-scripts` job).
 
 ### Which PDK root is used
 
