@@ -2,6 +2,18 @@
 
 Chronological record of merged PRs and closed issues (maintained by the Guide role; newest first).
 
+### 2026-11-29
+
+- **PR #222**: fix(flow): forward [VAR=val ...] in test-pdk-root.sh helpers, retire open-coded env blocks
+- **Issue #221** (closed): Forward [VAR=val ...] in flow/test-pdk-root.sh helpers and retire five open-coded env blocks
+- **PR #218**: ci: fold report-paths and smoke-runner workflows into flow-scripts
+- **Issue #217** (closed): Fold report-paths.yml and smoke-runner.yml into verification.yml's flow-scripts job
+
+### 2026-11-28
+
+- **PR #220**: fix(flow): route the LVS record writer through report_path_rewrite
+- **Issue #219** (closed): Retire inline $PDK_ROOT sed rewrite in layout/run-lvs.sh in favor of flow/report-paths.sh
+
 ### 2026-11-26
 
 - **PR #213**: fix(verification): reject bench tables that expand to no runs
