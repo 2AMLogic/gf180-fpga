@@ -2,6 +2,11 @@
 
 Chronological record of merged PRs and closed issues (maintained by the Guide role; newest first).
 
+### 2026-12-01
+
+- **PR #228**: chore: resync installed Loom surfaces (gated docs-only fast path)
+- **Issue #227** (closed): chore: resync installed Loom surfaces (docs-only fast-path siblings missing, judge/champion role copies behind host defaults)
+
 ### 2026-11-30
 
 - **PR #215**: chore: resync installed Loom surfaces
