@@ -2,6 +2,10 @@
 
 Chronological record of merged PRs and closed issues (maintained by the Guide role; newest first).
 
+### 2026-11-30
+
+- **PR #215**: chore: resync installed Loom surfaces
+
 ### 2026-11-29
 
 - **PR #222**: fix(flow): forward [VAR=val ...] in test-pdk-root.sh helpers, retire open-coded env blocks
