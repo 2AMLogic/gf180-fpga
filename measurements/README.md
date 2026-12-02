@@ -272,6 +272,70 @@ reports (synth/P&R/15-corner STA), the v6 SPEF phase and the reproducing
 `run-all.sh` live in that directory. No committed record, layout, spec row
 or pin is changed by it; the #27 decision is not taken there.
 
+## item7/ — post-route bitstream verification at the binding corner
+
+The 2026-12-02 run uses the 24 µm-pitch routed tile and its item 5 SPEF at
+`ss_125C_1v62`. At the 20 ns constraint, OpenROAD `26Q2-1164-g08f67ee5ec`
+reproduced −25.9176 ns worst setup slack. STA found 333 of 369 design nets
+in the SPEF and reported 1,037 reader warnings. The SDF is the output of
+that partially annotated STA run. [STA request](item7/sta.request.json) ·
+[STA report](item7/sta.report.json) · [input hashes](item7/inputs.sha256)
+
+**All 17 timed benches failed. All 17 zero-delay controls passed.** Each
+ran the stamped fixtures with `+mutate`, including the 15 corpus entries,
+`top_io` and `top_reg`. For example, `top_io` passed all 5,409 checks in
+the control and failed 179 with SDF. Item 7 grades **`unmet / check_failed`**
+with all 17 timed reports cited. [Per-case verdicts](item7/run.json) ·
+[Functional reports](item7/reports/) · [Signoff record](../manifests/gf180-fpga.signoff.json)
+
+Each timed report records partial annotation. Per run, klt dropped 3,912
+conditional IOPATH entries, 40 edge-sensitive `ifnone` IOPATH entries, four
+TIMINGCHECK sections and 370 zero-delay interconnects from bus input ports.
+The report's `typ` selects the middle delay in the SDF triples emitted at
+`ss_125C_1v62`. The stamped bench keeps its original sampling intervals,
+including 1 ns combinational checks and 5 ns clock half-pulses. Its failures
+show what that stimulus observed with the applied delays.
+
+### Replay from the repository root
+
+Run the archived SDF with the PDK in `flow/pdk.json`, the pinned klt 0.9.2
+environment and Icarus 13.0. Use a new directory for each run.
+
+```bash
+scratch=$(mktemp -d)
+measurements/item7/run.sh "$scratch/replay"
+```
+
+The measured suite exits 3 after writing all case results. The replay
+verifies the DEF, SPEF, routed netlist and uncompressed SDF hashes. For
+each control and timed run, it reads the netlist path from Icarus's
+`sim.vvp` source table and records that file's `compiled_netlist_sha256`
+in `run.json`. It checks the compiled bytes against the routed netlist
+for controls and against that netlist with klt's reported instance
+renames applied for timed runs.
+
+Each case's `work/<id>/{control,sdf}/` directory holds its klt request, raw report,
+compiler log and vvp transcript. The published reports strip the scratch
+prefix from the SDF filename. Log hashes cover the raw transcripts and can
+vary with the build directory. A link in vvp's build directory resolves the
+original fixture arguments.
+
+To re-emit the SDF, use the same OpenROAD build and run the following in Bash.
+
+```bash
+source flow/klt.sh
+source flow/pdk-root.sh
+export PDK_ROOT="$(pdk_root_resolve)"
+klt sta measurements/item7/sta.request.json --pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json > "$scratch/sta.json"
+sdf=$(jq -er '.corners[0].sdf.path' "$scratch/sta.json")
+sha256sum "$sdf"
+jq -r '.corners[0].sdf.content_hash' "$scratch/sta.json"
+```
+
+Each emission includes an OpenSTA `DATE` header. On replay, that header
+was the only byte difference. The archive preserves the exact SDF bytes
+used for all 17 timed runs. [Archived SDF](item7/logic_tile_routed.ss_125C_1v62.sdf.gz)
+
 ## Extract record shape — convention for future records (2026-11-15)
 
 A `klt extract --parasitics --spef` record committed **alongside its SPEF**
