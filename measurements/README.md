@@ -307,8 +307,14 @@ measurements/item7/run.sh "$scratch/replay"
 ```
 
 The measured suite exits 3 after writing all case results. The replay
-verifies the DEF, SPEF, netlist and uncompressed SDF hashes. Each case's
-`work/<id>/{control,sdf}/` directory holds its klt request, raw report,
+verifies the DEF, SPEF, routed netlist and uncompressed SDF hashes. For
+each control and timed run, it reads the netlist path from Icarus's
+`sim.vvp` source table and records that file's `compiled_netlist_sha256`
+in `run.json`. It checks the compiled bytes against the routed netlist
+for controls and against that netlist with klt's reported instance
+renames applied for timed runs.
+
+Each case's `work/<id>/{control,sdf}/` directory holds its klt request, raw report,
 compiler log and vvp transcript. The published reports strip the scratch
 prefix from the SDF filename. Log hashes cover the raw transcripts and can
 vary with the build directory. A link in vvp's build directory resolves the

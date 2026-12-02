@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,23 @@ def digest(path):
 
 def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def compiled_netlist_hash(vvp, renames):
+    # Icarus lists its input files at the end of the compiled program.
+    table = vvp.read_text().partition("\n:file_names ")[2]
+    sources = (Path(name) for name in re.findall(r'^\s*"(.+)";$', table, re.MULTILINE))
+    matches = [src for src in sources if src.name == NETLIST.name]
+    if len(matches) != 1:
+        raise ValueError(f"{vvp}: expected one {NETLIST.name} in the Icarus file table")
+    compiled = matches[0].read_bytes()
+    expected = NETLIST.read_bytes()
+    if renames:
+        names = {r["from"].encode(): r["to"].encode() for r in renames}
+        expected = re.sub(rb"\\(\S+)", lambda m: names.get(m[1], m[0]), expected)
+    if compiled != expected:
+        raise ValueError(f"{vvp}: compiled netlist differs from the expected bytes")
+    return "sha256:" + hashlib.sha256(compiled).hexdigest()
 
 
 def simulate(klt, out, case, models, sdf):
@@ -105,6 +123,9 @@ def simulate(klt, out, case, models, sdf):
         result["sdf"] = annotation
         if annotation is not None:
             raise ValueError("zero-delay control reports an SDF")
+    result["compiled_netlist_sha256"] = compiled_netlist_hash(
+        build / "sim.vvp", (annotation or {}).get("renamed", [])
+    )
     if (
         proc.returncode
         or report["status"] != "pass"
