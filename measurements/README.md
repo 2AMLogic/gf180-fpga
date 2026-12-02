@@ -6,8 +6,9 @@ a re-run lands as a new record.
 ## item5/ — T1 item 5 (issue #27)
 
 Routed tile `layout/logic_tile_routed.def`, library `gf180mcu_fd_sc_mcu7t5v0`,
-variant `gf180mcuD`, all 15 shipped corners. Tools: klt 0.9.1.dev112,
-OpenROAD `26Q3-1510-g6cb3f2b704`. Period **20 ns** on `clk` (spec row 5
+variant `gf180mcuD`, all 15 shipped corners. The STA and extraction reports
+record klt `0.9.1.dev112+g64a726282d8a`. STA used OpenROAD
+`26Q3-1510-g6cb3f2b704`. Period **20 ns** on `clk` (spec row 5
 fallback), I/O delays 0, ideal clock; pre-registered in a comment on #27
 before the first run and not changed. **The routed stream these records were
 measured on is no longer the committed one** — read "Superseded binding"
@@ -76,13 +77,11 @@ layout pin — and it is an RTL run: 23 bench runs, 22 of them over
 supersession bears on it. What generalises is the list's own criterion, read in
 both directions: a record under `item5/` sits outside this disclosure only when
 it names no layout input at all — no `provenance.input` pin and no
-`def`/`spef`/`gds` path — which describes `functional-item9.result.json` alone
-among the `item5/` JSON files; everything else measures the pinned stream or is
-derived from a record that did. (A bare `provenance.input is null` test would
-misfire here: it is true of the two request records too, which carry no
-`provenance` block either but are requests **for** the superseded runs, bound
-by the stream path they set — an absent key and a null value read the same to
-`jq`.)
+`def`/`spef`/`gds` path. Both `functional-item9.result.json` and the RTL
+requests and reports in `item5/func/` meet that criterion. The two STA
+requests also lack a `provenance` block, so a `jq` test for
+`provenance.input is null` would match them too. Their `def` paths bind
+them to the superseded runs.
 
 **No T1 claim rests on the superseded records, and no gate noticed the drift.**
 `manifests/gf180-fpga.signoff.json` grades item 5 `unmet` with `citation: null`
@@ -105,9 +104,10 @@ the SPEF, `item5/extract.report.json`, the two `item5/sta-*.request.json`
 records and this README are cited by no manifest entry. `item5/summarize_sta.py --check` does regenerate-and-compare
 `item5/setup-paths.md` against the two committed reports, but nothing in CI
 invokes it, and it too reads only the reports — never the stream they were
-measured on. A re-run
-against `ecf5be0a…` belongs to issue #27, which owns item 5, and would land as
-a new record rather than an edit to these.
+measured on. A re-run against `ecf5be0a…` has since landed as
+`item5-24um/` (issue #160, the measurement carve-out from #27 — see its
+section below); these records stay as recorded, and #27 keeps the item 5
+decision and grade.
 
 ### Why these numbers and `layout/records/step0-par.json` disagree (leading hypothesis, not measured)
 
@@ -172,18 +172,102 @@ Either way the `klt sta` result stands as recorded: item 5 is `unmet`.
   the reader warns that the SPEF's flattened names are not found
   (918 reader warnings, see `spef_annotation` in the report). The SPEF run is
   therefore a lower bound on parasitic impact, not a full post-route claim.
-- **Functional:** the 23 stamped bench runs pass in the plain-Verilog runner
-  (0 failures, negative control fails as required; `item5/functional-item9.result.json`).
-  Additionally (re-run 2026-11-05, klt 0.9.0 via `testbench.verilog_top`, the
-  path klayout-tools#4996 pointed to), the six benches that need no plusargs
-  were run through `klt functional-verification`; requests and reports are under
-  `item5/func/` (`lut4_slice`, `logic_tile`, `logic_tile_gapfill`,
-  `logic_tile_routed`, `switch_matrix`, `lut4_ff_bel_equiv`): 6/6 `pass`. The
-  bitstream-level benches (`tb_logic_tile_bitstream.v`, driven by `+bin= +map=
-  +wiring=`) cannot be expressed as a request because the Verilog-bench form has
-  no plusargs field (filed as 2AMLogic/klayout-tools#5006), so they remain
-  covered only by the runner result above. The tool reports one synthetic test
-  per bench, not per-case rows.
+- **Functional:** The plain-Verilog runner (`verification/runner.py --vvp`)
+  produced `item5/functional-item9.result.json`. All 23 runs passed, and
+  both negative controls failed as expected. The runner supplied plusargs
+  to 17 bitstream runs, including `+bin=`, `+map=`, `+wiring=` and
+  `+design=`. The other six runs used none. In klt 0.9.0, the Verilog-top
+  path of `klt functional-verification` rejected `testbench.plusargs`,
+  preventing it from running those 17 cases (2AMLogic/klayout-tools#5006).
+  On 2026-11-05, all six plusarg-free benches also passed under klt 0.9.0
+  using `testbench.verilog_top` (2AMLogic/klayout-tools#4996).
+  [Their requests and reports](item5/func/) cover `lut4_slice`, `logic_tile`,
+  `logic_tile_gapfill`, `logic_tile_routed`, `switch_matrix` and
+  `lut4_ff_bel_equiv`. Each report records one synthetic test per bench.
+  The item text calls for a separate cocotb report.
+
+A re-run against `ecf5be0a…` landed as `item5-24um/` (issue #160, the
+measurement carve-out from #27); the records above stay as recorded. #27
+keeps the item 5 decision and grade.
+
+## item5-24um/ — item 5 re-measured on the committed 24 µm stream (issue #160)
+
+The same pre-registration as `item5/` — 20 ns on `clk`, I/O delays 0, ideal
+clock, all 15 `gf180mcu_fd_sc_mcu7t5v0` corners, not re-tuned — re-run
+against the **committed** stream: every report's
+`provenance.input.content_hash` pins `layout/logic_tile_routed.gds`
+(`ecf5be0a…`) or `layout/logic_tile_routed.def` (`0b8fa71b…`). Tools: klt
+**0.9.0**, OpenROAD `26Q4-1310-g98c6045c72`, gf180mcuD at open_pdks
+`f6eeac7…`. Run on the batch fleet's heavy image via `repo-script-submit.py`
+(job `rs-20261120T230454Z-3a7acf33-s00`, 2026-11-20; the deployed AMI
+resolves no `PDK_ROOT`, so the job bootstrapped the pinned PDK with ciel
+into a run-local store) by `run-fleet.sh` + `requirements-fleet.txt` in this
+directory; nothing ran on a dispatch host.
+
+To reproduce the fleet run, use a checkout of `674e448` and submit
+`measurements/item5-24um/run-fleet.sh` with the adjacent
+`requirements-fleet.txt`. The script reads that checkout’s `flow/pdk.json`,
+which pins klt 0.9.0 and KLayout 0.30.12.
+
+| File | What |
+| --- | --- |
+| `item5-24um/sta-lef-only.{request,report}.json` | `klt sta`, 15 corners, no parasitics; request byte-identical to `item5/`'s |
+| `item5-24um/extract.report.json`, `item5-24um/logic_tile_routed.spef` | `klt extract --deck gf180mcu --parasitics --spef --def-net-names --def-net-connections`, full-shape record (convention below) |
+| `item5-24um/sta-spef.{request,report}.json` | `klt sta` with that SPEF |
+| `item5-24um/sta-noncfg-{lef-only,spef}.{request,report}.json` | diagnostic, not graded and not manifest-cited: the graded failing corners only, with `constraints.false_path_from` over all 158 `cfg[*]` inputs, so each corner's reported worst path is the worst path **not** starting at a `cfg` port (issue #160 step 6, at the pin — klt#2968) |
+| `item5-24um/setup-paths.md` | per-corner table, `item5/summarize_sta.py --reports-dir measurements/item5-24um` |
+
+### Result (as found, 2026-11-20)
+
+**Item 5 is still not met**; the graded runs carry no `false_path_from` or
+any other exclusion.
+
+- LEF-only: 15/15 `constrained`; setup violated at `ss_125C_1v62`
+  (WNS -25.41 ns, 20 endpoints) and `ss_n40C_1v62` (-24.08 ns, 20
+  endpoints); hold slack >= 0.031 ns everywhere.
+- SPEF-annotated: same two corners, -25.92 / -24.50 ns; hold slack >=
+  0.040 ns. Every corner is marginally worse than the superseded 40 µm set
+  — the 24 µm stream's parasitics.
+- The LEF-only per-corner numbers are numerically identical to the
+  superseded set's at all 15 corners. That run annotates no routed
+  parasitics and the signal netlist did not change between streams, so
+  moving the DEF does not move it; the stream binding is still real — the
+  report's `provenance.input.content_hash` pins `0b8fa71b…`.
+- The SPEF annotation is partial again, **333 of 369 design nets** — the
+  same 36 slice-internal hierarchical nets unannotated (`spef_annotation`
+  in the report; a lower bound on parasitic impact, not a post-route
+  claim). The extract itself sees 1001 parasitic nets on this stream
+  (369 on the 40 µm stream): the denser tapcell grid's physical nets.
+- Non-`cfg` worst paths at the failing corners (diagnostic runs): `s_in[0]`
+  → `n_out[0]` at -24.83 ns (`ss_125C_1v62`) / -23.62 ns (`ss_n40C_1v62`)
+  LEF-only, and `s_in[0]` → `w_out[3]` at -25.34 / -24.05 ns with the
+  SPEF. Excluding every `cfg[*]` startpoint does not close either corner.
+  Reported evidence for #27 and #161; no conclusion is drawn here about
+  whether configuration paths should be timed.
+
+`manifests/gf180-fpga.json` entry `"5"` cites these two graded reports.
+
+## item5-timing-iteration/ — bounded timing iteration (issue #161)
+
+The design iteration #27's item-5 decision waits on, run 2026-11-21 at
+klt 0.9.0 (the pin then) on dispatch worker `loom-worker-1` (OpenROAD
+`26Q3-1510-g6cb3f2b704`; its v0 control re-run of the graded request is
+bit-identical to the `item5-24um` fleet records at all 15 corners, so the
+two engines agree on this design). One record: [`item5-timing-iteration/findings.md`](item5-timing-iteration/findings.md)
+— baseline anatomy (7-level all-minimal-drive `mux4` chain, 79 % of the
+45.9 ns SPEF arrival — 80 % of 45.4 ns LEF — in the four `mux4` stages,
+cell-delay-dominated: LEF→SPEF
+moves the arrival ~1.1 %), six single-change variants at 20 ns across all
+15 corners, and the outcome: **nothing closes 15/15**; best is the 9-track
+library comparison at −19.85 ns (`ss_125C_1v62`, LEF; −20.03 SPEF),
+utilization 64 % → 78 %, hold clean everywhere. The record also measures
+*why* the committed P&R never repaired the failing paths: with no output
+delay its slow-corner in-flow STA sees +3.60 ns / TNS 0 (`corners[ss_125C_1v62].setup_slack_ns` = +3.08 ns) and idles
+(confirming the constraint-set hypothesis above), while adding I/O delays
+0 engages `repair_timing` for ~3 ns of recovery. Requests, per-variant
+reports (synth/P&R/15-corner STA), the v6 SPEF phase and the reproducing
+`run-all.sh` live in that directory. No committed record, layout, spec row
+or pin is changed by it; the #27 decision is not taken there.
 
 ## Extract record shape — convention for future records (2026-11-15)
 

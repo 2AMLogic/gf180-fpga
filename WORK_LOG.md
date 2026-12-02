@@ -2,6 +2,79 @@
 
 Chronological record of merged PRs and closed issues (maintained by the Guide role; newest first).
 
+### 2026-12-01
+
+- **PR #228**: chore: resync installed Loom surfaces (gated docs-only fast path)
+- **Issue #227** (closed): chore: resync installed Loom surfaces (docs-only fast-path siblings missing, judge/champion role copies behind host defaults)
+
+### 2026-11-30
+
+- **PR #215**: chore: resync installed Loom surfaces
+
+### 2026-11-29
+
+- **PR #222**: fix(flow): forward [VAR=val ...] in test-pdk-root.sh helpers, retire open-coded env blocks
+- **Issue #221** (closed): Forward [VAR=val ...] in flow/test-pdk-root.sh helpers and retire five open-coded env blocks
+- **PR #218**: ci: fold report-paths and smoke-runner workflows into flow-scripts
+- **Issue #217** (closed): Fold report-paths.yml and smoke-runner.yml into verification.yml's flow-scripts job
+
+### 2026-11-28
+
+- **PR #220**: fix(flow): route the LVS record writer through report_path_rewrite
+- **Issue #219** (closed): Retire inline $PDK_ROOT sed rewrite in layout/run-lvs.sh in favor of flow/report-paths.sh
+
+### 2026-11-26
+
+- **PR #213**: fix(verification): reject bench tables that expand to no runs
+- **Issue #211** (closed): Reject empty bench tables and corpus indexes in the item-9 runner
+- **Issue #209** (closed): run-smoke.sh exits 0 and leaves empty records when klt place-and-route fails
+- **PR #210**: fix(flow): propagate smoke stage failures without truncating records
+- **Issue #205** (closed): Share the report path rewrite so checkout-local PDKs record $PDK_ROOT
+- **PR #206**: fix(flow): share the record path rewrite, $PDK_ROOT matched first
+- **Issue #201** (closed): Pin PYTHONHASHSEED in flow/tile/run-fabulous.sh so the generator record is byte-reproducible
+- **PR #204**: fix(flow): pin PYTHONHASHSEED for the FABulous generator run
+- **PR #202**: chore(flow): record the FABulous generator run under the fixed guard
+- **PR #198**: fix(flow): compare each vendored FABulous input directly before writing the generator record
+- **Issue #196** (closed): Compare vendored FABulous inputs directly before recording generator success
+- **Issue #102** (closed): Decide on bumping klt_spec 0.9.0 -> 0.9.2: it unblocks the #4986 crosscheck envelope and the #5006 Verilog-bench evidence
+- **PR #195**: chore(flow): bump klt pin to klayout-tools 0.9.2 and regenerate the signoff record
+
+### 2026-11-24
+
+- **PR #189**: chore: gitignore daemon-written .loom/account-ranking.* state
+- **Issue #188** (closed): chore: gitignore daemon-written .loom/account-ranking.* state
+- **PR #187**: ci: remove unused Verilator install and probe from Icarus verification path
+- **Issue #177** (closed): Remove unused Verilator install from the verification CI job and runner.py version probe
+- **Issue #86** (closed): Remove the superseded cocotb wiring path: runner.py --dut/--broken/--module/--toplevel and the stale verification/README.md section
+- **PR #174**: refactor(verification): drop the superseded cocotb wiring path
+- **Issue #161** (closed): Item 5: bounded timing iteration for the two failing ss 1.62 V corners (synthesis is unconstrained and place-and-route targets tt_025C_5v00)
+- **PR #167**: measurements: item5-timing-iteration — worst-path anatomy and six bounded variants at 20 ns; none closes 15/15
+- **Issue #183** (closed): Give the remaining verification.yml jobs a timeout-minutes
+- **PR #184**: ci: add timeout-minutes to remaining verification.yml jobs
+- **Issue #180** (closed): Pin the signoff-write-test runner image and give the job a timeout
+- **PR #182**: ci: pin signoff-write-test to ubuntu-24.04 and add job timeout
+- **Issue #92** (closed): Restore PDK-free CI coverage for signoff write mode
+- **PR #179**: test: run signoff write-mode sandbox test in a PDK-free workflow
+
+### 2026-11-23
+
+- **PR #176**: signoff: stop vendoring the design-evidence tier ladder (ADR-0006)
+- **Issue #89** (closed): Stop vendoring design-evidence-tiers.md: the pinned klt bundles the ladder, and the two pins have drifted (0.8.0 vs 0.9.0)
+- **PR #172**: guard(item9): fail loudly on a missing workflow and net the scan's fail-closed arms
+- **Issue #170** (closed): Item-9 guard: two new ERROR sites are unnetted and the header's site count is stale
+
+### 2026-11-22
+
+- **PR #169**: guard(item9): reject workflow-local Icarus pins and copied setup recipes
+- **Issue #158** (closed): Make the Item-9 guard reject workflow-local Icarus pins and copied setup steps
+
+### 2026-11-21
+
+- **PR #155**: ci: share one pinned Icarus build between verification and signoff
+- **Issue #154** (closed): Share the pinned Icarus build between verification and signoff
+- **PR #164**: measurements: item5-24um — 15-corner STA re-measured on the committed 24 um stream (item 5 unmet)
+- **Issue #160** (closed): Item 5: re-measure 15-corner STA (LEF-only and SPEF) on the committed 24 um-pitch tile; the records on main are bound to the superseded stream (measurement carve-out from #27)
+
 ### 2026-11-20
 
 - **PR #153**: feat: one-command blinky demo from the stamped sky130-fpga flow

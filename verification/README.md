@@ -38,7 +38,10 @@ table of benches, DUT sources and plusargs; the runner, CI and
 verdict counts as a failure. Entries with a `negative_control` are re-run
 against a deliberately broken DUT kept in `item9/negative_control/` (outside
 `common/`) and must fail at simulation: a control that fails to compile
-counts as a failure of the run, not as caught. Results (per run, plus excluded benches with reasons)
+counts as a failure of the run, not as caught. A table with no entries, or
+with an entry whose `cases_from` index holds no cases, is an error (exit 2)
+before any simulation: a verdict over zero runs is never reported as a pass
+(`verification/test-runner-cli.sh` covers both). Results (per run, plus excluded benches with reasons)
 go to `item9/sim_build/result.json`.
 
 Benches whose inputs are not in the stamp are listed as `not runnable: input
@@ -53,13 +56,13 @@ and `--check`ed in CI.
 | Tool | Version | Where pinned |
 |---|---|---|
 | cocotb | 2.0.1 | `requirements.txt` |
-| Icarus Verilog | 13.0 | CI builds this version (`verification.yml`); host-verified |
-| Verilator | 5.050 (lint) | host-verified; CI installs the distro package and records its version |
+| Icarus Verilog | 13.0 | CI builds this version (`.github/actions/setup-icarus/action.yml`, shared by both CI jobs); host-verified |
+| Verilator | 5.050 (lint) | host-verified; installed only by the `rtl-lint` CI job for `lint_rtl.sh` |
 
 cocotb 2.0.1 was run against Icarus 13.0 and Python 3.12.3 and works with
 this harness. Every run writes `<test_dir>/sim_build/result.json` with
 per-test pass/fail for each leg, the seed (`--seed N` reproduces it), the
-cocotb/Icarus/Verilator/Python versions that actually ran, and the commit.
+cocotb/Icarus/Python versions that actually ran, and the commit.
 
 ## Test directory convention
 
@@ -72,18 +75,7 @@ cocotb/Icarus/Verilator/Python versions that actually ran, and the commit.
 `smoke/` is the reference instance. The negative control must be a DUT that
 the tests are *expected to fail on*; never fix it.
 
-## Wiring a vendored test
-
-Vendored tests live under `common/<name>/` (see `common/README.md`). Because
-their DUT is real RTL, point the runner at it instead of a local copy:
-
-```sh
-python3 verification/runner.py verification/common/<name> \
-    --dut rtl/<file>.v --broken verification/common/<name>/negative_control/<file>_broken.v
-```
-
-`--module`, `--toplevel` override the `test_NAME` / `NAME` defaults. Add the
-invocation to `.github/workflows/verification.yml` alongside the smoke step.
+Vendored benches are wired through the `--vvp` table; see `item9/benches.json` and `common/README.md`.
 
 ## RTL lint
 

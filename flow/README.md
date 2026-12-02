@@ -91,6 +91,13 @@ and exits 2 if any variant's `SOURCES` revision differs from the pin in
 `flow/pdk.json`, or a candidate library is missing. `--verify` checks without
 installing. A stale install at another revision is refused, never used.
 
+Each stage logs klt's real exit status as `<library> <stage> exit=<status>`.
+A stage that fails leaves its record as it was (an earlier record stays byte
+for byte; none is created) and makes the script exit non-zero, after the
+other library and the provenance scan have run. Those paths are
+regression-tested without a PDK in `flow/smoke/test-run-smoke.sh` (CI
+`flow-scripts` job).
+
 ### Which PDK root is used
 
 `flow/pdk-root.sh` is the one place that decides, for `setup-pdk.sh` and for
@@ -166,6 +173,21 @@ comb loops / multi-driven nets. `logic_tile.v` is not instantiated by the top.
 vendored description (`records/fabulous-gen.txt`): it completes and changes no
 vendored file, so no decision record is needed (ADR-0001's deferred question).
 `nextpnr-generic` is absent here, so only the fabric generator stage ran.
+Result (2026-11-26, `cbd9214`, #197), with the #196 guard that compares every
+vendored input byte for byte before the record is written and is
+regression-tested without FABulous in `flow/tile/test-run-fabulous-guard.sh`
+(CI `flow-scripts` job): `bash flow/tile/run-fabulous.sh` exited 0, the
+record's `klt env-provenance scan` printed `clean: 0 leak(s) in 1 file(s)`,
+and `git status --short -- rtl/common/fabulous` stayed empty. Seven runs that
+day, three with the plain command, all passed the guard. The committed record
+differs from the previous one only in tile order. FABulous takes the five
+tiles from a `set`, so Python's hash seed used to change their generation
+order between runs (#201); that was the historical observation, and the
+summary listed the tiles in that order with each tile's log block moving
+with it. The wrapper now pins `PYTHONHASHSEED=0` for the generator run
+(overriding any value exported by the caller) and records the value in the
+record header (`# PYTHONHASHSEED=0 ...`), so the tile order, and with it
+the record, is reproducible run to run.
 
 `flow/tile/attest/item1.json` is the item-1 inventory; the passing envelope is
 `flow/tile/records/item1-attest.json` (`klt signoff --attest 1 --inventory
@@ -179,15 +201,19 @@ Four klayout-tools gaps this repo filed are now closed upstream. This section
 records, per gap, whether the fix is in the pinned release and whether it is in
 the latest release — so the cost of a pin bump can be read off a table instead
 of guessed. It changes no pin: the bump itself, and retiring any workaround, are
-separate decisions.
+separate decisions. (2026-11-26: the bump has since been taken — issue #102
+moved `klt_spec` to 0.9.2; the column labels below are relabelled so they still
+say which column is the pin. The probes themselves are unchanged 2026-11-14
+records.)
 
-**Environments.** Both columns were probed in throwaway `uvx` environments;
-nothing was installed host-wide.
+**Environments.** Both probes used throwaway `uvx` environments. At probe
+time, `source flow/klt.sh` selected klt 0.9.0. To reproduce either version
+check with the KLayout engine used in the probe, run the corresponding command.
 
-| Column | How it was entered | `klt --version` printed |
+| Column | Version probe | Output |
 | --- | --- | --- |
-| Pinned | `source flow/klt.sh` (`klt_spec` = `klayout-tools==0.9.0`) | `klt 0.9.0` |
-| Latest | `uvx --from "klayout-tools==0.9.2" --with "$KLAYOUT_SPEC" klt` | `klt 0.9.2` |
+| Pinned at probe time | `uvx --from 'klayout-tools==0.9.0' --with 'klayout==0.30.12' klt --version` | `klt 0.9.0` |
+| Latest at probe time, pinned since issue #102 | `uvx --from 'klayout-tools==0.9.2' --with 'klayout==0.30.12' klt --version` | `klt 0.9.2` |
 
 **The host `klt` was not used for any cell.** It is
 `klt 0.9.2.dev1029+g76f47afa48f1` (`/home/ubuntu/.local/bin/klt`) — a
@@ -217,7 +243,7 @@ provides the capability, or `absent`, and gives the tier that settled it:
 qualified field or branch in the installed source; **T3** = a committed record
 in this repo whose `provenance.klt_version` is that column's version.
 
-| Upstream gap | Capability probed for | klt `0.9.0` (the pin) | klt `0.9.2` (latest) |
+| Upstream gap | Capability probed for | klt `0.9.0` (the pin at probe time; superseded by issue #102) | klt `0.9.2` (the pin since issue #102) |
 | --- | --- | --- | --- |
 | [#4802](https://github.com/2AMLogic/klayout-tools/issues/4802) | signal-layer cap echoed as `applied.signal_layers` | **present** — `applied.signal_layers` (`place_and_route.py:2475`) — T2, corroborated T3 | **present** — `applied.signal_layers` (`place_and_route.py:2435`) — T2 |
 | [#4803](https://github.com/2AMLogic/klayout-tools/issues/4803) | `klt interface-check` pairs complementary pin names | **present** — `--pair A_REGEX=B_TEMPLATE` — T1 | **present** — `--pair A_REGEX=B_TEMPLATE` — T1 |
@@ -389,7 +415,7 @@ check"; the #4986 envelope is § "DRC (T1 item 3, issue #23)"; the open-item
 entry is § "Open". The 2026-11-14 text below is kept as written; this note is
 the only thing added.
 
-**Already retired at the current pin (0.9.0), no bump involved.** #4802: the
+**Already retired at the then-pin 0.9.0 — the pin is 0.9.2 since issue #102, and both fixes are in 0.9.2 as well — no bump for these two involved.** #4802: the
 budget is enforced by the request today — `layout/make-request.py:104` caps the
 router, and `layout/README.md:106` records that it is "now enforced by the
 request, not evidenced after the fact" with `layout/README.md:119` noting the fix
