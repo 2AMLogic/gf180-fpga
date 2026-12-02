@@ -18,6 +18,11 @@
 # The scratch prefix precedes the checkout prefix for the same reason: a
 # scratch directory under the checkout would otherwise lose its head first.
 #
+# klt already makes a checkout-local PDK deck's path repo-relative. Write
+# that deck.path with a null path and external scope, as for an external
+# install. The deck name and content hash identify it (#208, operator ruling
+# of 2026-12-02).
+#
 # No local here=... below: this file is sourced, and each writer keeps its own.
 # shellcheck shell=bash
 
@@ -27,21 +32,56 @@ _report_path_pattern() {
   jq -nr --arg path "$1" '$path | tojson[1:-1]' | sed 's/[][\\.^$*+?(){}|#]/\\&/g'
 }
 
+# json.loads visits nested objects bottom-up, including decks in corner lists.
+_report_normalize_decks() {
+  python3 -I -c '
+import json
+import os
+import sys
+
+pdk = sys.argv[1]
+changed = False
+
+def normalize(record):
+    global changed
+    deck = record.get("deck")
+    path = deck.get("path") if isinstance(deck, dict) else None
+    if isinstance(path, dict) and path.get("scope") == "repo":
+        value = path.get("path")
+        if isinstance(value, str) and (value == pdk or value.startswith(pdk + "/")):
+            deck["path"] = {"path": None, "scope": "external"}
+            changed = True
+    return record
+
+raw = sys.stdin.buffer.read()
+# Escapes can hide the literal directory name in JSON.
+if os.fsencode(pdk) in raw or b"\\" in raw:
+    try:
+        doc = json.loads(raw, object_hook=normalize)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        pass
+    else:
+        if changed:
+            raw = (json.dumps(doc, indent=2) + "\n").encode()
+sys.stdout.buffer.write(raw)
+' "$1"
+}
+
 # report_path_rewrite <repo> <pdk_root> [<scratch>] -- [<file>...]
 #   <repo>      the checkout toplevel, as `git rev-parse --show-toplevel` prints it
 #   <pdk_root>  the resolved $PDK_ROOT, canonicalised (`cd "$PDK_ROOT" && pwd`)
 #   <scratch>   the per-run directory klt ran in, where there is one
-#   Rewrites <file>s in place (sed -i); with no <file>, filters stdin to stdout.
+#   Rewrites <file>s in place; with no <file>, filters stdin to stdout.
 #   Returns 2 and rewrites nothing when <repo> or <pdk_root> is empty: an empty
 #   pattern would prefix every line of the record with $PDK_ROOT.
-report_path_rewrite() {
-  local repo="${1:-}" pdk_root="${2:-}" scratch=""
+report_path_rewrite() (
+  local repo="${1:-}" pdk_root="${2:-}" scratch_dir=""
   if [[ -z "$repo" || -z "$pdk_root" ]]; then
     echo "report_path_rewrite: <repo> and <pdk_root> are required" >&2
     return 2
   fi
   shift 2
-  if [[ $# -gt 0 && "$1" != -- ]]; then scratch="$1"; shift; fi
+  if [[ $# -gt 0 && "$1" != -- ]]; then scratch_dir="$1"; shift; fi
   if [[ $# -gt 0 ]]; then
     if [[ "$1" != -- ]]; then
       echo "report_path_rewrite: expected -- before <file>s, got '$1'" >&2
@@ -54,10 +94,30 @@ report_path_rewrite() {
   repo_pattern="$(_report_path_pattern "$repo")" || return
   local expr=( -e "s#$start${pdk_pattern%/}/#\\1\$PDK_ROOT/#g"
                -e "s#$start$pdk_pattern(\"|$)#\\1\$PDK_ROOT\\2#g" )
-  if [[ -n "$scratch" ]]; then
-    scratch_pattern="$(_report_path_pattern "$scratch")" || return
+  if [[ -n "$scratch_dir" ]]; then
+    scratch_pattern="$(_report_path_pattern "$scratch_dir")" || return
     expr+=( -e "s#$start${scratch_pattern%/}/#\\1#g" )
   fi
   expr+=( -e "s#$start${repo_pattern%/}/#\\1#g" )
-  if [[ $# -eq 0 ]]; then sed -E "${expr[@]}"; else sed -Ei "${expr[@]}" -- "$@"; fi
-}
+  local repo_dir="${repo%/}" pdk_dir="${pdk_root%/}"
+  if [[ "$pdk_dir" != "$repo_dir/"* ]]; then
+    if [[ $# -eq 0 ]]; then sed -E "${expr[@]}"; else sed -Ei "${expr[@]}" -- "$@"; fi
+    return
+  fi
+
+  set -o pipefail
+  local pdk_rel="${pdk_dir#"$repo_dir/"}"
+  if [[ $# -eq 0 ]]; then
+    sed -E "${expr[@]}" | _report_normalize_decks "$pdk_rel"
+    return
+  fi
+
+  local file tmp=''
+  trap '[[ -z "$tmp" ]] || rm -f -- "$tmp"' EXIT
+  for file in "$@"; do
+    tmp="$(mktemp -- "$(dirname -- "$file")/.report-paths.XXXXXX")" || return 1
+    sed -E "${expr[@]}" < "$file" | _report_normalize_decks "$pdk_rel" > "$tmp" || return 1
+    chmod --reference="$file" -- "$tmp" && mv -fT -- "$tmp" "$file" || return 1
+    tmp=''
+  done
+)
