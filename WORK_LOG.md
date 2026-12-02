@@ -2,6 +2,22 @@
 
 Chronological record of merged PRs and closed issues (maintained by the Guide role; newest first).
 
+## Entries
+
+### 2026-12-02
+
+- **Issue #208** (closed): Records for a checkout-local PDK still carry a repo-relative deck path (klt scope repo)
+- **PR #245**: fix: normalize checkout-local PDK deck provenance
+- **Issue #241** (closed): Remove dangling worktree:return script from package.json
+- **PR #242**: chore: remove the retired worktree:return package script
+- **Issue #90** (closed): Complete the item 5 file table in measurements/README.md
+- **PR #243**: docs: index item 5 setup paths and functional verification records
+- **Issue #27** (closed): T1 item 5 (corner verification): klt sta on the routed tile at all 15 mcu7t5v0 corners plus klt functional-verification of the stamped bitstream-level tests
+- **PR #240**: docs(spec): propose pipelined tile change for 20 ns timing, ADR-0007
+- **PR #63**: feat(measurements): run six plusarg-free stamped benches through klt functional-verification
+- **Issue #235** (closed): Remove dead analog-template sim/ rules and duplicate sim_build/ from .gitignore
+- **PR #237**: chore: drop dead analog rules and duplicate sim_build/ in .gitignore
+
 ### 2026-12-01
 
 - **PR #228**: chore: resync installed Loom surfaces (gated docs-only fast path)
