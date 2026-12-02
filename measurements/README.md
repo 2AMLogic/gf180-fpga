@@ -77,13 +77,11 @@ layout pin — and it is an RTL run: 23 bench runs, 22 of them over
 supersession bears on it. What generalises is the list's own criterion, read in
 both directions: a record under `item5/` sits outside this disclosure only when
 it names no layout input at all — no `provenance.input` pin and no
-`def`/`spef`/`gds` path — which describes `functional-item9.result.json` alone
-among the `item5/` JSON files; everything else measures the pinned stream or is
-derived from a record that did. (A bare `provenance.input is null` test would
-misfire here: it is true of the two request records too, which carry no
-`provenance` block either but are requests **for** the superseded runs, bound
-by the stream path they set — an absent key and a null value read the same to
-`jq`.)
+`def`/`spef`/`gds` path. Both `functional-item9.result.json` and the RTL
+requests and reports in `item5/func/` meet that criterion. The two STA
+requests also lack a `provenance` block, so a `jq` test for
+`provenance.input is null` would match them too. Their `def` paths bind
+them to the superseded runs.
 
 **No T1 claim rests on the superseded records, and no gate noticed the drift.**
 `manifests/gf180-fpga.signoff.json` grades item 5 `unmet` with `citation: null`
@@ -181,6 +179,11 @@ Either way the `klt sta` result stands as recorded: item 5 is `unmet`.
   `+design=`. The other six runs used none. In klt 0.9.0, the Verilog-top
   path of `klt functional-verification` rejected `testbench.plusargs`,
   preventing it from running those 17 cases (2AMLogic/klayout-tools#5006).
+  On 2026-11-05, all six plusarg-free benches also passed under klt 0.9.0
+  using `testbench.verilog_top` (2AMLogic/klayout-tools#4996).
+  [Their requests and reports](item5/func/) cover `lut4_slice`, `logic_tile`,
+  `logic_tile_gapfill`, `logic_tile_routed`, `switch_matrix` and
+  `lut4_ff_bel_equiv`. Each report records one synthetic test per bench.
   The item text calls for a separate cocotb report.
 
 A re-run against `ecf5be0a…` landed as `item5-24um/` (issue #160, the
