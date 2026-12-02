@@ -3,6 +3,10 @@
 Append-only characterization records. Nothing here is edited after the fact;
 a re-run lands as a new record.
 
+The [routed tile characterization report](characterization.md) compares all 11
+ratified spec rows and the 15-corner timing and power estimates for the 24 µm
+stream. Its [T1 item 8 envelope](item8.json) binds the report to the signoff record.
+
 ## item5/ — T1 item 5 (issue #27)
 
 Routed tile `layout/logic_tile_routed.def`, library `gf180mcu_fd_sc_mcu7t5v0`,
