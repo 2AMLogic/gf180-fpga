@@ -9,6 +9,16 @@ This block's T1 state is graded by `klt signoff --manifest`, not read by hand.
   Item 7 cites the individual SDF bitstream reports. The run record includes
   the paired control verdicts. [Item 7 run record](../measurements/item7/run.json)
   Each evidence PR adds its citation here and regenerates the record in the same diff.
+- `supplemental_evidence` in `gf180-fpga.json` — citations the grader does not
+  read: `klt signoff --manifest` grades `evidence` only, so an entry here is
+  recorded, not graded, and does not change the record. It carries evidence
+  for a spec row that no T1 item grades on its own. `spec_row_8_fabric_drc`
+  cites `layout/drc/fabric.drc.json`, the `klt drc` report on the assembled
+  2×2 fabric (spec row 8 target, #53), with the fabric stream's hash as
+  `content_hash`. Item 3 stays graded on the routed tile alone
+  (`layout/drc/tile.drc.json`). Verify the citation with
+  `klt drc --check layout/drc/fabric.drc.json` (cheap mode, no PDK needed),
+  which CI does not run yet (#260).
 - The T1 checklist is no longer vendored here: it comes from the pinned klt
   alone (`klt_spec` in `flow/pdk.json`), whose wheel bundles the ladder as
   package data when `--tiers-doc` is omitted. The document is
