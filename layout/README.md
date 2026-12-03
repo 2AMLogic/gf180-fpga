@@ -370,9 +370,9 @@ klt drc --check layout/drc/fabric.drc.json    # status: match
 | status | **`clean`, 0 violations** | `clean`, 0 violations |
 | rules checked / skipped / unmodeled | 72 / 54 / 210 | 72 / 54 / 210 |
 | input hash | `sha256:d18debd9...6b03e81` = `sha256sum layout/fabric_2x2.gds` = `fabric.sha256` in `records/fabric-2x2.json` | `sha256:ecf5be0a...1eea2f56b662` |
-| deck hash | `sha256:c3f2cce49000857a3a71cb65203aabf0eb27cd0ee6b1c60e29792355c455c4b1` | `sha256:cf44de63f0a5b01c1d09c4d58e0535e990aa4b070bcaae17fd3a94a67a1d97e1` |
-| klt | 0.9.2 (the pin) | 0.9.0 |
-| `klt drc --check` at the pinned klt | `match` | `drifted` on the deck hash (see below) |
+| deck hash | `sha256:c3f2cce49000857a3a71cb65203aabf0eb27cd0ee6b1c60e29792355c455c4b1` | same deck |
+| klt | 0.9.2 | 0.9.2 |
+| `klt drc --check` at the pinned klt | `match` | `match` |
 
 `klt drc --check` is the cheap mode: it re-hashes the input and the deck and
 compares both with the report. A second run of the command reproduces the
@@ -388,16 +388,12 @@ same two pulled 0.14 µm apart give 8 × `metal3.space.1`, one per pin pair,
 every marker inside the 0.14 µm gap (x 117.60–117.74 µm) and attributed to the
 top cell rather than to either instance.
 
-**The deck is not byte-identical to the tile report's.** Both reports name the
-released `gf180mcu` curated deck, but its content hash moved with the klt pin
-(0.9.0 → 0.9.2, #102): `klt deck resolve` places `cf44de63…` in 0.9.0 and
-0.9.1, and `c3f2cce4…` in 0.9.2. Diffing `decks/gf180mcu.py` between the two
-wheels, the only change is to the two MIM capacitor device-extraction entries
-(`top_plate_requires_interacting`, 2AMLogic/klayout-tools#3440); no DRC rule
-changed, and all 18 `coverage` fields of the two reports are identical. The
-same fabric run under klt 0.9.0 (throwaway `uvx`, diagnostic) is `clean` too,
-and differs from the committed report in `provenance` only, so the verdict
-does not rest on the deck bump.
+The active tile and fabric reports use the same released `gf180mcu` deck.
+Its hash moved from `cf44de63…` in klt 0.9.0 and 0.9.1 to `c3f2cce4…` in
+0.9.2 (#102) when two MIM capacitor device-extraction entries changed
+(`top_plate_requires_interacting`, 2AMLogic/klayout-tools#3440). A diagnostic
+fabric run under 0.9.0 also returned `clean` and differed from the committed
+fabric report only in `provenance`.
 
 Coverage, verbatim from the report and identical to the tile report's:
 
@@ -411,8 +407,7 @@ Coverage, verbatim from the report and identical to the tile report's:
   `metaltop.{ongrid,space,width}.1`, `mim.*` (3), `mim_l_mk.ongrid.1`,
   `mvpsd.*` (1), `mvsd.*` (3), `nwell/poly2.separation.guard_ring_mk.1`,
   `pad.*` (2), `plfuse.*` (6), `poly2.enclosing.sab.1`, `res_mk.ongrid.1`,
-  `resistor.ongrid.1`, `sab.*` (4); full list in the report. (The tile section
-  above transposes the `esd` and `sab` counts; the list itself is the same.)
+  `resistor.ongrid.1`, `sab.*` (4). The report contains the full list.
 - `deck_scope`: `10.4.2 MIM Option B`, `10.7 DRC_BJT Mark Layer`, `7.12 Contact`,
   `7.13 Metaln`, `7.14 Vian`, `7.15 MetalTop`, `7.4 Nwell`, `7.5 Comp`,
   `7.7 Poly2`, `7.8 Nplus`, `7.9 Pplus`, `9.1 Bond Pad`, `EF`, `ESD`, `GR`,
@@ -426,17 +421,10 @@ still open (#23). Fabric LVS and fabric timing are not claimed, so the spec
 row 8 target, which needs DRC and LVS clean on the assembled fabric, is not
 met by this report alone.
 
-**Two things a re-verification will run into.** (1) `klt drc --check --rerun`
-(full mode) re-runs the deck and every verdict-bearing field reproduces, but
-0.9.2 still exits 3 on one field, `provenance.pdk` (`fresh: null`), because
-its replay does not forward `--pdk`/`--pdk-root`
-(2AMLogic/klayout-tools#6986, fixed after 0.9.2). (2) The tile report was
-made at klt 0.9.0 and left there as append-only evidence when the pin moved
-(#102), so at the pinned klt its `klt drc --check` reports `drifted` on
-`provenance.deck.content_hash`; its input hash still matches, and
-`klt signoff` still grades item 3 `met` because it re-hashes the cited
-stream, not the deck. No CI step runs `klt drc --check` on either report.
-Re-stamping the tile report at the pin is #260.
+The signoff CI job runs `klt drc --check` on every `layout/drc/*.drc.json`.
+Full replay (`klt drc --check --rerun`) also reproduces the fabric verdict,
+but klt 0.9.2 exits 3 on `provenance.pdk` (`fresh: null`) because replay
+omits `--pdk`/`--pdk-root` (2AMLogic/klayout-tools#6986, fixed after 0.9.2).
 
 ### Bitstream evidence on the assembly
 
@@ -507,14 +495,25 @@ yet.
 
 ## DRC (T1 item 3, issue #23): clean on the curated deck
 
-`drc/tile.drc.json` is `klt drc --deck gf180mcu --engine curated --pdk gf180mcuD`
-(klayout-tools 0.9.0, KLayout 0.30.12, PDK root from `flow/setup-pdk.sh`,
-open_pdks `f6eeac7`) on `logic_tile_routed.gds`. No waivers,
-`--allow-deck-errors` or `--allow-missing-host-tools`. `klt drc --check` returns
-`match` at klt 0.9.0; at the pinned 0.9.2 it reports `drifted` on the deck
-hash alone (#260).
+On 2026-12-03, klt 0.9.2 regenerated `drc/tile.drc.json` from the committed
+`logic_tile_routed.gds` with the curated `gf180mcu` deck (`c3f2cce4…`),
+KLayout 0.30.12 and the pinned gf180mcuD PDK (open_pdks `f6eeac7`).
+The tile is **clean, with zero violations**. At the repository pin,
+`klt drc --check layout/drc/tile.drc.json` returns `match` for both the
+input and the deck. Only the report's provenance changed from the
+[archived klt 0.9.0 tile report](https://github.com/2AMLogic/gf180-fpga/blob/1ac27b96586c72f9657cca4554ec592ba51a4005/layout/drc/tile.drc.json).
 
-| | | prior run |
+With `flow/klt.sh` sourced and the PDK root verified as in the fabric run above,
+reproduce the tile report from the repository root with
+
+```bash
+klt drc layout/logic_tile_routed.gds --top logic_tile_routed --engine curated \
+  --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json
+```
+
+Both November runs used the same klt 0.9.0 deck to measure the effect of tapcell pitch.
+
+| | 2026-11-14 (24 µm pitch) | 2026-11-05 (40 µm pitch) |
 |---|---|---|
 | status | **`clean`, 0 violations** | `violations`, 46 |
 | rules | none | `comp.tap_distance.{nwell,psub}.mv.1`, 23 each |
@@ -522,17 +521,12 @@ hash alone (#260).
 | deck hash | `sha256:cf44de63f0a5b01c1d09c4d58e0535e990aa4b070bcaae17fd3a94a67a1d97e1` | *same deck* |
 | rules checked / skipped / unmodeled | 72 / 54 / 210 | *identical* |
 
-**What changed and what did not.** Only the tapcell pitch (40 → 24 µm, see
-"Tapcell pitch and MV tap distance" above). The deck, its content hash and its
-entire coverage set are byte-identical to the 46-violation run, so this is the
-same deck reaching a different verdict on a changed layout — not a narrower deck
-reaching a quieter one. No rule was waived, suppressed or deselected: the
-`--rules` selector was not used, and `rule_counts` is empty because nothing
-fired. **No new violation class appeared**: the report went from 46 violations in
-exactly 2 rules to 0 in any of the 72 checked rules.
+Reducing the pitch from 40 to 24 µm cleared all 46 MV tap-distance violations
+with identical rule coverage. Both runs used the full curated rule selection
+without waivers. See “Tapcell pitch and MV tap distance” above.
 
-T1 item 3 now grades **`met`** in `manifests/gf180-fpga.signoff.json` (T1 met
-count 6 → 7 of 11), citing this report. Scope of that verdict is the curated
+T1 item 3 grades **`met`** in `manifests/gf180-fpga.signoff.json`, citing
+the active tile report. Scope of that verdict is the curated
 deck only — see "The PDK-native deck did not run" below.
 
 Coverage, verbatim from the report:
@@ -542,12 +536,12 @@ Coverage, verbatim from the report:
   inapplicable to this stream): `bjt.separation.comp.1`, `cap_mk.ongrid.1`,
   `comp.separation.guard_ring_mk.1`, `comp.tap_distance.nwell.lv.1`,
   `comp.tap_distance.psub.lv.1`, `diode_mk.ongrid.1`, `dnwell.ongrid.1`,
-  `drc_bjt.ongrid.1`, `efuse_mk.*` (3), `esd.*` (6), `fusetop.ongrid.1`,
+  `drc_bjt.ongrid.1`, `efuse_mk.*` (3), `esd.*` (7), `fusetop.ongrid.1`,
   `ldmos_xtor.enclosing.mvpsd.1`, `metal{1..5,top}.separation.guard_ring_mk.1`,
   `metaltop.{ongrid,space,width}.1`, `mim.*` (3), `mim_l_mk.ongrid.1`,
   `mvpsd/mvsd.*` (4), `nwell/poly2.*guard_ring_mk.1`, `pad.*` (2),
   `plfuse.*` (6), `poly2.enclosing.sab.1`, `res_mk.ongrid.1`,
-  `resistor.ongrid.1`, `sab.*` (5); full list in the report
+  `resistor.ongrid.1`, `sab.*` (4). The report contains the full list.
 - `deck_scope`: `10.4.2 MIM Option B`, `10.7 DRC_BJT Mark Layer`, `7.12 Contact`,
   `7.13 Metaln`, `7.14 Vian`, `7.15 MetalTop`, `7.4 Nwell`, `7.5 Comp`,
   `7.7 Poly2`, `7.8 Nplus`, `7.9 Pplus`, `9.1 Bond Pad`, `EF`, `ESD`, `GR`,
@@ -701,10 +695,6 @@ or EM result.
 - Fabric DRC (#53): **done** — `clean` on the curated deck
   (`drc/fabric.drc.json`, see the fabric section). Fabric LVS and fabric
   timing are unrun, so the spec row 8 target is not met.
-- Tile DRC report at the pinned klt (#260): `drc/tile.drc.json` was made at
-  klt 0.9.0 and `klt drc --check` on it reports `drifted` on the deck hash at
-  0.9.2 (its input hash still matches). Re-stamp or scope the `match` claim,
-  and run `klt drc --check` on both DRC reports in CI.
 - Fabric-level configuration, clock and supply distribution: the seams enclose
   the cfg/clk pads and each tile's PDN is an island (see the fabric section).
 - A FABulous-generated bitstream for a 2×2 LOGIC4 fabric, so the assembly can

@@ -17,8 +17,8 @@ This block's T1 state is graded by `klt signoff --manifest`, not read by hand.
   2×2 fabric (spec row 8 target, #53), with the fabric stream's hash as
   `content_hash`. Item 3 stays graded on the routed tile alone
   (`layout/drc/tile.drc.json`). Verify the citation with
-  `klt drc --check layout/drc/fabric.drc.json` (cheap mode, no PDK needed),
-  which CI does not run yet (#260).
+  `klt drc --check layout/drc/fabric.drc.json`. The signoff CI job runs
+  this input and deck hash check on every committed DRC report without a PDK.
 - The T1 checklist is no longer vendored here: it comes from the pinned klt
   alone (`klt_spec` in `flow/pdk.json`), whose wheel bundles the ladder as
   package data when `--tiers-doc` is omitted. The document is
