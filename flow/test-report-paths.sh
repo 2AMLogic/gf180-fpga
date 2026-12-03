@@ -20,6 +20,7 @@
 # klt, which is how the writer's own call -- its scratch argument, its
 # redirections and its provenance scan -- is exercised without the HDL tools.
 # Section 11 runs the smoke writer with both klt deck representations.
+# Section 12 runs the item 5 timing replay's control phase with a stub STA report.
 #
 # SC2016 is deliberate: the expected records carry a literal $PDK_ROOT, which
 # only single quotes preserve.
@@ -251,7 +252,8 @@ rm "$work/rec/c.json" "$work/rec/d.json"
 # writer applies must return it unchanged from either PDK location.
 for pdk in "$local_pdk" "$external_pdk"; do
   for rec in "$root/layout/records/lvs.json" "$root/layout/records/step0-par.json" \
-      "$root"/flow/smoke/records/mcu*.json; do
+      "$root"/flow/smoke/records/mcu*.json \
+      "$root"/measurements/item5-timing-iteration/reports/*/*.json; do
     expect_unchanged "$rec" "$checkout" "$pdk" \
       || fail "$rec is changed by the rewrite (pdk=$pdk)"
   done
@@ -305,7 +307,7 @@ done
 # <root>/<variant>/SOURCES and the library directories (flow/test-pdk-root.sh),
 # so a store of nearly empty directories stands in for the 3.6 GB one.
 tree="$work/e2e"
-external_pdk="$work/external-pdk"
+external_pdk="$work/pdk.v1"
 mkdir -p "$tree/flow/tile" "$tree/rtl" "$work/home"
 cp "$root/flow/report-paths.sh" "$root/flow/pdk-root.sh" "$root/flow/setup-pdk.sh" \
    "$root/flow/pdk.json" "$tree/flow/"
@@ -456,5 +458,25 @@ for install in local external; do
       || fail "run-smoke.sh: $install PDK changed $lib deck provenance"
   done
 done
+
+# ---------------------------------------------------------------- 12. item 5 timing replay
+replay=measurements/item5-timing-iteration
+mkdir -p "$tree/$replay/requests" "$tree/measurements/item5-24um" "$tree/layout"
+cp "$root/$replay/run-all.sh" "$tree/$replay/"
+cp "$root/$replay/requests/sta-v0.request.json" "$tree/$replay/requests/"
+touch "$tree/layout/logic_tile_routed.def"
+cat > "$tree/flow/klt.sh" <<'EOF'
+klt() {
+  [[ "$1" == sta ]] || return 2
+  jq -n --arg tree "$(git rev-parse --show-toplevel)" --arg pdk "$PDK_ROOT" \
+    '{status:"ok", def:($tree + "/layout/logic_tile_routed.def"),
+      lib:($pdk + "/cells.lib"), sibling:($pdk + "-old/info")}'
+}
+EOF
+( cd "$work" && PDK_ROOT=pdk.v1 bash "$tree/$replay/run-all.sh" 'trial[1]' control ) > "$work/stdout"
+record="$work/trial[1]/$replay/reports/v0/sta-lef-only.report.json"
+jq -e --arg sibling "$external_pdk-old/info" \
+  '.def == "layout/logic_tile_routed.def" and .lib == "$PDK_ROOT/cells.lib" and .sibling == $sibling' \
+  "$record" >/dev/null || fail "item 5 replay paths: $(cat "$record")"
 
 echo "ok"

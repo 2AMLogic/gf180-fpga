@@ -59,10 +59,12 @@ ARG="${3:-}"
 # --- pinned klt + PDK, resolved in the source checkout ------------------------
 source "$repo/flow/klt.sh" || exit 2
 source "$repo/flow/pdk-root.sh" || exit 2
+source "$repo/flow/report-paths.sh" || exit 2
 PDK_ROOT="$(pdk_root_resolve)" || exit 2
 export PDK_ROOT
 export PDK="${PDK:-$(jq -er .smoke_variant "$repo/flow/pdk.json")}"
 "$repo/flow/setup-pdk.sh" --verify || exit 2
+PDK_ROOT="$(cd "$PDK_ROOT" && pwd -P)"
 
 here_rel="measurements/item5-timing-iteration"
 req_rel="$here_rel/requests"
@@ -83,8 +85,10 @@ if [[ ! -d "$TREE/.git" ]]; then
   cp "$repo/layout/logic_tile_routed.def" layout/
   cp "$repo/flow/tile/netlist/logic_tile_routed_synth.v" flow/tile/netlist/
   mkdir -p "$here_rel/reports" "$here_rel/work"
+else
+  cd "$TREE"
 fi
-cd "$TREE"
+scratch_repo="$(git rev-parse --show-toplevel)"
 # overlay the committed request documents over the tree's requests/ (never
 # delete: phases generate extra requests there, e.g. sta-<v>-spef)
 mkdir -p "$here_rel/requests"
@@ -117,10 +121,8 @@ keep_klt() {  # keep_klt NAME STEP -- preserve klt's engine logs under work/
   fi
 }
 
-pdk_root="$(cd "$PDK_ROOT" && pwd)"
-fixup() {  # committed-record discipline (run-par.sh): repo-relative paths,
-  # symbolic $PDK_ROOT -- deterministic rewrite of the run's own outputs
-  sed -i -e "s#$TREE/##g" -e "s#$pdk_root#\\\$PDK_ROOT#g" "$1"
+fixup() {
+  report_path_rewrite "$scratch_repo" "$PDK_ROOT" -- "$1"
 }
 
 run_sta() {  # run_sta NAME REQUEST [REPORT_FILENAME]
