@@ -6,6 +6,8 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-03
 
+- **Issue #252** (closed): Report-path checks fail with a symlinked TMPDIR
+- **PR #257**: fix: use physical PDK paths in the smoke writer and the replay fixture
 - **Issue #248** (closed): Reuse the shared path rewrite in item 5 timing replay reports
 - **PR #251**: fix: normalize item 5 replay reports with the shared path writer
 
