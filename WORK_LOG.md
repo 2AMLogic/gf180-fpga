@@ -6,6 +6,12 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-03
 
+- **Issue #260** (closed): layout/drc/tile.drc.json drifts on the deck hash at the pinned klt 0.9.2, and no CI step runs klt drc --check
+- **PR #263**: ci: check layout DRC reports against the pinned deck
+- **Issue #53** (closed): Spec row 8 target: klt drc report on the assembled 2x2 fabric GDS (split from #23)
+- **PR #261**: feat(drc): record fabric 2x2 klt drc report, clean on curated deck
+- **Issue #254** (closed): Assemble the 2×2 GF180 demonstration fabric and publish its layout
+- **PR #258**: feat(layout): assemble the 2x2 demonstration fabric from the routed tile
 - **Issue #252** (closed): Report-path checks fail with a symlinked TMPDIR
 - **PR #257**: fix: use physical PDK paths in the smoke writer and the replay fixture
 - **Issue #248** (closed): Reuse the shared path rewrite in item 5 timing replay reports
