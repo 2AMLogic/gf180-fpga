@@ -6,6 +6,7 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-03
 
+- **PR #271**: chore(loom): resync installed Loom to v0.20.82
 - **PR #269**: chore(loom): resync installed Loom to v0.20.78
 - **Issue #262** (closed): Consolidate six open-coded PDK setup/verify/canonicalize preambles into flow/pdk-root.sh
 - **PR #265**: fix: share verified physical PDK roots across flow consumers
