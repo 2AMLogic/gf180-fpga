@@ -19,10 +19,7 @@ set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(git -C "$here" rev-parse --show-toplevel)"
 source "$root/flow/pdk-root.sh" || exit 2
-PDK_ROOT="$(pdk_root_resolve)" || exit 2
-export PDK_ROOT
-export PDK="${PDK:-$(jq -er .smoke_variant "$root/flow/pdk.json")}"
-"$root/flow/setup-pdk.sh" --verify || exit 2
+pdk_init || exit 2
 cd "$root" || exit 1
 source "$root/flow/klt.sh" || exit 2
 source "$root/flow/report-paths.sh" || exit 2
@@ -32,8 +29,7 @@ if [[ "${1:-}" == "--check" ]]; then
   exit $?
 fi
 
-pdk_root="$(cd "$PDK_ROOT" && pwd)"
 klt lvs - --format json < "layout/records/lvs-request.json" > "layout/records/lvs.json"
 echo "lvs: klt lvs exit=$? (0 match, 3 mismatch)"
-report_path_rewrite "$root" "$pdk_root" -- "layout/records/lvs.json"
+report_path_rewrite "$root" "$PDK_ROOT" -- "layout/records/lvs.json"
 klt env-provenance scan "layout/records/lvs.json"

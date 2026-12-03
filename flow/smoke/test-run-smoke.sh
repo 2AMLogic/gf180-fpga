@@ -120,12 +120,7 @@ build_fixture() {
   cp "$root/flow/smoke/run-smoke.sh" "$smoke/"
   cp "$root/flow/report-paths.sh" "$repo/flow/"
   echo '{"_comment": "not a stage record"}' > "$rec/toolchain.json"
-  # The runner's PDK preamble, stubbed: $PDK_ROOT resolves to a directory
-  # outside the checkout and setup-pdk.sh --verify succeeds.
-  echo '{ "smoke_variant": "gf180mcuD" }' > "$repo/flow/pdk.json"
-  echo "pdk_root_resolve() { echo '$pdk'; }" > "$repo/flow/pdk-root.sh"
-  printf '#!/usr/bin/env bash\nexit 0\n' > "$repo/flow/setup-pdk.sh"
-  chmod +x "$repo/flow/setup-pdk.sh"
+  printf 'pdk_init() { export PDK_ROOT=%q PDK=gf180mcuD; }\n' "$pdk" > "$repo/flow/pdk-root.sh"
   echo "klt() { '$work/klt-stub' \"\$@\"; }" > "$repo/flow/klt.sh"
   git -c init.defaultBranch=main init -q "$repo"
 }
