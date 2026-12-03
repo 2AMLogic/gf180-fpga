@@ -18,7 +18,8 @@ source "$here/../klt.sh" || exit 2
 source "$here/../report-paths.sh" || exit 2
 
 repo="$(git -C "$here" rev-parse --show-toplevel)"
-pdk_root="$(cd "$PDK_ROOT" && pwd)"
+pdk_root="$(cd "$PDK_ROOT" && pwd -P)"
+PDK_ROOT="$pdk_root"
 # Stage output is collected in a scratch directory inside records/, so that
 # publishing is a rename on one filesystem (atomic) rather than a copy that
 # first unlinks the record it replaces.
