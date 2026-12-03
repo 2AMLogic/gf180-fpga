@@ -213,7 +213,7 @@ module tb_fabric_2x2_bitstream;
             chk("ns", outs, exp_w);
         end
         report("ns",
-               "seam x=0: w_in[3:0] > (0,0).LUT[t] > n_out[t] > SEAM > (0,1).s_in[t] > LUT[t] > w_out[7:4]; w_in[7:4] > (0,1).w_out[t] > SEAM > (0,0).n_in[t] > s_out[3:0]; seam x=1: e_in[3:0] > (1,0).LUT[t] > n_out[t] > SEAM > (1,1).s_in[t] > LUT[t] > e_out[7:4]; e_in[7:4] > (1,1).e_out[t] > SEAM > (1,0).n_in[t] > s_out[7:4]",
+               "seam x=0: w_in[3:0] > (0,0).LUT[t] > n_out[t] > SEAM > (0,1).s_in[t] > LUT[t] > w_out[7:4]; w_in[7:4] > (0,1).s_out[t] > SEAM > (0,0).n_in[t] > s_out[3:0]; seam x=1: e_in[3:0] > (1,0).LUT[t] > n_out[t] > SEAM > (1,1).s_in[t] > LUT[t] > e_out[7:4]; e_in[7:4] > (1,1).s_out[t] > SEAM > (1,0).n_in[t] > s_out[7:4]",
                "w_out[7:4]==w_in[3:0], s_out[3:0]==w_in[7:4], e_out[7:4]==e_in[3:0], s_out[7:4]==e_in[7:4], other outputs 0",
                VEC, VEC);
 

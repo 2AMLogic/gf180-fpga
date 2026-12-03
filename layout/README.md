@@ -249,14 +249,16 @@ layout/assemble-fabric.sh --check  # rebuild into layout/.klt/assemble/, compare
 
 `--check` returned `match` on 2026-12-03: the rebuilt stream is byte-identical
 to the committed one, and the record re-derived from the committed stream is
-byte-identical to the committed record.
+byte-identical to the committed record. Both generation and replay require all
+32 seam pairs to pass with zero unexpected conductors. Generation checks the
+candidate before replacing the published stream and record.
 
 ### What was assembled
 
 | | |
 |---|---|
 | Input tile | `layout/logic_tile_routed.gds`, top cell `logic_tile_routed`, 117.60 × 113.68 µm, SHA-256 `ecf5be0a2415d1ef744c227c6086a36ff2009b7dfe76907a166f1eea2f56b662` |
-| Tile revision | git blob `34cfb56e5fe74ef83b360e4cc100e073b5920735`, last written by `432f9196ba5205fcfe0ef69d14957ecbf1c2b929` (2026-11-14, the 24 µm tapcell re-run); assembled from `f883c0c` |
+| Tile revision | git blob `34cfb56e5fe74ef83b360e4cc100e073b5920735`, last written by `432f9196ba5205fcfe0ef69d14957ecbf1c2b929` (the 24 µm tapcell re-run). Replay computes the blob ID from the input bytes, including in a shallow checkout |
 | PDK pin | open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, variant `gf180mcuD`, library `gf180mcu_fd_sc_mcu7t5v0` at `tt_025C_5v00` (`flow/pdk.json`, `layout/par.json`); klt pin `klayout-tools==0.9.2`, KLayout `0.30.12` |
 | Fabric stream | `layout/fabric_2x2.gds`, top cell `fabric_2x2`, dbu 0.0005 µm, 235.20 × 227.36 µm, SHA-256 `d18debd94a57a11d6e9514310e201d237a2e87a5fa51efbfb6f5f6d726b03e81` |
 | Record | `layout/records/fabric-2x2.json` |
@@ -319,20 +321,19 @@ and the two plus layers; the per-pair list with bounding boxes is in the record.
   east band `cfg[80..121]` (y 3.9–49.8 µm) faces the right tile's west band
   `cfg[122..157]` (y 68.9–108.1 µm). `clk` sits on each tile's south edge
   (x 60.9–61.18 µm), in the lower tile's gap between `n_out[3]` and
-  `n_in[0]`. The scan confirms it: at every seam the seam-facing cfg pads and
-  the upper tile's `clk` pad reach the seam line and belong to no cross-seam
-  conductor. The closest approach between such a pad and the neighbour tile's
-  geometry on the same layer, within ±1.2 µm of the seam, is 0.37 µm on the
-  N/S seams and 0.464 µm on the E/W seams; the upper tile's `clk` pad is
-  0.84 µm from the lower tile's `n_in[0]` pad. An intentional connection is
-  therefore exactly one of the 32 pairs, and everything else at a seam is
-  separate geometry.
-- **What that enclosure costs.** The seam-facing cfg and clk pads are enclosed
-  by the neighbour tile. No tile has all 158 cfg bits, or its clock, on the
-  fabric boundary, so the committed assembly has no way to configure or clock
-  the internal seams' cfg bands: fabric-level configuration and clock
-  distribution is a routing overlay this assembly does not include, and every
-  tile's `cfg`/`clk` is unconnected at the top level.
+  `n_in[0]` on each N/S seam. The seam-facing cfg pads on all four seams
+  and the upper clock pads on the two N/S seams reach the seam line.
+  The scan finds each of these pads on its own side of the seam. The closest
+  approach to geometry on the neighbour's matching layer, within ±1.2 µm of
+  the seam, is 0.37 µm on the N/S seams and 0.464 µm on the E/W seams.
+  The upper tile's `clk` pad is 0.84 µm from the lower tile's `n_in[0]` pad.
+- **Clock and configuration access.** The clocks of `tile_x0_y0` and
+  `tile_x1_y0` are exposed on the fabric's south perimeter. The clocks of
+  `tile_x0_y1` and `tile_x1_y1` are enclosed at the N/S seams. Each tile also
+  has two cfg bands facing neighbours, leaving only part of its 158-bit port
+  on the perimeter. The GDS has no routed common clock or fabric-level
+  configuration distribution. The RTL bench drives one shared clock and
+  four independent configuration buses.
 - **Supplies.** Each tile's PDN — the Metal5 (81/0) VDD/VSS stripes at
   y = 93.52 and 48.72 µm, the Metal4 (46/0) straps and the Metal1 rails —
   spans x 5.6–112.0 µm and stops short of the tile boundary on every side. No
@@ -357,8 +358,12 @@ are not claimed here.
 ### Bitstream evidence on the assembly
 
 The row-7 bitstream checks ran at **RTL level** on `rtl/fabric_2x2.v`, an RTL
-model of this assembly that wires four `logic_tile_routed` tiles as the
-FABulous description wires LOGIC4 — which is the abutment the GDS makes.
+model of the physical abutment of four `logic_tile_routed` tiles. The stamped
+wrapper names the eastward crossing `E1BEG → W1END`, westward `W1BEG → E1END`,
+northward `N1BEG → S1END` and southward `S1BEG → N1END`. In the stamped
+FABulous `rtl/common/fabulous/Tile/LOGIC4/LOGIC4.csv`, each BEG drives the
+same-direction END on its neighbour. A mapped assembly bitstream would need
+a corresponding translation of the receiving endpoints.
 Configurations are composed per tile from the stamped single-tile bit layout
 (`verification/common/bitstream/logic4_configmem.map`) and the matrix select
 codes of the stamped switch matrix; they are not produced by nextpnr or

@@ -3,13 +3,13 @@
 // RTL model of the 2x2 demonstration fabric of spec row 7 (issue #254): four
 // logic_tile_routed tiles, the layout counterpart of layout/fabric_2x2.gds.
 // Tile (x, y) sits at (x * 117.6, y * 113.68) um, x east and y north, every
-// tile in orientation R0. The internal seams are wired as the FABulous
-// description wires LOGIC4 (rtl/common/fabulous/Tile/LOGIC4/LOGIC4.csv: a
-// tile's N1BEG drives the N1END of the tile above it, its E1BEG the E1END of
-// the tile to its right, and likewise S and W), which is the abutment the
-// assembled GDS makes at each seam:
+// tile in orientation R0. The physical seam pairs use the same track index:
 //   tile(x,y).n_out[t] -> tile(x,y+1).s_in[t]   tile(x,y).n_in[t] <- tile(x,y+1).s_out[t]
 //   tile(x,y).e_out[t] -> tile(x+1,y).w_in[t]   tile(x,y).e_in[t] <- tile(x+1,y).w_out[t]
+// The stamped wrapper names these endpoints N1BEG -> S1END, S1BEG -> N1END,
+// E1BEG -> W1END and W1BEG -> E1END. LOGIC4.csv pairs each BEG with the
+// same-direction END on its neighbour. A FABulous-mapped design would need
+// translation of the receiving endpoints to target these physical seams.
 // Each tile keeps its own 158-bit configuration port; clk is shared. The
 // fabric boundary tracks are the perimeter edges of the corner tiles: bits
 // [3:0] of a boundary bus belong to the tile at index 0 along that edge, bits

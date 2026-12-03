@@ -17,14 +17,14 @@ layout/assemble-fabric.sh):
 
 --check rebuilds the stream into SCRATCH.gds, compares its SHA-256 with
 OUT.gds, re-derives the record from the committed OUT.gds and compares it
-byte for byte with RECORD.json.  Prints `match` and exits 0, else exits 1.
+byte for byte with RECORD.json.  A match also requires passing connectivity.
 """
 import hashlib
 import json
 import os
-import platform
 import subprocess
 import sys
+import tempfile
 
 import pya
 
@@ -43,10 +43,6 @@ SUPPLY_LAYERS = ("81/0", "46/0", "34/0")
 def sha256(path):
     with open(path, "rb") as f:
         return hashlib.sha256(f.read()).hexdigest()
-
-
-def git(root, *args):
-    return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
 def tile_name(xy):
@@ -239,30 +235,28 @@ def boundary(pins, w, h, dbu):
     return out
 
 
-def main(argv):
-    check = argv[1] == "--check"
-    root, tile_rel, out_rel, rec_rel = argv[2:6] if check else argv[1:5]
-    tile_gds, out_gds, rec_json = (os.path.join(root, p) for p in (tile_rel, out_rel, rec_rel))
-    scratch = os.path.join(root, argv[6]) if check else out_gds
-    build(tile_gds, scratch)
+def assembly_record(root, tile_rel, out_rel, fabric_gds):
+    tile_gds = os.path.join(root, tile_rel)
     erc = json.load(open(os.path.join(root, "layout/records/erc-supply-spec.json")))
     conducting = {(int(s["layer"].split("/")[0]), int(s["layer"].split("/")[1])) for s in erc["stackup"] + erc["vias"]} | set(DEVICE_LAYERS)
-    fabric, seams, present, pins, (w, h) = inspect(out_gds if check else scratch, conducting)
+    fabric, seams, present, pins, (w, h) = inspect(fabric_gds, conducting)
     pdk = json.load(open(os.path.join(root, "flow/pdk.json")))
     par = json.load(open(os.path.join(root, "layout/par.json")))
-    fabric.update(path=out_rel, sha256=sha256(out_gds))
+    fabric.update(path=out_rel, sha256=sha256(fabric_gds))
+    tile_blob = subprocess.check_output(
+        ["git", "-C", root, "hash-object", "--no-filters", "--", tile_gds], text=True
+    ).strip()
     record = {
         "schema": "gf180-fpga.fabric_assembly/1",
         "generated_by": "layout/assemble-fabric.sh",
         "tile": {"path": tile_rel, "top_cell": TILE_CELL, "sha256": sha256(tile_gds),
-                 "git_blob": git(root, "rev-parse", f"HEAD:{tile_rel}"),
-                 "git_commit": git(root, "log", "-1", "--format=%H", "--", tile_rel),
+                 "git_blob": tile_blob,
                  "size_um": [round(w * fabric["dbu_um"], 4), round(h * fabric["dbu_um"], 4)]},
         "pdk_pin": {"klt_spec": pdk["klt_spec"], "klayout_spec": pdk["klayout_spec"],
                     "open_pdks_revision": pdk["open_pdks_revision"], "variant": pdk["smoke_variant"],
                     "cell_library": par["pdk"]["cell_library"], "corner": par["pdk"]["corner"]},
         "fabric": fabric,
-        "tools": {"klayout": pya.__version__, "python": platform.python_version()},
+        "tools": {"klayout": pya.__version__},
         "layers": {"conducting_scanned": sorted(f"{l}/{d}" for l, d in conducting & present),
                    "other_layers_in_stream": sorted(f"{l}/{d}" for l, d in present - conducting - {(l, 10) for l in range(256)}),
                    "label_layers": sorted(f"{l}/{d}" for l, d in present if d == 10)},
@@ -278,21 +272,51 @@ def main(argv):
         "boundary": boundary(pins, w, h, fabric["dbu_um"]),
     }
     record["connectivity"]["status"] = "pass" if all(s["status"] == "pass" for s in seams.values()) else "fail"
-    text = json.dumps(record, indent=2) + "\n"
-    if not check:
-        with open(rec_json, "w") as f:
-            f.write(text)
-        c = record["connectivity"]
-        print(f"{out_rel}: sha256 {fabric['sha256']}; {c['connected']}/{c['expected_pairs']} seam pairs connected, {c['unexpected_conductors']} unexpected conductors; {c['status']}")
-        return 0 if c["status"] == "pass" else 1
-    rebuilt = sha256(scratch)
-    with open(rec_json) as f:
-        same = f.read() == text
-    if rebuilt == fabric["sha256"] and same:
-        print("match")
-        return 0
-    print(f"mismatch: stream {'same' if rebuilt == fabric['sha256'] else 'differs'}, record {'same' if same else 'differs'}")
-    return 1
+    return record
+
+
+def verified_record_bytes(root, tile_rel, out_rel, fabric_gds, *, verbose):
+    record = assembly_record(root, tile_rel, out_rel, fabric_gds)
+    c = record["connectivity"]
+    summary = (f"{out_rel}: sha256 {record['fabric']['sha256']}; "
+               f"{c['connected']}/{c['expected_pairs']} seam pairs connected, "
+               f"{c['unexpected_conductors']} unexpected conductors; {c['status']}")
+    if c["status"] != "pass":
+        sys.exit(summary)
+    if verbose:
+        print(summary)
+    return (json.dumps(record, indent=2) + "\n").encode()
+
+
+def main(argv):
+    check = argv[1] == "--check"
+    root, tile_rel, out_rel, rec_rel = argv[2:6] if check else argv[1:5]
+    tile_gds, out_gds, rec_json = (os.path.join(root, p) for p in (tile_rel, out_rel, rec_rel))
+    if check:
+        rebuilt = os.path.join(root, argv[6])
+        build(tile_gds, rebuilt)
+        data = verified_record_bytes(root, tile_rel, out_rel, out_gds, verbose=False)
+        same_stream = sha256(rebuilt) == sha256(out_gds)
+        with open(rec_json, "rb") as f:
+            same_record = f.read() == data
+        if same_stream and same_record:
+            print("match")
+            return 0
+        print(f"mismatch: stream {'same' if same_stream else 'differs'}, record {'same' if same_record else 'differs'}")
+        return 1
+
+    out_dir = os.path.dirname(out_gds)
+    os.makedirs(out_dir, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out_dir) as stage:
+        rebuilt = os.path.join(stage, "fabric.gds")
+        staged_record = os.path.join(stage, "record.json")
+        build(tile_gds, rebuilt)
+        data = verified_record_bytes(root, tile_rel, out_rel, rebuilt, verbose=True)
+        with open(staged_record, "wb") as f:
+            f.write(data)
+        os.replace(rebuilt, out_gds)
+        os.replace(staged_record, rec_json)
+    return 0
 
 
 if __name__ == "__main__":

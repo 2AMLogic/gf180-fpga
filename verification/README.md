@@ -85,8 +85,11 @@ python3 -I verification/runner.py --vvp verification/fabric/benches.json
 ```
 
 `fabric/tb_fabric_2x2_bitstream.v` exercises the 2×2 demonstration fabric at
-RTL: four `logic_tile_routed` tiles composed by `rtl/fabric_2x2.v` (repo-owned;
-the seams wired as the FABulous description wires LOGIC4), each loaded with a
+RTL using four `logic_tile_routed` tiles wired as their pads abut in the GDS.
+In the stamped wrapper, facing edges connect, for example, `E1BEG → W1END`.
+FABulous `LOGIC4.csv` names the receiving endpoint `E1END` and uses the
+same-direction END for each of the four directions. The bench exercises the
+physical endpoint map in `rtl/fabric_2x2.v` using a per-tile
 158-bit configuration composed from the stamped single-tile bit layout
 (`common/bitstream/logic4_configmem.map`) and the stamped matrix select codes.
 It drives known patterns from fabric boundary inputs across every internal seam
