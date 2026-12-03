@@ -6,6 +6,10 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-03
 
+- **Issue #262** (closed): Consolidate six open-coded PDK setup/verify/canonicalize preambles into flow/pdk-root.sh
+- **PR #265**: fix: share verified physical PDK roots across flow consumers
+- **Issue #250** (closed): Consolidate per-directory .klt/ ignore rules into root .gitignore
+- **PR #264**: chore: ignore klt scratch directories across the repository
 - **Issue #260** (closed): layout/drc/tile.drc.json drifts on the deck hash at the pinned klt 0.9.2, and no CI step runs klt drc --check
 - **PR #263**: ci: check layout DRC reports against the pinned deck
 - **Issue #53** (closed): Spec row 8 target: klt drc report on the assembled 2x2 fabric GDS (split from #23)
