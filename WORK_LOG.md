@@ -4,8 +4,18 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-03
+
+- **Issue #248** (closed): Reuse the shared path rewrite in item 5 timing replay reports
+- **PR #251**: fix: normalize item 5 replay reports with the shared path writer
+
 ### 2026-12-02
 
+- **Issue #29** (closed): T1 item 8 (characterization report): tile Fmax, area and power across the 15 corners against every spec row
+- **PR #249**: docs: characterize the routed tile across 15 timing corners
+- **Issue #28** (closed): T1 item 7 (post-layout verification): SDF-annotated gate-level re-run of the bitstream-level tests on the routed tile
+- **PR #244**: test: record post-route bitstream failures at the slow GF180 corner
+- **Issue #185** (closed): PR #148 is missing from label-filtered listings and the generated work plan
 - **Issue #208** (closed): Records for a checkout-local PDK still carry a repo-relative deck path (klt scope repo)
 - **PR #245**: fix: normalize checkout-local PDK deck provenance
 - **Issue #241** (closed): Remove dangling worktree:return script from package.json
