@@ -31,6 +31,14 @@ jobs:
       - name: Install uv
         run: pip install uv
 
+      - name: Check DRC report input and deck hashes
+        shell: bash
+        run: |
+          source flow/klt.sh
+          for report in layout/drc/*.drc.json; do
+            klt drc --check "$report"
+          done
+
       # The item 9 attestation re-runs the shipped testbenches
       # (verification/runner.py --vvp), which needs the pinned Icarus Verilog.
       # Same pinned build as verification.yml: the shared action holds the
