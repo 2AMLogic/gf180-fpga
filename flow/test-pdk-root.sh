@@ -129,7 +129,27 @@ notice="$(resolve_stderr)"
 grep -q "adopting the ciel store $work/home/.ciel" <<<"$notice" \
   || fail "adoption was not reported on stderr: $notice"
 
-# --verify adopts it too, and installs nothing (AC: consumers reach the PDK via --verify)
+# Consumer initialization verifies a shared store once, then exports its
+# physical path and the pinned default for tools that run in child processes.
+(
+  cd "$work"
+  unset PDK PDK_ROOT CIEL_PDK_ROOT
+  source flow/pdk-root.sh
+  default="$(jq -er .smoke_variant "$PDK_PIN_FILE")"
+  physical="$(cd "$good" && pwd -P)"
+  # Trace the verifier calls separately from the adoption notice.
+  exec 3> "$work/init.trace"
+  BASH_XTRACEFD=3
+  PS4='+ '
+  set -x
+  HOME="$work/home" pdk_init 2>"$work/init.stderr" || fail "shared store: $(cat "$work/init.stderr")"
+  set +x
+  [[ "$(grep -Ec '^\++ pdk_revision_ok ' "$work/init.trace")" == 1 ]] || fail "shared store verification count"
+  [[ "$(grep -cF "adopting the ciel store $work/home/.ciel" "$work/init.stderr")" == 1 ]] || fail "shared store adoption count"
+  bash -c '[[ "$PDK_ROOT" == "$1" && "$PDK" == "$2" ]]' _ "$physical" "$default" || fail "shared PDK exports"
+)
+
+# --verify adopts it too, and installs nothing
 out="$(verify)"
 grep -q '^rc=0$' <<<"$out" || fail "--verify did not succeed against an adopted store: $out"
 grep -q "setup-pdk: OK: $work/home/.ciel is open_pdks $rev" <<<"$out" \
@@ -218,5 +238,39 @@ grep -q '^rc=0$' <<<"$out" && fail "install mode succeeded with no PDK and a fai
 [[ -e "$work/install-attempted" ]] || fail "install mode did not attempt an install: $out"
 grep -q -- "--pdk-root $work/flow/.pdk-root" "$work/install-attempted" \
   || fail "installer was not pointed at flow/.pdk-root: $(cat "$work/install-attempted")"
+
+# ---------------------------------------------------------------- 9. failed initialization leaves caller inputs intact
+(
+  cd "$work"
+  source flow/pdk-root.sh
+  unset PDK PDK_ROOT
+  for PDK_ROOT in bad-store absent; do
+    input="$PDK_ROOT"
+    rc=0
+    pdk_init 2>"$work/init.stderr" || rc=$?
+    [[ $rc == 2 && "$PDK_ROOT" == "$input" && ! -v PDK ]] || fail "invalid root: $input"
+    grep -Eq 'REVISION MISMATCH|MISSING' "$work/init.stderr" || fail "missing diagnostic for $input"
+  done
+
+  # Verification still succeeds with just the default variant field removed.
+  jq 'del(.smoke_variant)' "$PDK_PIN_FILE" > "$work/no-default.json"
+  PDK_PIN_FILE="$work/no-default.json"
+  PDK_ROOT="good-store"
+  rc=0
+  pdk_init || rc=$?
+  [[ $rc == 2 && "$PDK_ROOT" == good-store && ! -v PDK ]] || fail "missing default published partial exports"
+
+  PDK=gf180mcuA
+  physical="$(cd "$good" && pwd -P)"
+  (
+    # A physical lookup can fail even after the store passed verification.
+    pwd() { return 1; }
+    rc=0
+    pdk_init || rc=$?
+    [[ $rc == 2 && "$PDK_ROOT" == good-store && "$PDK" == gf180mcuA ]] || fail "failed physical lookup changed inputs"
+  )
+  pdk_init
+  bash -c '[[ "$PDK_ROOT" == "$1" && "$PDK" == gf180mcuA ]]' _ "$physical" || fail "relative root or override export"
+)
 
 echo "ok"

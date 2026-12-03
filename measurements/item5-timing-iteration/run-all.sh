@@ -57,14 +57,10 @@ PHASE="${2:?usage: run-all.sh TREE PHASE [ARG]}"
 ARG="${3:-}"
 
 # --- pinned klt + PDK, resolved in the source checkout ------------------------
-source "$repo/flow/klt.sh" || exit 2
 source "$repo/flow/pdk-root.sh" || exit 2
+pdk_init || exit 2
+source "$repo/flow/klt.sh" || exit 2
 source "$repo/flow/report-paths.sh" || exit 2
-PDK_ROOT="$(pdk_root_resolve)" || exit 2
-export PDK_ROOT
-export PDK="${PDK:-$(jq -er .smoke_variant "$repo/flow/pdk.json")}"
-"$repo/flow/setup-pdk.sh" --verify || exit 2
-PDK_ROOT="$(cd "$PDK_ROOT" && pwd -P)"
 
 here_rel="measurements/item5-timing-iteration"
 req_rel="$here_rel/requests"

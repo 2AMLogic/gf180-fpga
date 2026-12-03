@@ -7,19 +7,13 @@
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-pdk="$here/../pdk.json"
 source "$here/../pdk-root.sh" || exit 2
-PDK_ROOT="$(pdk_root_resolve)" || exit 2
-export PDK_ROOT
-export PDK="${PDK:-$(jq -er .smoke_variant "$pdk")}"
+pdk_init || exit 2
 
-"$here/../setup-pdk.sh" --verify || exit 2
 source "$here/../klt.sh" || exit 2
 source "$here/../report-paths.sh" || exit 2
 
 repo="$(git -C "$here" rev-parse --show-toplevel)"
-pdk_root="$(cd "$PDK_ROOT" && pwd -P)"
-PDK_ROOT="$pdk_root"
 # Stage output is collected in a scratch directory inside records/, so that
 # publishing is a rename on one filesystem (atomic) rather than a copy that
 # first unlinks the record it replaces.
@@ -46,7 +40,7 @@ stage() {
   # repo-relative paths and a symbolic $PDK_ROOT only (klt env-provenance scan).
   # Rewritten into a second scratch file and renamed into place, so <record>
   # is only ever replaced by a complete document.
-  report_path_rewrite "$repo" "$pdk_root" < "$raw" > "$raw.normalized" \
+  report_path_rewrite "$repo" "$PDK_ROOT" < "$raw" > "$raw.normalized" \
     && mv "$raw.normalized" "$record" && return 0
   echo "run-smoke: $lib $cmd record not published: ${record#"$here"/}" >&2
   return 1

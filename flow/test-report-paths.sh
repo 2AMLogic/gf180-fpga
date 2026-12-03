@@ -303,14 +303,15 @@ done
 
 # ---------------------------------------------------------------- 10. the synthesis writer, end to end
 # run-synth.sh derives everything from its own location, so the copy is the
-# one exercised. pdk-root.sh and setup-pdk.sh --verify read only
+# one exercised, through a symlink to the checkout. pdk_init verifies only
 # <root>/<variant>/SOURCES and the library directories (flow/test-pdk-root.sh),
 # so a store of nearly empty directories stands in for the 3.6 GB one.
-tree="$work/e2e"
+mkdir -p "$work/e2e"
+tree="$work/linked-checkout"
+ln -s "$work/e2e" "$tree"
 external_pdk="$work/pdk.v1"
 mkdir -p "$tree/flow/tile" "$tree/rtl" "$work/home"
-cp "$root/flow/report-paths.sh" "$root/flow/pdk-root.sh" "$root/flow/setup-pdk.sh" \
-   "$root/flow/pdk.json" "$tree/flow/"
+cp "$root/flow/report-paths.sh" "$root/flow/pdk-root.sh" "$root/flow/pdk.json" "$tree/flow/"
 cp "$root/flow/tile/run-synth.sh" "$root/flow/tile/synth.json" "$tree/flow/tile/"
 git init -q "$tree"
 
@@ -342,6 +343,14 @@ klt() {
       mkdir -p .klt/synthesize/run-0
       : > .klt/synthesize/run-0/logic_tile_routed_synth.v
       rtl="$(cd ../../rtl && pwd -P)"
+      physical_pdk="$(cd "$PDK_ROOT" && pwd -P)"
+      library=gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/tt.lib
+      deck_path=null
+      deck_scope=external
+      if [[ "$physical_pdk" == "$REPO_ROOT/"* ]]; then
+        deck_path="\"${physical_pdk#"$REPO_ROOT/"}/$library\""
+        deck_scope=repo
+      fi
       printf '%s\n' "$(cd ../.. && pwd)" > "$KLT_SCRATCH_LOG"
       cat <<JSON
 {
@@ -357,7 +366,14 @@ klt() {
     "path": "$PWD/synth.json"
   },
   "layer_map": {
-    "path": "$PDK_ROOT/gf180mcuD/libs.tech/klayout/tech/gf180mcu.map"
+    "path": "$physical_pdk/gf180mcuD/libs.tech/klayout/tech/gf180mcu.map"
+  },
+  "library": "$physical_pdk/$library",
+  "deck": {
+    "path": {
+      "path": $deck_path,
+      "scope": "$deck_scope"
+    }
   }
 }
 JSON
@@ -382,7 +398,7 @@ run_writer() {  # run_writer [VAR=value ...] -> RUN_RC
   rm -rf "$tree/flow/tile/records" "$tree/flow/tile/netlist" "$work/klt-calls"
   rm -f "$work/klt-scratch"
   ( cd "$tree" && env -u PDK_ROOT -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" \
-      "REPO_ROOT=$tree" "KLT_CALL_LOG=$work/klt-calls" "KLT_SCRATCH_LOG=$work/klt-scratch" \
+      "REPO_ROOT=$(git -C "$tree" rev-parse --show-toplevel)" "KLT_CALL_LOG=$work/klt-calls" "KLT_SCRATCH_LOG=$work/klt-scratch" \
       "$@" timeout 30 bash flow/tile/run-synth.sh ) >"$work/stdout" 2>"$work/stderr" || rc=$?
   RUN_RC=$rc
 }
@@ -402,6 +418,13 @@ e2e_want='{
   },
   "layer_map": {
     "path": "$PDK_ROOT/gf180mcuD/libs.tech/klayout/tech/gf180mcu.map"
+  },
+  "library": "$PDK_ROOT/gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/tt.lib",
+  "deck": {
+    "path": {
+      "path": null,
+      "scope": "external"
+    }
   }
 }'
 
