@@ -39,3 +39,9 @@ jobs:
 
       - name: Re-run klt signoff and compare against the committed record
         run: manifests/run-signoff.sh --check
+
+      - name: Replay the 2x2 fabric GDS and reject crossed seam labels
+        run: |
+          layout/assemble-fabric.sh --check
+          source flow/klt.sh
+          "$(klt_bin_dir)/python" -I layout/test-assemble-fabric.py
