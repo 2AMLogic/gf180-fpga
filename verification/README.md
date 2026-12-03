@@ -77,11 +77,45 @@ the tests are *expected to fail on*; never fix it.
 
 Vendored benches are wired through the `--vvp` table; see `item9/benches.json` and `common/README.md`.
 
+## Fabric assembly bench (spec row 7, issue #254)
+
+```sh
+verification/fabric/run.sh        # bench + negative control, refreshes fabric/records/
+python3 -I verification/runner.py --vvp verification/fabric/benches.json
+```
+
+`fabric/tb_fabric_2x2_bitstream.v` exercises the 2×2 demonstration fabric at
+RTL: four `logic_tile_routed` tiles composed by `rtl/fabric_2x2.v` (repo-owned;
+the seams wired as the FABulous description wires LOGIC4), each loaded with a
+158-bit configuration composed from the stamped single-tile bit layout
+(`common/bitstream/logic4_configmem.map`) and the stamped matrix select codes.
+It drives known patterns from fabric boundary inputs across every internal seam
+to boundary outputs — both directions on all four seams, two-seam corner
+routes, a three-seam route through all four tiles, and two registered routes
+(a registered BEL output crossing a seam; a clock enable crossing a seam) —
+and requires every boundary output off a route to stay 0. The bench prints one
+`CFG:`/`PATH:` pair per route (the four tile configurations in hex, the route,
+its expectation) and a final `PASS:`/`FAIL:` verdict.
+
+`fabric/benches.json` is its `--vvp` table. Its negative control swaps
+`rtl/fabric_2x2.v` for `fabric/negative_control/fabric_2x2_broken.v`, the same
+fabric with tracks 0 and 1 crossed at one seam; that run must FAIL at
+simulation (it fails on its first vector). `fabric/records/` holds the
+committed evidence: `bitstream-2x2.result.json` (runner verdict, tools, the
+`HEAD` the replay ran on) and `bitstream-2x2.paths.txt` (the transcript).
+CI runs the table in `verification.yml`. No cocotb, no PDK, no FABulous: the
+assembly configurations are hand-composed, not nextpnr-mapped (see
+`layout/README.md`, "Bitstream evidence on the assembly", for what that
+leaves unverified).
+
 ## RTL lint
 
 `lint_rtl.sh [dir]` runs `verilator --lint-only -Wall` over every `.v`/`.sv`
 under `rtl/` (or `dir`), except the vendored stamped copies in `rtl/common/`
 (ADR-0002: not lint-gated; they are guarded by `spec/check_reuse_lock.py`, run in CI by the `reuse-lock` job of
-`verification.yml` with a negative control that perturbs a copy). It
-passes vacuously, with a printed note, while there is no other HDL, so it gates
+`verification.yml` with a negative control that perturbs a copy). A
+repo-owned module that instantiates a stamped tile module (`rtl/fabric_2x2.v`)
+resolves it from `rtl/common/rtl` as a Verilator library directory (`-y`), for
+resolution only: the library files are not lint inputs.
+It passes vacuously, with a printed note, while there is no other HDL, so it gates
 the first RTL PR authored here.

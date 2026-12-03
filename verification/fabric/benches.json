@@ -1,0 +1,21 @@
+{
+  "_comment": [
+    "Bench table for the 2x2 demonstration fabric (spec row 7, issue #254), run with",
+    "verification/runner.py --vvp verification/fabric/benches.json (replay:",
+    "verification/fabric/run.sh). The DUT is rtl/fabric_2x2.v, the repo-owned RTL",
+    "composition of four stamped logic_tile_routed tiles, plus the stamped tile RTL.",
+    "'negative_control' swaps rtl/fabric_2x2.v for a copy with one seam's tracks",
+    "crossed (verification/fabric/negative_control/); that run must FAIL at simulation.",
+    "Nothing under a common/ tree is edited."
+  ],
+  "iverilog_args": ["-g2012"],
+  "runs": [
+    {
+      "id": "fabric_2x2_bitstream",
+      "bench": "verification/fabric/tb_fabric_2x2_bitstream.v",
+      "sources": ["rtl/fabric_2x2.v", "rtl/common/rtl/logic_tile_routed.v", "rtl/common/rtl/logic_tile_switch_matrix.v", "rtl/common/rtl/lut4_slice.v"],
+      "negative_control": {"rtl/fabric_2x2.v": "verification/fabric/negative_control/fabric_2x2_broken.v"}
+    }
+  ],
+  "excluded": []
+}

@@ -1,0 +1,28 @@
+{
+  "table": "verification/fabric/benches.json",
+  "commit": "f883c0c9fed045cdc1be768bb06685e711882608",
+  "tools": {
+    "cocotb": null,
+    "icarus": "13.0",
+    "python": "3.12.3"
+  },
+  "runs": [
+    {
+      "id": "fabric_2x2_bitstream",
+      "bench": "verification/fabric/tb_fabric_2x2_bitstream.v",
+      "plusargs": [],
+      "good": {
+        "result": "pass",
+        "verdict": "PASS: fabric_2x2 bitstream assembly: 9 routes, 288 checks, 0 failures"
+      },
+      "negative_control": {
+        "expected": "fail",
+        "ok": true,
+        "result": "fail",
+        "reason": "FAIL: ew got=d6000c04 exp=d5000c04 (t=1000)"
+      }
+    }
+  ],
+  "excluded": [],
+  "overall": "pass"
+}

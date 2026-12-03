@@ -1,4 +1,4 @@
-# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23)
+# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23) and 2×2 fabric (row 7, issue #254)
 
 `logic_tile_routed` placed and routed with `klt place-and-route` (OpenROAD) on
 `gf180mcu_fd_sc_mcu7t5v0`, variant `gf180mcuD`, corner `tt_025C_5v00`, input
@@ -25,6 +25,9 @@ Single local run; not a grid.
 | `logic_tile_routed.gds` / `.def` | routed stream and DEF consumed by items 3, 4, 11 |
 | `logic_tile_routed_routed.v` | as-built gate-level netlist (for LVS) |
 | `abut-check.py` | drives the abutment check (see below) |
+| `fabric_2x2.gds` | the 2×2 demonstration fabric: four placements of `logic_tile_routed` under top cell `fabric_2x2` (see below) |
+| `assemble-fabric.sh` / `assemble-fabric.py` | regenerates the fabric stream and its record from the tile; `--check` rebuilds and compares |
+| `records/fabric-2x2.json` | the fabric record: tile revision and hash, PDK pin, placements, output hash and the seam connectivity scan |
 | `drc/tile.drc.json` | `klt drc` report on `logic_tile_routed.gds` (T1 item 3; **clean** on the curated deck, see below) |
 
 `par.json` pins the tapcell *pitch* and nothing else about the tap cells: the
@@ -228,6 +231,175 @@ stream) therefore cannot keep the check scoped to one seam:
 The rename stays until the scoping gap (klayout-tools#5778) is resolved;
 #4803 itself — the naming half — shipped in 0.9.0. The two checks cover N/S
 and E/W seams of a 2×2; the corner relation follows from the same tile.
+
+## 2×2 demonstration fabric (T1 row 7, issue #254)
+
+`layout/fabric_2x2.gds` is the demonstration fabric of spec row 7: the one
+routed tile, placed four times at orientation R0 on the tile pitch under a new
+top cell `fabric_2x2`. No geometry is added — every seam connection is the
+abutment of the tile's own edge pin pads — and nothing in
+`logic_tile_routed.gds` is changed. `assemble-fabric.sh` rebuilds it from the
+committed tile on the pinned klt interpreter (KLayout 0.30.12,
+`flow/pdk.json`); it needs no PDK.
+
+```bash
+layout/assemble-fabric.sh          # rewrite layout/fabric_2x2.gds and layout/records/fabric-2x2.json
+layout/assemble-fabric.sh --check  # rebuild into layout/.klt/assemble/, compare stream and record
+```
+
+`--check` returned `match` on 2026-12-03: the rebuilt stream is byte-identical
+to the committed one, and the record re-derived from the committed stream is
+byte-identical to the committed record.
+
+### What was assembled
+
+| | |
+|---|---|
+| Input tile | `layout/logic_tile_routed.gds`, top cell `logic_tile_routed`, 117.60 × 113.68 µm, SHA-256 `ecf5be0a2415d1ef744c227c6086a36ff2009b7dfe76907a166f1eea2f56b662` |
+| Tile revision | git blob `34cfb56e5fe74ef83b360e4cc100e073b5920735`, last written by `432f9196ba5205fcfe0ef69d14957ecbf1c2b929` (2026-11-14, the 24 µm tapcell re-run); assembled from `f883c0c` |
+| PDK pin | open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, variant `gf180mcuD`, library `gf180mcu_fd_sc_mcu7t5v0` at `tt_025C_5v00` (`flow/pdk.json`, `layout/par.json`); klt pin `klayout-tools==0.9.2`, KLayout `0.30.12` |
+| Fabric stream | `layout/fabric_2x2.gds`, top cell `fabric_2x2`, dbu 0.0005 µm, 235.20 × 227.36 µm, SHA-256 `d18debd94a57a11d6e9514310e201d237a2e87a5fa51efbfb6f5f6d726b03e81` |
+| Record | `layout/records/fabric-2x2.json` |
+
+| Placement | Cell | Origin (µm) | Orientation | Bbox (µm) |
+|---|---|---|---|---|
+| `tile_x0_y0` | `logic_tile_routed` | (0, 0) | R0 | (0, 0) – (117.6, 113.68) |
+| `tile_x1_y0` | `logic_tile_routed` | (117.6, 0) | R0 | (117.6, 0) – (235.2, 113.68) |
+| `tile_x0_y1` | `logic_tile_routed` | (0, 113.68) | R0 | (0, 113.68) – (117.6, 227.36) |
+| `tile_x1_y1` | `logic_tile_routed` | (117.6, 113.68) | R0 | (117.6, 113.68) – (235.2, 227.36) |
+
+The stream is reopened after writing and the record is derived from those
+bytes: one top cell, four instances, each `logic_tile_routed` at the origins
+above with rot 0 and no mirror.
+
+### Seam connectivity: 32 of 32 intended pairs, nothing else crosses
+
+The two `klt interface-check` runs in `records/abutment.json` measure pin
+alignment on one N/S and one E/W seam of a tile against a renamed copy. The
+fabric record measures **connectivity** on the written stream at all four
+internal seams. Method: for every drawn layer, clip the flattened fabric to a
+±0.6 µm strip about the seam line and merge; a polygon with area on both sides
+of the seam is a cross-seam conductor, identified by the tile pin labels it
+covers.
+
+| Seam | Line | Tiles | Pad layer | Pairs connected | Unexpected conductors |
+|---|---|---|---|---|---|
+| `ew_y0` | x = 117.6 µm | `tile_x0_y0` · `tile_x1_y0` | Metal3 (42/0) | 8 / 8 | 0 |
+| `ew_y1` | x = 117.6 µm | `tile_x0_y1` · `tile_x1_y1` | Metal3 (42/0) | 8 / 8 | 0 |
+| `ns_x0` | y = 113.68 µm | `tile_x0_y0` · `tile_x0_y1` | Metal2 (36/0) | 8 / 8 | 0 |
+| `ns_x1` | y = 113.68 µm | `tile_x1_y0` · `tile_x1_y1` | Metal2 (36/0) | 8 / 8 | 0 |
+
+Each seam joins eight signal pairs, four tracks in each direction at the same
+track index: on an E/W seam the left tile's `e_out[t]` meets the right tile's
+`w_in[t]` and its `e_in[t]` the right tile's `w_out[t]`; on an N/S seam the
+lower tile's `n_out[t]` meets the upper tile's `s_in[t]` and its `n_in[t]` the
+upper tile's `s_out[t]`. Every one of the 32 pairs is a single conductor that
+holds exactly those two pads and no other pin, which rules out opens and
+crossed track indices alike — a crossed index would merge `e_out[0]` with
+`w_in[1]`, and no such conductor exists. No conductor on any other layer spans
+a seam: not the other metals, the vias, poly or diffusion. The only other
+cross-seam geometry is the per-tile die outline on 0/0, a non-conducting marker
+layer, which abuts as the tile boundaries meet. The layers scanned as
+conducting are the stackup of `records/erc-supply-spec.json` plus nwell, Comp
+and the two plus layers; the per-pair list with bounding boxes is in the record.
+
+### Boundary tracks, configuration, clock and supplies
+
+- **Boundary tracks.** The fabric's 32 input and 32 output tracks are the
+  perimeter edges of the corner tiles — south and west for `tile_x0_y0`,
+  south and east for `tile_x1_y0`, north and west for `tile_x0_y1`, north and
+  east for `tile_x1_y1` — four of each per edge. They stay the tiles' own pin
+  shapes and labels; the assembly promotes none of them to a `fabric_2x2`
+  top-level port.
+- **Configuration and clock.** `cfg` and `clk` are per-tile pins and are not
+  mated across seams. The tile places its cfg bands so that the two edges
+  facing a seam carry them in disjoint windows: on an N/S seam the lower
+  tile's north band `cfg[0..41]` (label x 5.0–51.0 µm) faces the upper tile's
+  south band `cfg[42..79]` (x 71.1–112.6 µm); on an E/W seam the left tile's
+  east band `cfg[80..121]` (y 3.9–49.8 µm) faces the right tile's west band
+  `cfg[122..157]` (y 68.9–108.1 µm). `clk` sits on each tile's south edge
+  (x 60.9–61.18 µm), in the lower tile's gap between `n_out[3]` and
+  `n_in[0]`. The scan confirms it: at every seam the seam-facing cfg pads and
+  the upper tile's `clk` pad reach the seam line and belong to no cross-seam
+  conductor. The closest approach between such a pad and the neighbour tile's
+  geometry on the same layer, within ±1.2 µm of the seam, is 0.37 µm on the
+  N/S seams and 0.464 µm on the E/W seams; the upper tile's `clk` pad is
+  0.84 µm from the lower tile's `n_in[0]` pad. An intentional connection is
+  therefore exactly one of the 32 pairs, and everything else at a seam is
+  separate geometry.
+- **What that enclosure costs.** The seam-facing cfg and clk pads are enclosed
+  by the neighbour tile. No tile has all 158 cfg bits, or its clock, on the
+  fabric boundary, so the committed assembly has no way to configure or clock
+  the internal seams' cfg bands: fabric-level configuration and clock
+  distribution is a routing overlay this assembly does not include, and every
+  tile's `cfg`/`clk` is unconnected at the top level.
+- **Supplies.** Each tile's PDN — the Metal5 (81/0) VDD/VSS stripes at
+  y = 93.52 and 48.72 µm, the Metal4 (46/0) straps and the Metal1 rails —
+  spans x 5.6–112.0 µm and stops short of the tile boundary on every side. No
+  supply shape spans a seam (`supply_layers_crossing` is empty in the
+  record), so the fabric holds four separate VDD islands and four separate
+  VSS islands, labelled `VDD`/`VSS` once each per tile on 81/10, with no
+  top-level supply connection.
+
+### Handoff to fabric DRC (#53)
+
+`klt drc` for the fabric runs on the committed bytes of
+`layout/fabric_2x2.gds`, top cell `fabric_2x2`, SHA-256 `d18debd9…6b03e81`,
+on the deck and PDK pin that `drc/tile.drc.json` used.
+`layout/assemble-fabric.sh --check` re-derives that stream from the tile and
+must print `match` first; the tile it is built from is the `ecf5be0a…` stream
+that is clean on the curated deck. What is new at fabric level, and what the
+tile DRC could not see, is only the geometry at the four seams: the abutting
+pin pads of the 32 pairs, and the clearances between each seam-facing cfg/clk
+pad and its neighbour quoted above. Fabric DRC, LVS and timing are #53's and
+are not claimed here.
+
+### Bitstream evidence on the assembly
+
+The row-7 bitstream checks ran at **RTL level** on `rtl/fabric_2x2.v`, an RTL
+model of this assembly that wires four `logic_tile_routed` tiles as the
+FABulous description wires LOGIC4 — which is the abutment the GDS makes.
+Configurations are composed per tile from the stamped single-tile bit layout
+(`verification/common/bitstream/logic4_configmem.map`) and the matrix select
+codes of the stamped switch matrix; they are not produced by nextpnr or
+FABulous `bit_gen`. The committed results are
+`verification/fabric/records/bitstream-2x2.result.json` (runner verdict) and
+`bitstream-2x2.paths.txt` (configuration, route, expectation and check count
+per route); replay with `verification/fabric/run.sh`.
+
+| Route | Seam crossings | Observed |
+|---|---|---|
+| `ew` | both E/W seams, both directions: LUT-to-LUT forward, track-forwarding reverse | 32 / 32 vectors |
+| `ns` | both N/S seams, both directions | 32 / 32 |
+| `l1`–`l4` | two seams each, through three tiles, turning in the middle tile | 32 / 32 each |
+| `u` | three seams through all four tiles | 32 / 32 |
+| `reg_src` | a registered BEL output crosses a seam into a neighbour LUT; enable and reset from the source tile's boundary | 32 / 32 cycles |
+| `reg_en` | the neighbour's track carries the clock enable across the seam for the receiving tile's FF | 32 / 32 |
+
+All four tracks of a route carry distinct random patterns and every boundary
+output off the route must stay 0, so a crossed index, an open seam or a stray
+select fails the check: 288 checks, 0 failures. The negative control — the
+same fabric with tracks 0 and 1 crossed at one seam — fails on its first
+vector. What this does **not** cover: a FABulous-generated bitstream for a
+2×2 LOGIC4 fabric (the stamped fabric description is a 3×3 cross with one
+LOGIC4 tile and the stamped harness has no inter-tile routing, so no
+nextpnr-mapped, `bit_gen`-produced assembly stream exists); the frame-interface
+model of `tb_logic_tile_bitstream.v`; gate-level or SDF-annotated simulation
+of the assembly. Row 7's "bitstream-level tests on the assembly" is therefore
+covered only at RTL with hand-composed configuration, and the mapped-bitstream
+path stays unverified.
+
+### Timing
+
+The tile this fabric is built from **misses 20 ns setup at two corners**: at
+`ss_125C_1v62` and `ss_n40C_1v62`, worst setup slack is −25.41 / −24.08 ns
+(LEF-only) and −25.92 / −24.50 ns (SPEF), 20 endpoints each
+([tile characterization](../measurements/characterization.md)). Those are tile
+measurements. No timing has been measured on the assembled fabric: the
+inter-tile connections, the seam abutments and the four separate PDN islands
+are not characterised, and fabric timing requires its own evidence. ADR-0007
+proposes a tile change and remains a separate decision; nothing here relaxes
+the limits.
 
 ## Item 2 attestation
 
@@ -437,3 +609,10 @@ or EM result.
 - PDK-native DRC deck crosscheck (#23): still not run. The host KLayout floor is
   no longer the blocker (0.30.12 >= 0.30.9); `klt drc --check` on crosscheck
   reports: 2AMLogic/klayout-tools#4986.
+- Fabric DRC on `fabric_2x2.gds` (#53): the connected stream, its SHA-256 and
+  the seam connectivity record are committed; the DRC run is #53's. Fabric
+  LVS and fabric timing are unrun.
+- Fabric-level configuration, clock and supply distribution: the seams enclose
+  the cfg/clk pads and each tile's PDN is an island (see the fabric section).
+- A FABulous-generated bitstream for a 2×2 LOGIC4 fabric, so the assembly can
+  be exercised through the mapping flow rather than hand-composed configuration.

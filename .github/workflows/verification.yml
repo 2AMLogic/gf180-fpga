@@ -67,6 +67,22 @@ jobs:
         # assertions, in a scratch copy; every perturbation must exit 1
         # naming the diverged field. No PDK, no Icarus, no network.
         run: verification/item9/test-inventory-guard.sh
+      - name: 2x2 fabric assembly bench (spec row 7) with negative control
+        # Bitstream-level routes across the internal seams of the 2x2
+        # demonstration fabric on its RTL model (issue #254); exits 0 only if
+        # the bench passes AND the crossed-seam control fails at simulation.
+        run: python3 -I verification/runner.py --vvp verification/fabric/benches.json
+      - name: Assert fabric bench result and negative control
+        run: |
+          python3 -I - <<'PY'
+          import json
+          r = json.load(open("verification/fabric/sim_build/result.json"))
+          assert r["overall"] == "pass", "fabric bench run failed"
+          assert r["runs"] and all(e["good"]["result"] == "pass" for e in r["runs"]), "a bench failed"
+          ncs = [e["negative_control"] for e in r["runs"] if "negative_control" in e]
+          assert ncs and all(n["expected"] == "fail" and n["result"] == "fail" and n.get("ok") is True and n.get("reason") != "compile error" for n in ncs), "negative control did not fail at simulation (passed, or failed to compile)"
+          print(f"{len(r['runs'])} fabric bench run passed, {len(ncs)} negative control failed as required")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
