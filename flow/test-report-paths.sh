@@ -475,7 +475,7 @@ klt() {
 EOF
 ( cd "$work" && PDK_ROOT=pdk.v1 bash "$tree/$replay/run-all.sh" 'trial[1]' control ) > "$work/stdout"
 record="$work/trial[1]/$replay/reports/v0/sta-lef-only.report.json"
-jq -e --arg sibling "$external_pdk-old/info" \
+jq -e --arg sibling "$(cd "$external_pdk" && pwd -P)-old/info" \
   '.def == "layout/logic_tile_routed.def" and .lib == "$PDK_ROOT/cells.lib" and .sibling == $sibling' \
   "$record" >/dev/null || fail "item 5 replay paths: $(cat "$record")"
 
