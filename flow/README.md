@@ -3,6 +3,75 @@
 Toolchain bring-up only. Nothing here designs the tile; the library, variant
 and metal stack the tile uses are decided in the spec (#2).
 
+## The one-command blinky demo (issue #144)
+
+```bash
+./flow/blinky.sh
+```
+
+A newcomer's reproducible path: a blinky goes from RTL (`blinky.v`) through
+Yosys and `nextpnr-generic` to a bitstream, and the bitstream is loaded into
+the simulated fabric where the stamped self-checking bench confirms the
+output blinks (reset to 0, then a toggle on every clock edge; period = two
+input clocks, in fabric clock cycles). The command exits nonzero unless the
+bench reports its terminal PASS line, so a bitstream that does not blink
+fails. The bench's built-in negative control (`+mutate`) flips every used
+routing-select / BEL bit of the loaded stream and requires every flip to be
+detected — a zeroed or broken bitstream cannot pass.
+
+The flow is **not re-written here**: it is stamped verbatim from
+`sky130-fpga` at the `reuse.lock.json` commit into `flow/common/`
+(ADR-0005), and this repo's `flow/blinky.sh` runs it unmodified from a
+throwaway staged layout under `flow/build/` (symlinks to the vendored trees;
+nothing vendored is edited, no generated file lands in a tracked path).
+Regenerated model outputs are byte-compared against the committed stamped
+fixtures (`verification/common/bitstream/`), and the assembled frame stream
+is byte-compared with FABulous's own `bit_gen`.
+
+**Experimental harness, functional result only.** The demo runs the
+experimental single-LOGIC4 harness (upstream `sim/README.md` status), not
+the ratified fabric; it makes no timing claim — "wall clock" below is tool
+time on the stated machine, not a fabric speed figure.
+
+### Prerequisites
+
+On `PATH`, checked and never skipped (a missing tool exits 2): `python3`
+(with tkinter — FABulous imports it at module load), `uv`, `curl`, `tar`,
+`sha256sum`, `timeout`, `iverilog`, `vvp`. The first run also downloads the
+pinned OSS CAD Suite (~750 MB, sha256-verified) into `flow/build/dl/` and
+the pinned FABulous into a throwaway venv under `flow/build/`; nothing is
+installed host-wide, and later runs reuse both.
+
+### Measured wall clock and tool versions
+
+Machine class: shared dispatch worker, 16 vCPU Intel Xeon Platinum 8488C,
+Ubuntu 24.04, Python 3.12.3, fast network. The machine-readable record behind these
+figures — written by the command itself on every successful run — is
+[`records/blinky.json`](records/blinky.json); the committed copy is
+the 2026-11-20 cold run. CI
+(`.github/workflows/verification.yml`, `blinky` job) runs the same command
+so a stale figure fails a check rather than silently drifting.
+
+Wall clock measured 2026-11-20 on the machine class above — a **shared**
+host, so the figures vary with co-tenant load (quiet-host runs first; the
+loaded figure was observed at load average well above the core count):
+
+| | wall clock | tool fetch |
+|---|---|---|
+| Cold (first run, empty `flow/build/`) | 54–64 s quiet, 133 s loaded | ~750 MB OSS CAD Suite + FABulous venv (download + network-dependent) |
+| Warm (tools cached) | 16 s quiet, 67–80 s loaded | none |
+
+| Tool | Version (pinned by the stamped `flow/common/tool_versions.sh`) |
+|---|---|
+| yosys | 0.69+260 (OSS CAD Suite 2026-10-08, sha256-pinned) |
+| nextpnr-generic | nextpnr-0.11.1-54-g861c57be |
+| FABulous | 2.2.0 |
+| Icarus Verilog | 14.0 (devel) — the OSS CAD Suite build the flow unpacks and runs the benches with; the host Icarus (13.0 here) only satisfies the pre-unpack PATH check |
+| uv / python3 | 0.13.5 / 3.12.3 (host, recorded in `records/blinky.json`) |
+
+The pins are verified at run time: `flow/blinky.sh` fails if the yosys or
+nextpnr it unpacks does not match the recorded version strings.
+
 ## Cold start (one command)
 
 ```bash
@@ -21,6 +90,13 @@ flow/setup-pdk.sh          # installs into the resolved root (see below)
 and exits 2 if any variant's `SOURCES` revision differs from the pin in
 `flow/pdk.json`, or a candidate library is missing. `--verify` checks without
 installing. A stale install at another revision is refused, never used.
+
+Each stage logs klt's real exit status as `<library> <stage> exit=<status>`.
+A stage that fails leaves its record as it was (an earlier record stays byte
+for byte; none is created) and makes the script exit non-zero, after the
+other library and the provenance scan have run. Those paths are
+regression-tested without a PDK in `flow/smoke/test-run-smoke.sh` (CI
+`flow-scripts` job).
 
 ### Which PDK root is used
 
@@ -97,6 +173,21 @@ comb loops / multi-driven nets. `logic_tile.v` is not instantiated by the top.
 vendored description (`records/fabulous-gen.txt`): it completes and changes no
 vendored file, so no decision record is needed (ADR-0001's deferred question).
 `nextpnr-generic` is absent here, so only the fabric generator stage ran.
+Result (2026-11-26, `cbd9214`, #197), with the #196 guard that compares every
+vendored input byte for byte before the record is written and is
+regression-tested without FABulous in `flow/tile/test-run-fabulous-guard.sh`
+(CI `flow-scripts` job): `bash flow/tile/run-fabulous.sh` exited 0, the
+record's `klt env-provenance scan` printed `clean: 0 leak(s) in 1 file(s)`,
+and `git status --short -- rtl/common/fabulous` stayed empty. Seven runs that
+day, three with the plain command, all passed the guard. The committed record
+differs from the previous one only in tile order. FABulous takes the five
+tiles from a `set`, so Python's hash seed used to change their generation
+order between runs (#201); that was the historical observation, and the
+summary listed the tiles in that order with each tile's log block moving
+with it. The wrapper now pins `PYTHONHASHSEED=0` for the generator run
+(overriding any value exported by the caller) and records the value in the
+record header (`# PYTHONHASHSEED=0 ...`), so the tile order, and with it
+the record, is reproducible run to run.
 
 `flow/tile/attest/item1.json` is the item-1 inventory; the passing envelope is
 `flow/tile/records/item1-attest.json` (`klt signoff --attest 1 --inventory
@@ -110,15 +201,19 @@ Four klayout-tools gaps this repo filed are now closed upstream. This section
 records, per gap, whether the fix is in the pinned release and whether it is in
 the latest release — so the cost of a pin bump can be read off a table instead
 of guessed. It changes no pin: the bump itself, and retiring any workaround, are
-separate decisions.
+separate decisions. (2026-11-26: the bump has since been taken — issue #102
+moved `klt_spec` to 0.9.2; the column labels below are relabelled so they still
+say which column is the pin. The probes themselves are unchanged 2026-11-14
+records.)
 
-**Environments.** Both columns were probed in throwaway `uvx` environments;
-nothing was installed host-wide.
+**Environments.** Both probes used throwaway `uvx` environments. At probe
+time, `source flow/klt.sh` selected klt 0.9.0. To reproduce either version
+check with the KLayout engine used in the probe, run the corresponding command.
 
-| Column | How it was entered | `klt --version` printed |
+| Column | Version probe | Output |
 | --- | --- | --- |
-| Pinned | `source flow/klt.sh` (`klt_spec` = `klayout-tools==0.9.0`) | `klt 0.9.0` |
-| Latest | `uvx --from "klayout-tools==0.9.2" --with "$KLAYOUT_SPEC" klt` | `klt 0.9.2` |
+| Pinned at probe time | `uvx --from 'klayout-tools==0.9.0' --with 'klayout==0.30.12' klt --version` | `klt 0.9.0` |
+| Latest at probe time, pinned since issue #102 | `uvx --from 'klayout-tools==0.9.2' --with 'klayout==0.30.12' klt --version` | `klt 0.9.2` |
 
 **The host `klt` was not used for any cell.** It is
 `klt 0.9.2.dev1029+g76f47afa48f1` (`/home/ubuntu/.local/bin/klt`) — a
@@ -148,7 +243,7 @@ provides the capability, or `absent`, and gives the tier that settled it:
 qualified field or branch in the installed source; **T3** = a committed record
 in this repo whose `provenance.klt_version` is that column's version.
 
-| Upstream gap | Capability probed for | klt `0.9.0` (the pin) | klt `0.9.2` (latest) |
+| Upstream gap | Capability probed for | klt `0.9.0` (the pin at probe time; superseded by issue #102) | klt `0.9.2` (the pin since issue #102) |
 | --- | --- | --- | --- |
 | [#4802](https://github.com/2AMLogic/klayout-tools/issues/4802) | signal-layer cap echoed as `applied.signal_layers` | **present** — `applied.signal_layers` (`place_and_route.py:2475`) — T2, corroborated T3 | **present** — `applied.signal_layers` (`place_and_route.py:2435`) — T2 |
 | [#4803](https://github.com/2AMLogic/klayout-tools/issues/4803) | `klt interface-check` pairs complementary pin names | **present** — `--pair A_REGEX=B_TEMPLATE` — T1 | **present** — `--pair A_REGEX=B_TEMPLATE` — T1 |
@@ -299,7 +394,28 @@ look reasonable.
 
 Sites below are line-cited against this section's base commit, `7ec812b`.
 
-**Already retired at the current pin (0.9.0), no bump involved.** #4802: the
+**Correction (2026-11-15, PR #108 / issue #110):** the conclusion the #4803
+half of the paragraph below draws — the pin rename is "retirable with no bump
+at all. Retiring it is follow-on work" — is **superseded**. PR #108's
+2026-11-15 measurement (recorded at `layout/README.md` § "Pins and the 2×2
+abutment check"; not re-run for this note) shows the rename is retirable
+**neither** at the pin **nor** with a bump: no one-seam check is expressible
+with `--pair`, because the obstacle is the documented `--pins`/`--pair`
+scoping contract — the pair target must also match `--pins`, `--pins` is one
+regex applied to A and B alike, and an in-scope label matching no rule falls
+back to same-name pairing — not a missing upstream fix. The gap is tracked
+upstream at `2AMLogic/klayout-tools#5778` (filed by #108), which is why
+`layout/README.md` now says the rename stays until that gap is resolved. #108
+also moved the line citations the paragraphs below rely on; use these section
+references instead, which do not drift: the rename site is `renamed()` in
+`layout/abut-check.py`, with its rationale in that file's module docstring;
+the abutment-check record — including the replacement for the "named as a
+gap" text cited below — is `layout/README.md` § "Pins and the 2×2 abutment
+check"; the #4986 envelope is § "DRC (T1 item 3, issue #23)"; the open-item
+entry is § "Open". The 2026-11-14 text below is kept as written; this note is
+the only thing added.
+
+**Already retired at the then-pin 0.9.0 — the pin is 0.9.2 since issue #102, and both fixes are in 0.9.2 as well — no bump for these two involved.** #4802: the
 budget is enforced by the request today — `layout/make-request.py:104` caps the
 router, and `layout/README.md:106` records that it is "now enforced by the
 request, not evidenced after the fact" with `layout/README.md:119` noting the fix
@@ -313,7 +429,8 @@ retirable with no bump at all. Retiring it is follow-on work, not done here.
 **A bump to 0.9.2 would retire** the #4986 crosscheck-envelope workaround
 (`layout/README.md:285-286`, with the open-item entry at
 `layout/README.md:414-416`) and the #5006 functional-verification workaround
-(`measurements/README.md:42-46`), both of which are `absent` at the pin and
+(the `**Functional:**` bullet under "Result (as found)" in
+`measurements/README.md`), both of which are `absent` at the pin and
 `present` in 0.9.2.
 
 **It would retire nothing further: there is no row a bump leaves unfixed.** All

@@ -24,16 +24,15 @@ Test directory convention (NAME = directory name):
     <test_dir>/NAME.v                          good DUT, toplevel NAME
     <test_dir>/negative_control/NAME_broken.v  broken DUT, same toplevel
 
-Override with --module/--toplevel/--dut/--broken (e.g. to point a vendored
-test at DUT sources under rtl/).
-
 Plain-Verilog mode (--vvp TABLE): the stamped benches under verification/common/
 are self-checking Verilog, not cocotb. `--vvp verification/item9/benches.json`
 compiles each table entry with iverilog and runs it under vvp. A run passes only
 if vvp exits 0, prints a `PASS:` line and no line starting `FAIL` or `ERROR`; a
 bench that ends without a verdict (e.g. an early $finish) counts as a failure.
 Entries with a `negative_control` are re-run against the broken DUT and must
-FAIL. Needs no cocotb.
+FAIL. Needs no cocotb. The table must yield at least one run: a table with no
+entries, or a `cases_from` index that holds no cases, is an error (exit 2)
+before any simulation -- a verdict over zero runs is never a pass.
 """
 
 from __future__ import annotations
@@ -72,7 +71,6 @@ def tool_versions() -> dict[str, str | None]:
     return {
         "cocotb": cocotb_version,
         "icarus": _cmd_version(["iverilog", "-V"], r"version (\S+)"),
-        "verilator": _cmd_version(["verilator", "--version"], r"Verilator (\S+)"),
         "python": sys.version.split()[0],
     }
 
@@ -117,18 +115,30 @@ def run_leg(args, dut: Path, sub: str, seed: int) -> list[dict[str, str]]:
     return parse_results(Path(results_xml))
 
 
-def _expand_runs(table: dict) -> list[dict]:
-    """Expand `cases_from` entries ('<case> <design>' per line) into one run each."""
+class TableError(Exception):
+    """A --vvp table that cannot yield a verdict: no entries, or a `cases_from` index with no cases."""
+
+
+def _expand_runs(table: dict, table_path: Path) -> list[dict]:
+    """Expand `cases_from` entries ('<case> <design>' per line) into one run each.
+
+    Raises TableError when the table has no entries or a `cases_from` index has
+    no cases: a verdict over zero runs is an error, never a pass.
+    """
+    entries = table.get("runs", [])
+    if not entries:
+        raise TableError(f"bench table {table_path} lists no runs")
     runs = []
-    for entry in table["runs"]:
+    for entry in entries:
         src = entry.get("cases_from")
         if src is None:
             runs.append(entry)
             continue
-        for line in (REPO / src).read_text().splitlines():
-            if not line.strip():
-                continue
-            case, design = line.split()
+        cases = [line.split() for line in (REPO / src).read_text().splitlines() if line.strip()]
+        if not cases:
+            run_id = entry["id"]
+            raise TableError(f"bench table {table_path}: run '{run_id}' expands to no runs; index {src} holds no cases")
+        for case, design in cases:
             sub = {k: v for k, v in entry.items() if k != "cases_from"}
             sub["id"] = entry["id"].format(case=case, design=design)
             sub["plusargs"] = [a.format(case=case, design=design) for a in entry["plusargs"]]
@@ -177,7 +187,11 @@ def run_vvp_leg(run: dict, sources: list[str], outdir: Path, timeout: int) -> di
 
 def main_vvp(args) -> int:
     table = json.loads(args.vvp.read_text())
-    runs = _expand_runs(table)
+    try:
+        runs = _expand_runs(table, args.vvp)
+    except TableError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
     for r in runs:
         r["iverilog_args"] = table["iverilog_args"]
     ok = True
@@ -218,14 +232,14 @@ def main_vvp(args) -> int:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawTextHelpFormatter,
+        allow_abbrev=False,
+    )
     p.add_argument("test_dir", type=Path, nargs="?", help="test directory (see convention above)")
     p.add_argument("--vvp", type=Path, help="plain-Verilog bench table (see above); replaces test_dir")
     p.add_argument("--timeout", type=int, default=300, help="per-bench vvp timeout in seconds (--vvp)")
-    p.add_argument("--module", help="cocotb module (default test_NAME)")
-    p.add_argument("--toplevel", help="HDL toplevel (default NAME)")
-    p.add_argument("--dut", type=Path, help="good DUT source (default <test_dir>/NAME.v)")
-    p.add_argument("--broken", type=Path, help="broken DUT source (default negative_control/NAME_broken.v)")
     p.add_argument("--seed", type=int, help="random seed (default: random, recorded in result)")
     p.add_argument("--good-only", action="store_true", help="run only the good leg")
     p.add_argument("--broken-only", action="store_true", help="run only the negative-control leg")
@@ -244,10 +258,10 @@ def main() -> int:
 
     args.test_dir = args.test_dir.resolve()
     name = args.test_dir.name
-    args.module = args.module or f"test_{name}"
-    args.toplevel = args.toplevel or name
-    dut = (args.dut or args.test_dir / f"{name}.v").resolve()
-    broken = (args.broken or args.test_dir / "negative_control" / f"{name}_broken.v").resolve()
+    args.module = f"test_{name}"
+    args.toplevel = name
+    dut = (args.test_dir / f"{name}.v").resolve()
+    broken = (args.test_dir / "negative_control" / f"{name}_broken.v").resolve()
     seed = args.seed if args.seed is not None else random.randrange(2**32)
 
     if shutil.which("iverilog") is None:

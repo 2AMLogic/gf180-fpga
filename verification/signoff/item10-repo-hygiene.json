@@ -3,28 +3,35 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 10,
-  "summary": "T1 item 10 (Repo hygiene): 7/7 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 10 (Repo hygiene): 8/8 attestation checks passed (klt signoff --attest)",
   "source": "verification/signoff/item10-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 7,
-    "passed_count": 7,
+    "check_count": 8,
+    "passed_count": 8,
     "checks": [
+      {
+        "check": "present",
+        "role": "hygiene",
+        "path": ".github/actions/setup-icarus/action.yml",
+        "passed": true,
+        "content_hash": "sha256:d94c04daf77eb698a991561b7cb6c8fcbe4b347343c032fa027c174152f43c36"
+      },
       {
         "check": "present",
         "role": "hygiene",
         "path": ".github/workflows/signoff.yml",
         "passed": true,
-        "content_hash": "sha256:b9e71fb428e6c6dc0e5741a4515e33855f05d1711c4eec1965c8e1d4b876d059"
+        "content_hash": "sha256:98d651542d9304da40196e2ccf669d8379cdb7a2db025c6909cd3a170097341b"
       },
       {
         "check": "present",
         "role": "hygiene",
         "path": ".github/workflows/verification.yml",
         "passed": true,
-        "content_hash": "sha256:9687f87390e1f908699e7c302216cc8a85607c01575f41745dd0313204dc6fd6"
+        "content_hash": "sha256:6782c7a34e3ec6ea9f4868b461b05e9258050779fcf2071c73de8aa3bb6c5d14"
       },
       {
         "check": "present",
@@ -38,7 +45,7 @@
         "role": "hygiene",
         "path": "README.md",
         "passed": true,
-        "content_hash": "sha256:ae34ac106cbe61fd8ea815f2f95a0f96b1145185cf4b71fe4886d699c8df61a5"
+        "content_hash": "sha256:c727c1d2fc26e7a9d9e4b6fec769c5ae07af1b28d2ab429bcc5351c39326232f"
       },
       {
         "check": "command",
@@ -85,7 +92,7 @@
     ]
   },
   "provenance": {
-    "klt_version": "0.9.0",
+    "klt_version": "0.9.2",
     "klayout_version": null,
     "pdk": null,
     "deck": null,
@@ -94,7 +101,7 @@
         "path": "verification/signoff/item10-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:fc4bbb86801aa01289ba82f8a875a9bbbf8ee1f1870b68fbb84766c783eb8404"
+      "content_hash": "sha256:9c235d5a0e8ff03010555d541ff3e868a588e468cb83491ad29ddcaad7c24ebc"
     }
   }
 }

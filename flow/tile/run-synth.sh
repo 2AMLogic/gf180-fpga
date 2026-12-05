@@ -13,17 +13,14 @@ set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/../pdk-root.sh" || exit 2
-PDK_ROOT="$(pdk_root_resolve)" || exit 2
-export PDK_ROOT
-export PDK="${PDK:-$(jq -er .smoke_variant "$here/../pdk.json")}"
+pdk_init || exit 2
 check=0
 [[ "${1:-}" == "--check" ]] && check=1
 
-"$here/../setup-pdk.sh" --verify || exit 2
 source "$here/../klt.sh" || exit 2
+source "$here/../report-paths.sh" || exit 2
 
 repo="$(git -C "$here" rev-parse --show-toplevel)"
-pdk_root="$(cd "$PDK_ROOT" && pwd)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
@@ -48,6 +45,6 @@ mkdir -p "$here/netlist" "$here/records"
 cp "$net" "$here/netlist/logic_tile_routed_synth.v"
 # Records are committed evidence: repo-relative paths, symbolic $PDK_ROOT,
 # and no per-run scratch location (klt env-provenance scan).
-sed -e "s#$scratch/##g" -e "s#$repo/##g" -e "s#$pdk_root#\$PDK_ROOT#g" \
-  "$scratch/resp.json" > "$here/records/synth.json"
+report_path_rewrite "$repo" "$PDK_ROOT" "$scratch" \
+  < "$scratch/resp.json" > "$here/records/synth.json"
 klt env-provenance scan "$here/records/synth.json"

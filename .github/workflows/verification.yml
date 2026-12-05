@@ -2,60 +2,46 @@ name: verification
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 
 permissions:
   contents: read
 
-env:
-  ICARUS_VERSION: "13.0"
-
 jobs:
   verification:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Cache Icarus Verilog
-        id: icarus-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/icarus
-          key: icarus-${{ env.ICARUS_VERSION }}-ubuntu-24.04
-      - name: Build pinned Icarus Verilog
-        if: steps.icarus-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential autoconf gperf flex bison
-          tag="v$(echo "$ICARUS_VERSION" | tr . _)"
-          git clone --depth 1 --branch "$tag" https://github.com/steveicarus/iverilog.git /tmp/iverilog
-          cd /tmp/iverilog
-          sh autoconf.sh
-          ./configure --prefix="$HOME/icarus"
-          make -j2
-          make install
-      - name: Install Verilator
-        run: sudo apt-get install -y --no-install-recommends verilator
+      # The pinned Icarus build shared with the signoff job: one cache, one
+      # build recipe, one version pin (.github/actions/setup-icarus). The
+      # action exports ICARUS_VERSION; the asserts below compare the observed
+      # simulator version against it.
+      - uses: ./.github/actions/setup-icarus
       - name: Install pinned Python deps
-        run: |
-          echo "$HOME/icarus/bin" >> "$GITHUB_PATH"
-          pip install -r verification/requirements.txt
+        run: pip install -r verification/requirements.txt
       - name: Smoke test and negative control
         # runner exits 0 only if the good DUT passes AND the negative control fails
         run: python3 verification/runner.py verification/smoke
       - name: Assert negative control failed
         run: |
           python3 - <<'PY'
-          import json, sys
+          import json, os, sys
           r = json.load(open("verification/smoke/sim_build/result.json"))
           print(json.dumps(r["tools"]))
           nc = r["legs"]["negative_control"]
           assert nc["expected"] == "fail" and any(t["result"] == "fail" for t in nc["tests"]), "negative control did not fail"
-          assert r["tools"]["icarus"] == "13.0", f"unexpected Icarus {r['tools']['icarus']}"
+          assert r["tools"]["icarus"] == os.environ["ICARUS_VERSION"], f"unexpected Icarus {r['tools']['icarus']}"
           PY
+      - name: Runner CLI regression check
+        # Retired --dut/--broken/--module/--toplevel (incl. bare --broken) must
+        # fail before simulation; --broken-only and --good-only must still pass.
+        run: verification/test-runner-cli.sh
       - name: Stamped benches (item 9 cold start) with negative control
         # plain-Verilog benches from verification/common; exits 0 only if every
         # bench passes AND each negative control (broken DUT outside common/) fails
@@ -63,10 +49,10 @@ jobs:
       - name: Assert item-9 results and negative controls
         run: |
           python3 -I - <<'PY'
-          import json
+          import json, os
           r = json.load(open("verification/item9/sim_build/result.json"))
           assert r["overall"] == "pass", "item-9 run failed"
-          assert r["tools"]["icarus"] == "13.0", f"unexpected Icarus {r['tools']['icarus']}"
+          assert r["tools"]["icarus"] == os.environ["ICARUS_VERSION"], f"unexpected Icarus {r['tools']['icarus']}"
           assert r["runs"], "no bench ran"
           assert all(e["good"]["result"] == "pass" for e in r["runs"]), "a bench failed"
           ncs = [e["negative_control"] for e in r["runs"] if "negative_control" in e]
@@ -75,6 +61,28 @@ jobs:
           PY
       - name: Item-9 inventory is current and covers every stamped bench
         run: python3 -I verification/item9/inventory.py --check
+      - name: Item-9 inventory guard perturbation matrix
+        # Regression net for the guard above (issue #109): re-runs the
+        # one-fact-at-a-time matrix that validated its divergence
+        # assertions, in a scratch copy; every perturbation must exit 1
+        # naming the diverged field. No PDK, no Icarus, no network.
+        run: verification/item9/test-inventory-guard.sh
+      - name: 2x2 fabric assembly bench (spec row 7) with negative control
+        # Bitstream-level routes across the internal seams of the 2x2
+        # demonstration fabric on its RTL model (issue #254); exits 0 only if
+        # the bench passes AND the crossed-seam control fails at simulation.
+        run: python3 -I verification/runner.py --vvp verification/fabric/benches.json
+      - name: Assert fabric bench result and negative control
+        run: |
+          python3 -I - <<'PY'
+          import json
+          r = json.load(open("verification/fabric/sim_build/result.json"))
+          assert r["overall"] == "pass", "fabric bench run failed"
+          assert r["runs"] and all(e["good"]["result"] == "pass" for e in r["runs"]), "a bench failed"
+          ncs = [e["negative_control"] for e in r["runs"] if "negative_control" in e]
+          assert ncs and all(n["expected"] == "fail" and n["result"] == "fail" and n.get("ok") is True and n.get("reason") != "compile error" for n in ncs), "negative control did not fail at simulation (passed, or failed to compile)"
+          print(f"{len(r['runs'])} fabric bench run passed, {len(ncs)} negative control failed as required")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -83,6 +91,7 @@ jobs:
 
   rtl-lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Install Verilator
@@ -91,9 +100,11 @@ jobs:
         run: verification/lint_rtl.sh
 
   reuse-lock:
-    # Guards vendored rtl/common and verification/common (ADR-0001, ADR-0002):
+    # Guards vendored rtl/common, verification/common and flow/common (ADR-0001,
+    # ADR-0002, ADR-0005):
     # byte identity with the lock, and no unlisted vendored file.
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Verify vendored files against reuse.lock.json
@@ -107,7 +118,11 @@ jobs:
           mkdir "$t/spec"
           cp spec/check_reuse_lock.py "$t/spec/"
           cp reuse.lock.json "$t/"
-          cp -r rtl verification "$t/"
+          # Copy every vendored root the lock names (derived, not hardcoded,
+          # so a newly vendored root is covered automatically).
+          for r in $(python3 -I -c 'import json;print("\n".join(sorted({f["path"].split("/")[0] for f in json.load(open("reuse.lock.json"))["files"]})))'); do
+            cp -r "$r" "$t/"
+          done
           f="$(python3 -I -c 'import json;print(json.load(open("reuse.lock.json"))["files"][0]["path"])')"
           python3 -I "$t/spec/check_reuse_lock.py"
           echo "// perturbed" >> "$t/$f"
@@ -124,7 +139,76 @@ jobs:
     # fixture roots instead of a store, ciel/uvx stubbed to a recorder that
     # fails, so "no network fetch" is asserted rather than timed. No PDK.
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: PDK root resolution order
         run: flow/test-pdk-root.sh
+      - name: FABulous vendored-input guard
+        # Regression for issue #196: run-fabulous.sh must refuse to write the
+        # generator record when the (stubbed) generator edits, removes or
+        # replaces a vendored input, and must accept an unchanged tree plus
+        # generated outputs. FABulous (uvx) and klt are stubbed: no network,
+        # no PDK.
+        run: flow/tile/test-run-fabulous-guard.sh
+      - name: Check record path rewriting
+        # Regression for issue #205: the record writers share one path rewrite
+        # (flow/report-paths.sh) that must emit a symbolic $PDK_ROOT for a PDK
+        # installed inside the checkout (flow/.pdk-root), not a checkout-relative
+        # path. Also runs flow/tile/run-synth.sh itself against a fixture PDK
+        # store and a stub klt. No network, no PDK, no HDL tools.
+        run: flow/test-report-paths.sh
+      - name: Smoke runner failure propagation
+        # Regression for issue #209: flow/smoke/run-smoke.sh must exit non-zero
+        # when a klt stage fails, and must leave the failed stage's record
+        # untouched. PDK verification and klt are stubbed: no PDK, no network.
+        run: flow/smoke/test-run-smoke.sh
+
+  blinky:
+    # Issue #144: the documented one-command blinky demo (./flow/blinky.sh,
+    # the same command flow/README.md documents): RTL -> bitstream ->
+    # simulated blink on the stamped PDK-independent experimental harness.
+    # Runs the stamped flow verbatim (flow/common/, ADR-0005); a missing tool
+    # is a failure, never a skip, so the README's claim cannot go stale
+    # silently. Wall clock is an observation, not a threshold.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read pinned tool versions
+        id: pins
+        run: |
+          source flow/common/tool_versions.sh
+          {
+            echo "oss_tarball=${RECORDED_OSS_CAD_TARBALL}"
+            echo "oss_sha256=${RECORDED_OSS_CAD_SHA256}"
+            echo "uv_version=${RECORDED_UV_VERSION}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Cache pinned OSS CAD Suite tarball
+        # flow/blinky.sh downloads this into flow/build/dl/ and verifies the
+        # pinned sha256 itself, so a poisoned or stale cache entry is refetched.
+        uses: actions/cache@v4
+        with:
+          path: flow/build/dl
+          key: blinky-oss-cad-${{ steps.pins.outputs.oss_tarball }}-${{ steps.pins.outputs.oss_sha256 }}
+      # The pinned Icarus build shared with the verification and signoff jobs
+      # (.github/actions/setup-icarus): one cache, one recipe, one version pin.
+      - uses: ./.github/actions/setup-icarus
+      - name: Install runner prerequisites (pinned uv, python3-tk for FABulous)
+        # python3-tk: FABulous 2.2.0 imports tkinter at module load, and the
+        # venv flow/fabulous.sh builds uses the runner's system python3.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-tk
+          python3 -m venv "$RUNNER_TEMP/uv-venv"
+          "$RUNNER_TEMP/uv-venv/bin/pip" install --quiet "uv==${{ steps.pins.outputs.uv_version }}"
+          echo "$RUNNER_TEMP/uv-venv/bin" >> "$GITHUB_PATH"
+      - name: Blinky demo (./flow/blinky.sh)
+        run: ./flow/blinky.sh
+      - name: Upload blinky record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blinky-record
+          path: flow/records/blinky.json
+          if-no-files-found: warn

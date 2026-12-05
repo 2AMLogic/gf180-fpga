@@ -11,13 +11,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-env:
-  ICARUS_VERSION: "13.0"
 
 jobs:
   signoff:
@@ -33,31 +31,25 @@ jobs:
       - name: Install uv
         run: pip install uv
 
+      - name: Check DRC report input and deck hashes
+        shell: bash
+        run: |
+          source flow/klt.sh
+          for report in layout/drc/*.drc.json; do
+            klt drc --check "$report"
+          done
+
       # The item 9 attestation re-runs the shipped testbenches
       # (verification/runner.py --vvp), which needs the pinned Icarus Verilog.
-      # Same pinned build as verification.yml.
-      - name: Cache Icarus Verilog
-        id: icarus-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/icarus
-          key: icarus-${{ env.ICARUS_VERSION }}-ubuntu-24.04
-
-      - name: Build pinned Icarus Verilog
-        if: steps.icarus-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential autoconf gperf flex bison
-          tag="v$(echo "$ICARUS_VERSION" | tr . _)"
-          git clone --depth 1 --branch "$tag" https://github.com/steveicarus/iverilog.git /tmp/iverilog
-          cd /tmp/iverilog
-          sh autoconf.sh
-          ./configure --prefix="$HOME/icarus"
-          make -j2
-          make install
-
-      - name: Put Icarus Verilog on PATH
-        run: echo "$HOME/icarus/bin" >> "$GITHUB_PATH"
+      # Same pinned build as verification.yml: the shared action holds the
+      # single version pin.
+      - uses: ./.github/actions/setup-icarus
 
       - name: Re-run klt signoff and compare against the committed record
         run: manifests/run-signoff.sh --check
+
+      - name: Replay the 2x2 fabric GDS and reject crossed seam labels
+        run: |
+          layout/assemble-fabric.sh --check
+          source flow/klt.sh
+          "$(klt_bin_dir)/python" -I layout/test-assemble-fabric.py

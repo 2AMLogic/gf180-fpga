@@ -38,7 +38,10 @@ table of benches, DUT sources and plusargs; the runner, CI and
 verdict counts as a failure. Entries with a `negative_control` are re-run
 against a deliberately broken DUT kept in `item9/negative_control/` (outside
 `common/`) and must fail at simulation: a control that fails to compile
-counts as a failure of the run, not as caught. Results (per run, plus excluded benches with reasons)
+counts as a failure of the run, not as caught. A table with no entries, or
+with an entry whose `cases_from` index holds no cases, is an error (exit 2)
+before any simulation: a verdict over zero runs is never reported as a pass
+(`verification/test-runner-cli.sh` covers both). Results (per run, plus excluded benches with reasons)
 go to `item9/sim_build/result.json`.
 
 Benches whose inputs are not in the stamp are listed as `not runnable: input
@@ -53,13 +56,13 @@ and `--check`ed in CI.
 | Tool | Version | Where pinned |
 |---|---|---|
 | cocotb | 2.0.1 | `requirements.txt` |
-| Icarus Verilog | 13.0 | CI builds this version (`verification.yml`); host-verified |
-| Verilator | 5.050 (lint) | host-verified; CI installs the distro package and records its version |
+| Icarus Verilog | 13.0 | CI builds this version (`.github/actions/setup-icarus/action.yml`, shared by both CI jobs); host-verified |
+| Verilator | 5.050 (lint) | host-verified; installed only by the `rtl-lint` CI job for `lint_rtl.sh` |
 
 cocotb 2.0.1 was run against Icarus 13.0 and Python 3.12.3 and works with
 this harness. Every run writes `<test_dir>/sim_build/result.json` with
 per-test pass/fail for each leg, the seed (`--seed N` reproduces it), the
-cocotb/Icarus/Verilator/Python versions that actually ran, and the commit.
+cocotb/Icarus/Python versions that actually ran, and the commit.
 
 ## Test directory convention
 
@@ -72,24 +75,50 @@ cocotb/Icarus/Verilator/Python versions that actually ran, and the commit.
 `smoke/` is the reference instance. The negative control must be a DUT that
 the tests are *expected to fail on*; never fix it.
 
-## Wiring a vendored test
+Vendored benches are wired through the `--vvp` table; see `item9/benches.json` and `common/README.md`.
 
-Vendored tests live under `common/<name>/` (see `common/README.md`). Because
-their DUT is real RTL, point the runner at it instead of a local copy:
+## Fabric assembly bench (spec row 7, issue #254)
 
 ```sh
-python3 verification/runner.py verification/common/<name> \
-    --dut rtl/<file>.v --broken verification/common/<name>/negative_control/<file>_broken.v
+verification/fabric/run.sh        # bench + negative control, refreshes fabric/records/
+python3 -I verification/runner.py --vvp verification/fabric/benches.json
 ```
 
-`--module`, `--toplevel` override the `test_NAME` / `NAME` defaults. Add the
-invocation to `.github/workflows/verification.yml` alongside the smoke step.
+`fabric/tb_fabric_2x2_bitstream.v` exercises the 2×2 demonstration fabric at
+RTL using four `logic_tile_routed` tiles wired as their pads abut in the GDS.
+In the stamped wrapper, facing edges connect, for example, `E1BEG → W1END`.
+FABulous `LOGIC4.csv` names the receiving endpoint `E1END` and uses the
+same-direction END for each of the four directions. The bench exercises the
+physical endpoint map in `rtl/fabric_2x2.v` using a per-tile
+158-bit configuration composed from the stamped single-tile bit layout
+(`common/bitstream/logic4_configmem.map`) and the stamped matrix select codes.
+It drives known patterns from fabric boundary inputs across every internal seam
+to boundary outputs — both directions on all four seams, two-seam corner
+routes, a three-seam route through all four tiles, and two registered routes
+(a registered BEL output crossing a seam; a clock enable crossing a seam) —
+and requires every boundary output off a route to stay 0. The bench prints one
+`CFG:`/`PATH:` pair per route (the four tile configurations in hex, the route,
+its expectation) and a final `PASS:`/`FAIL:` verdict.
+
+`fabric/benches.json` is its `--vvp` table. Its negative control swaps
+`rtl/fabric_2x2.v` for `fabric/negative_control/fabric_2x2_broken.v`, the same
+fabric with tracks 0 and 1 crossed at one seam; that run must FAIL at
+simulation (it fails on its first vector). `fabric/records/` holds the
+committed evidence: `bitstream-2x2.result.json` (runner verdict, tools, the
+`HEAD` the replay ran on) and `bitstream-2x2.paths.txt` (the transcript).
+CI runs the table in `verification.yml`. No cocotb, no PDK, no FABulous: the
+assembly configurations are hand-composed, not nextpnr-mapped (see
+`layout/README.md`, "Bitstream evidence on the assembly", for what that
+leaves unverified).
 
 ## RTL lint
 
 `lint_rtl.sh [dir]` runs `verilator --lint-only -Wall` over every `.v`/`.sv`
 under `rtl/` (or `dir`), except the vendored stamped copies in `rtl/common/`
 (ADR-0002: not lint-gated; they are guarded by `spec/check_reuse_lock.py`, run in CI by the `reuse-lock` job of
-`verification.yml` with a negative control that perturbs a copy). It
-passes vacuously, with a printed note, while there is no other HDL, so it gates
+`verification.yml` with a negative control that perturbs a copy). A
+repo-owned module that instantiates a stamped tile module (`rtl/fabric_2x2.v`)
+resolves it from `rtl/common/rtl` as a Verilator library directory (`-y`), for
+resolution only: the library files are not lint inputs.
+It passes vacuously, with a printed note, while there is no other HDL, so it gates
 the first RTL PR authored here.

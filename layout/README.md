@@ -1,4 +1,4 @@
-# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23)
+# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23) and 2×2 fabric (row 7, issue #254; fabric DRC, issue #53)
 
 `logic_tile_routed` placed and routed with `klt place-and-route` (OpenROAD) on
 `gf180mcu_fd_sc_mcu7t5v0`, variant `gf180mcuD`, corner `tt_025C_5v00`, input
@@ -25,7 +25,11 @@ Single local run; not a grid.
 | `logic_tile_routed.gds` / `.def` | routed stream and DEF consumed by items 3, 4, 11 |
 | `logic_tile_routed_routed.v` | as-built gate-level netlist (for LVS) |
 | `abut-check.py` | drives the abutment check (see below) |
+| `fabric_2x2.gds` | the 2×2 demonstration fabric: four placements of `logic_tile_routed` under top cell `fabric_2x2` (see below) |
+| `assemble-fabric.sh` / `assemble-fabric.py` | regenerates the fabric stream and its record from the tile; `--check` rebuilds and compares |
+| `records/fabric-2x2.json` | the fabric record: tile revision and hash, PDK pin, placements, output hash and the seam connectivity scan |
 | `drc/tile.drc.json` | `klt drc` report on `logic_tile_routed.gds` (T1 item 3; **clean** on the curated deck, see below) |
+| `drc/fabric.drc.json` | `klt drc` report on `fabric_2x2.gds`, top cell `fabric_2x2` (spec row 8 fabric DRC, #53; **clean** on the curated deck, see below) |
 
 `par.json` pins the tapcell *pitch* and nothing else about the tap cells: the
 only key `klt.place_and_route.request/1` accepts under `power.tapcell` is
@@ -201,8 +205,10 @@ edges. The 158 `cfg` bits and `clk` sit in bands whose mirror on the opposite
 edge holds no pin of the same kind in the same window (cfg low band on N/E,
 high band on S/W; clk in the gap between signal windows). `cfg` and `clk` are
 per-tile and are not mated pins: a cfg/clk pin may face a different cfg pad of
-a neighbour across the seam. That is not a spec requirement here but is
-unverified for shorts and is left to DRC (#23) of the assembly.
+a neighbour across the seam. That is not a spec requirement here. At fabric
+level the seam scan in `records/fabric-2x2.json` finds each such pad on its own
+side of the seam (no unexpected conductor crosses), and the fabric DRC (#53)
+reports no spacing violation between them.
 
 `klt place-and-route` reports `pin_abutment` aligned (delta 0.0) for all four
 mated groups. `records/abutment.json` is `klt interface-check` with a tile
@@ -231,6 +237,248 @@ The rename stays until the scoping gap (klayout-tools#5778) is resolved;
 #4803 itself — the naming half — shipped in 0.9.0. The two checks cover N/S
 and E/W seams of a 2×2; the corner relation follows from the same tile.
 
+## 2×2 demonstration fabric (T1 row 7, issue #254)
+
+`layout/fabric_2x2.gds` is the demonstration fabric of spec row 7: the one
+routed tile, placed four times at orientation R0 on the tile pitch under a new
+top cell `fabric_2x2`. No geometry is added — every seam connection is the
+abutment of the tile's own edge pin pads — and nothing in
+`logic_tile_routed.gds` is changed. `assemble-fabric.sh` rebuilds it from the
+committed tile on the pinned klt interpreter (KLayout 0.30.12,
+`flow/pdk.json`); it needs no PDK.
+
+```bash
+layout/assemble-fabric.sh          # rewrite layout/fabric_2x2.gds and layout/records/fabric-2x2.json
+layout/assemble-fabric.sh --check  # rebuild into layout/.klt/assemble/, compare stream and record
+```
+
+`--check` returned `match` on 2026-12-03: the rebuilt stream is byte-identical
+to the committed one, and the record re-derived from the committed stream is
+byte-identical to the committed record. Both generation and replay require all
+32 seam pairs to pass with zero unexpected conductors. Generation checks the
+candidate before replacing the published stream and record.
+
+### What was assembled
+
+| | |
+|---|---|
+| Input tile | `layout/logic_tile_routed.gds`, top cell `logic_tile_routed`, 117.60 × 113.68 µm, SHA-256 `ecf5be0a2415d1ef744c227c6086a36ff2009b7dfe76907a166f1eea2f56b662` |
+| Tile revision | git blob `34cfb56e5fe74ef83b360e4cc100e073b5920735`, last written by `432f9196ba5205fcfe0ef69d14957ecbf1c2b929` (the 24 µm tapcell re-run). Replay computes the blob ID from the input bytes, including in a shallow checkout |
+| PDK pin | open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, variant `gf180mcuD`, library `gf180mcu_fd_sc_mcu7t5v0` at `tt_025C_5v00` (`flow/pdk.json`, `layout/par.json`); klt pin `klayout-tools==0.9.2`, KLayout `0.30.12` |
+| Fabric stream | `layout/fabric_2x2.gds`, top cell `fabric_2x2`, dbu 0.0005 µm, 235.20 × 227.36 µm, SHA-256 `d18debd94a57a11d6e9514310e201d237a2e87a5fa51efbfb6f5f6d726b03e81` |
+| Record | `layout/records/fabric-2x2.json` |
+
+| Placement | Cell | Origin (µm) | Orientation | Bbox (µm) |
+|---|---|---|---|---|
+| `tile_x0_y0` | `logic_tile_routed` | (0, 0) | R0 | (0, 0) – (117.6, 113.68) |
+| `tile_x1_y0` | `logic_tile_routed` | (117.6, 0) | R0 | (117.6, 0) – (235.2, 113.68) |
+| `tile_x0_y1` | `logic_tile_routed` | (0, 113.68) | R0 | (0, 113.68) – (117.6, 227.36) |
+| `tile_x1_y1` | `logic_tile_routed` | (117.6, 113.68) | R0 | (117.6, 113.68) – (235.2, 227.36) |
+
+The stream is reopened after writing and the record is derived from those
+bytes: one top cell, four instances, each `logic_tile_routed` at the origins
+above with rot 0 and no mirror.
+
+### Seam connectivity: 32 of 32 intended pairs, nothing else crosses
+
+The two `klt interface-check` runs in `records/abutment.json` measure pin
+alignment on one N/S and one E/W seam of a tile against a renamed copy. The
+fabric record measures **connectivity** on the written stream at all four
+internal seams. Method: for every drawn layer, clip the flattened fabric to a
+±0.6 µm strip about the seam line and merge; a polygon with area on both sides
+of the seam is a cross-seam conductor, identified by the tile pin labels it
+covers.
+
+| Seam | Line | Tiles | Pad layer | Pairs connected | Unexpected conductors |
+|---|---|---|---|---|---|
+| `ew_y0` | x = 117.6 µm | `tile_x0_y0` · `tile_x1_y0` | Metal3 (42/0) | 8 / 8 | 0 |
+| `ew_y1` | x = 117.6 µm | `tile_x0_y1` · `tile_x1_y1` | Metal3 (42/0) | 8 / 8 | 0 |
+| `ns_x0` | y = 113.68 µm | `tile_x0_y0` · `tile_x0_y1` | Metal2 (36/0) | 8 / 8 | 0 |
+| `ns_x1` | y = 113.68 µm | `tile_x1_y0` · `tile_x1_y1` | Metal2 (36/0) | 8 / 8 | 0 |
+
+Each seam joins eight signal pairs, four tracks in each direction at the same
+track index: on an E/W seam the left tile's `e_out[t]` meets the right tile's
+`w_in[t]` and its `e_in[t]` the right tile's `w_out[t]`; on an N/S seam the
+lower tile's `n_out[t]` meets the upper tile's `s_in[t]` and its `n_in[t]` the
+upper tile's `s_out[t]`. Every one of the 32 pairs is a single conductor that
+holds exactly those two pads and no other pin, which rules out opens and
+crossed track indices alike — a crossed index would merge `e_out[0]` with
+`w_in[1]`, and no such conductor exists. No conductor on any other layer spans
+a seam: not the other metals, the vias, poly or diffusion. The only other
+cross-seam geometry is the per-tile die outline on 0/0, a non-conducting marker
+layer, which abuts as the tile boundaries meet. The layers scanned as
+conducting are the stackup of `records/erc-supply-spec.json` plus nwell, Comp
+and the two plus layers; the per-pair list with bounding boxes is in the record.
+
+### Boundary tracks, configuration, clock and supplies
+
+- **Boundary tracks.** The fabric's 32 input and 32 output tracks are the
+  perimeter edges of the corner tiles — south and west for `tile_x0_y0`,
+  south and east for `tile_x1_y0`, north and west for `tile_x0_y1`, north and
+  east for `tile_x1_y1` — four of each per edge. They stay the tiles' own pin
+  shapes and labels; the assembly promotes none of them to a `fabric_2x2`
+  top-level port.
+- **Configuration and clock.** `cfg` and `clk` are per-tile pins and are not
+  mated across seams. The tile places its cfg bands so that the two edges
+  facing a seam carry them in disjoint windows: on an N/S seam the lower
+  tile's north band `cfg[0..41]` (label x 5.0–51.0 µm) faces the upper tile's
+  south band `cfg[42..79]` (x 71.1–112.6 µm); on an E/W seam the left tile's
+  east band `cfg[80..121]` (y 3.9–49.8 µm) faces the right tile's west band
+  `cfg[122..157]` (y 68.9–108.1 µm). `clk` sits on each tile's south edge
+  (x 60.9–61.18 µm), in the lower tile's gap between `n_out[3]` and
+  `n_in[0]` on each N/S seam. The seam-facing cfg pads on all four seams
+  and the upper clock pads on the two N/S seams reach the seam line.
+  The scan finds each of these pads on its own side of the seam. The closest
+  approach to geometry on the neighbour's matching layer, within ±1.2 µm of
+  the seam, is 0.37 µm on the N/S seams and 0.464 µm on the E/W seams.
+  The upper tile's `clk` pad is 0.84 µm from the lower tile's `n_in[0]` pad.
+- **Clock and configuration access.** The clocks of `tile_x0_y0` and
+  `tile_x1_y0` are exposed on the fabric's south perimeter. The clocks of
+  `tile_x0_y1` and `tile_x1_y1` are enclosed at the N/S seams. Each tile also
+  has two cfg bands facing neighbours, leaving only part of its 158-bit port
+  on the perimeter. The GDS has no routed common clock or fabric-level
+  configuration distribution. The RTL bench drives one shared clock and
+  four independent configuration buses.
+- **Supplies.** Each tile's PDN — the Metal5 (81/0) VDD/VSS stripes at
+  y = 93.52 and 48.72 µm, the Metal4 (46/0) straps and the Metal1 rails —
+  spans x 5.6–112.0 µm and stops short of the tile boundary on every side. No
+  supply shape spans a seam (`supply_layers_crossing` is empty in the
+  record), so the fabric holds four separate VDD islands and four separate
+  VSS islands, labelled `VDD`/`VSS` once each per tile on 81/10, with no
+  top-level supply connection.
+
+### Fabric DRC (spec row 8, issue #53): clean on the curated deck
+
+`drc/fabric.drc.json` is `klt drc --deck gf180mcu --engine curated --pdk gf180mcuD`
+on the committed bytes of `layout/fabric_2x2.gds`, top cell `fabric_2x2`, at
+the PDK pin of `flow/pdk.json` (open_pdks `f6eeac7`): klt `0.9.2`, KLayout
+`0.30.12`, `klayout_version_mismatch: false`. No waivers, no `--rules`, no
+`--allow-deck-errors` or `--allow-missing-host-tools`. From the repo root on a
+host with the pinned PDK:
+
+```bash
+layout/assemble-fabric.sh --check            # must print match first
+source flow/pdk-root.sh; PDK_ROOT="$(pdk_root_resolve)"; export PDK_ROOT
+flow/setup-pdk.sh --verify
+source flow/klt.sh
+klt drc layout/fabric_2x2.gds --top fabric_2x2 --engine curated \
+  --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json \
+  > layout/drc/fabric.drc.json
+klt drc --check layout/drc/fabric.drc.json    # status: match
+```
+
+| | fabric, `drc/fabric.drc.json` | tile, `drc/tile.drc.json` |
+|---|---|---|
+| status | **`clean`, 0 violations** | `clean`, 0 violations |
+| rules checked / skipped / unmodeled | 72 / 54 / 210 | 72 / 54 / 210 |
+| input hash | `sha256:d18debd9...6b03e81` = `sha256sum layout/fabric_2x2.gds` = `fabric.sha256` in `records/fabric-2x2.json` | `sha256:ecf5be0a...1eea2f56b662` |
+| deck hash | `sha256:c3f2cce49000857a3a71cb65203aabf0eb27cd0ee6b1c60e29792355c455c4b1` | same deck |
+| klt | 0.9.2 | 0.9.2 |
+| `klt drc --check` at the pinned klt | `match` | `match` |
+
+`klt drc --check` is the cheap mode: it re-hashes the input and the deck and
+compares both with the report. A second run of the command reproduces the
+committed report byte for byte.
+
+**What the run covers.** The curated engine checks every rule against the whole
+top cell flattened (`Cell.begin_shapes_rec`), so the four tile instances and
+the geometry between them are checked as one layout: the 32 abutting pin pairs
+and the seam-facing cfg/clk clearances quoted above are inside the 72 rules,
+and none fires. That this is not vacuous was checked, not assumed (diagnostics,
+not committed evidence): two tiles placed at the E/W pitch are clean, and the
+same two pulled 0.14 µm apart give 8 × `metal3.space.1`, one per pin pair,
+every marker inside the 0.14 µm gap (x 117.60–117.74 µm) and attributed to the
+top cell rather than to either instance.
+
+The active tile and fabric reports use the same released `gf180mcu` deck.
+Its hash moved from `cf44de63…` in klt 0.9.0 and 0.9.1 to `c3f2cce4…` in
+0.9.2 (#102) when two MIM capacitor device-extraction entries changed
+(`top_plate_requires_interacting`, 2AMLogic/klayout-tools#3440). A diagnostic
+fabric run under 0.9.0 also returned `clean` and differed from the committed
+fabric report only in `provenance`.
+
+Coverage, verbatim from the report and identical to the tile report's:
+
+- `layers_in_stream_without_rules`: `0/0, 21/10, 34/10, 36/10, 42/10, 63/63, 81/10, 204/10`
+- `rules_skipped` (54, none of them waivers; rules the curated deck marks
+  inapplicable to this stream): `bjt.separation.comp.1`, `cap_mk.ongrid.1`,
+  `comp.separation.guard_ring_mk.1`, `comp.tap_distance.nwell.lv.1`,
+  `comp.tap_distance.psub.lv.1`, `diode_mk.ongrid.1`, `dnwell.ongrid.1`,
+  `drc_bjt.ongrid.1`, `efuse_mk.*` (3), `esd.*` (7), `fusetop.ongrid.1`,
+  `ldmos_xtor.enclosing.mvpsd.1`, `metal{1..5,top}.separation.guard_ring_mk.1`,
+  `metaltop.{ongrid,space,width}.1`, `mim.*` (3), `mim_l_mk.ongrid.1`,
+  `mvpsd.*` (1), `mvsd.*` (3), `nwell/poly2.separation.guard_ring_mk.1`,
+  `pad.*` (2), `plfuse.*` (6), `poly2.enclosing.sab.1`, `res_mk.ongrid.1`,
+  `resistor.ongrid.1`, `sab.*` (4). The report contains the full list.
+- `deck_scope`: `10.4.2 MIM Option B`, `10.7 DRC_BJT Mark Layer`, `7.12 Contact`,
+  `7.13 Metaln`, `7.14 Vian`, `7.15 MetalTop`, `7.4 Nwell`, `7.5 Comp`,
+  `7.7 Poly2`, `7.8 Nplus`, `7.9 Pplus`, `9.1 Bond Pad`, `EF`, `ESD`, `GR`,
+  `MDN`, `MDP`, `OFFGRID`, `SB`
+
+**Read "clean" as deck-scoped, exactly as for the tile.** It means none of the
+72 rules the curated deck models fires on the flattened fabric. It is not the
+foundry deck: the 210 `unmodeled_rules`, the 54 skipped rules and the 8
+rule-free drawn layers above are unchecked, and the PDK-native crosscheck is
+still open (#23). Fabric LVS and fabric timing are not claimed, so the spec
+row 8 target, which needs DRC and LVS clean on the assembled fabric, is not
+met by this report alone.
+
+The signoff CI job runs `klt drc --check` on every `layout/drc/*.drc.json`.
+Full replay (`klt drc --check --rerun`) also reproduces the fabric verdict,
+but klt 0.9.2 exits 3 on `provenance.pdk` (`fresh: null`) because replay
+omits `--pdk`/`--pdk-root` (2AMLogic/klayout-tools#6986, fixed after 0.9.2).
+
+### Bitstream evidence on the assembly
+
+The row-7 bitstream checks ran at **RTL level** on `rtl/fabric_2x2.v`, an RTL
+model of the physical abutment of four `logic_tile_routed` tiles. The stamped
+wrapper names the eastward crossing `E1BEG → W1END`, westward `W1BEG → E1END`,
+northward `N1BEG → S1END` and southward `S1BEG → N1END`. In the stamped
+FABulous `rtl/common/fabulous/Tile/LOGIC4/LOGIC4.csv`, each BEG drives the
+same-direction END on its neighbour. A mapped assembly bitstream would need
+a corresponding translation of the receiving endpoints.
+Configurations are composed per tile from the stamped single-tile bit layout
+(`verification/common/bitstream/logic4_configmem.map`) and the matrix select
+codes of the stamped switch matrix; they are not produced by nextpnr or
+FABulous `bit_gen`. The committed results are
+`verification/fabric/records/bitstream-2x2.result.json` (runner verdict) and
+`bitstream-2x2.paths.txt` (configuration, route, expectation and check count
+per route); replay with `verification/fabric/run.sh`.
+
+| Route | Seam crossings | Observed |
+|---|---|---|
+| `ew` | both E/W seams, both directions: LUT-to-LUT forward, track-forwarding reverse | 32 / 32 vectors |
+| `ns` | both N/S seams, both directions | 32 / 32 |
+| `l1`–`l4` | two seams each, through three tiles, turning in the middle tile | 32 / 32 each |
+| `u` | three seams through all four tiles | 32 / 32 |
+| `reg_src` | a registered BEL output crosses a seam into a neighbour LUT; enable and reset from the source tile's boundary | 32 / 32 cycles |
+| `reg_en` | the neighbour's track carries the clock enable across the seam for the receiving tile's FF | 32 / 32 |
+
+All four tracks of a route carry distinct random patterns and every boundary
+output off the route must stay 0, so a crossed index, an open seam or a stray
+select fails the check: 288 checks, 0 failures. The negative control — the
+same fabric with tracks 0 and 1 crossed at one seam — fails on its first
+vector. What this does **not** cover: a FABulous-generated bitstream for a
+2×2 LOGIC4 fabric (the stamped fabric description is a 3×3 cross with one
+LOGIC4 tile and the stamped harness has no inter-tile routing, so no
+nextpnr-mapped, `bit_gen`-produced assembly stream exists); the frame-interface
+model of `tb_logic_tile_bitstream.v`; gate-level or SDF-annotated simulation
+of the assembly. Row 7's "bitstream-level tests on the assembly" is therefore
+covered only at RTL with hand-composed configuration, and the mapped-bitstream
+path stays unverified.
+
+### Timing
+
+The tile this fabric is built from **misses 20 ns setup at two corners**: at
+`ss_125C_1v62` and `ss_n40C_1v62`, worst setup slack is −25.41 / −24.08 ns
+(LEF-only) and −25.92 / −24.50 ns (SPEF), 20 endpoints each
+([tile characterization](../measurements/characterization.md)). Those are tile
+measurements. No timing has been measured on the assembled fabric: the
+inter-tile connections, the seam abutments and the four separate PDN islands
+are not characterised, and fabric timing requires its own evidence. ADR-0007
+proposes a tile change and remains a separate decision; nothing here relaxes
+the limits.
+
 ## Item 2 attestation
 
 `layout/records/item2-attest.json` is `klt signoff --attest 2` over
@@ -249,13 +497,25 @@ yet.
 
 ## DRC (T1 item 3, issue #23): clean on the curated deck
 
-`drc/tile.drc.json` is `klt drc --deck gf180mcu --engine curated --pdk gf180mcuD`
-(klayout-tools 0.9.0, KLayout 0.30.12, PDK root from `flow/setup-pdk.sh`,
-open_pdks `f6eeac7`) on `logic_tile_routed.gds`. No waivers,
-`--allow-deck-errors` or `--allow-missing-host-tools`. `klt drc --check` returns
-`match`.
+On 2026-12-03, klt 0.9.2 regenerated `drc/tile.drc.json` from the committed
+`logic_tile_routed.gds` with the curated `gf180mcu` deck (`c3f2cce4…`),
+KLayout 0.30.12 and the pinned gf180mcuD PDK (open_pdks `f6eeac7`).
+The tile is **clean, with zero violations**. At the repository pin,
+`klt drc --check layout/drc/tile.drc.json` returns `match` for both the
+input and the deck. Only the report's provenance changed from the
+[archived klt 0.9.0 tile report](https://github.com/2AMLogic/gf180-fpga/blob/1ac27b96586c72f9657cca4554ec592ba51a4005/layout/drc/tile.drc.json).
 
-| | | prior run |
+With `flow/klt.sh` sourced and the PDK root verified as in the fabric run above,
+reproduce the tile report from the repository root with
+
+```bash
+klt drc layout/logic_tile_routed.gds --top logic_tile_routed --engine curated \
+  --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json
+```
+
+Both November runs used the same klt 0.9.0 deck to measure the effect of tapcell pitch.
+
+| | 2026-11-14 (24 µm pitch) | 2026-11-05 (40 µm pitch) |
 |---|---|---|
 | status | **`clean`, 0 violations** | `violations`, 46 |
 | rules | none | `comp.tap_distance.{nwell,psub}.mv.1`, 23 each |
@@ -263,17 +523,12 @@ open_pdks `f6eeac7`) on `logic_tile_routed.gds`. No waivers,
 | deck hash | `sha256:cf44de63f0a5b01c1d09c4d58e0535e990aa4b070bcaae17fd3a94a67a1d97e1` | *same deck* |
 | rules checked / skipped / unmodeled | 72 / 54 / 210 | *identical* |
 
-**What changed and what did not.** Only the tapcell pitch (40 → 24 µm, see
-"Tapcell pitch and MV tap distance" above). The deck, its content hash and its
-entire coverage set are byte-identical to the 46-violation run, so this is the
-same deck reaching a different verdict on a changed layout — not a narrower deck
-reaching a quieter one. No rule was waived, suppressed or deselected: the
-`--rules` selector was not used, and `rule_counts` is empty because nothing
-fired. **No new violation class appeared**: the report went from 46 violations in
-exactly 2 rules to 0 in any of the 72 checked rules.
+Reducing the pitch from 40 to 24 µm cleared all 46 MV tap-distance violations
+with identical rule coverage. Both runs used the full curated rule selection
+without waivers. See “Tapcell pitch and MV tap distance” above.
 
-T1 item 3 now grades **`met`** in `manifests/gf180-fpga.signoff.json` (T1 met
-count 6 → 7 of 11), citing this report. Scope of that verdict is the curated
+T1 item 3 grades **`met`** in `manifests/gf180-fpga.signoff.json`, citing
+the active tile report. Scope of that verdict is the curated
 deck only — see "The PDK-native deck did not run" below.
 
 Coverage, verbatim from the report:
@@ -283,12 +538,12 @@ Coverage, verbatim from the report:
   inapplicable to this stream): `bjt.separation.comp.1`, `cap_mk.ongrid.1`,
   `comp.separation.guard_ring_mk.1`, `comp.tap_distance.nwell.lv.1`,
   `comp.tap_distance.psub.lv.1`, `diode_mk.ongrid.1`, `dnwell.ongrid.1`,
-  `drc_bjt.ongrid.1`, `efuse_mk.*` (3), `esd.*` (6), `fusetop.ongrid.1`,
+  `drc_bjt.ongrid.1`, `efuse_mk.*` (3), `esd.*` (7), `fusetop.ongrid.1`,
   `ldmos_xtor.enclosing.mvpsd.1`, `metal{1..5,top}.separation.guard_ring_mk.1`,
   `metaltop.{ongrid,space,width}.1`, `mim.*` (3), `mim_l_mk.ongrid.1`,
   `mvpsd/mvsd.*` (4), `nwell/poly2.*guard_ring_mk.1`, `pad.*` (2),
   `plfuse.*` (6), `poly2.enclosing.sab.1`, `res_mk.ongrid.1`,
-  `resistor.ongrid.1`, `sab.*` (5); full list in the report
+  `resistor.ongrid.1`, `sab.*` (4). The report contains the full list.
 - `deck_scope`: `10.4.2 MIM Option B`, `10.7 DRC_BJT Mark Layer`, `7.12 Contact`,
   `7.13 Metaln`, `7.14 Vian`, `7.15 MetalTop`, `7.4 Nwell`, `7.5 Comp`,
   `7.7 Poly2`, `7.8 Nplus`, `7.9 Pplus`, `9.1 Bond Pad`, `EF`, `ESD`, `GR`,
@@ -329,15 +584,20 @@ extracted with `--abstract-cells 'gf180mcu_fd_sc_mcu7t5v0__*' --def-net-names`,
 so every standard cell is a pin-only black box on both sides. This is a
 cell-level connectivity compare: it checks that the routed wiring connects the
 cell pins as the netlist says. It does not compare transistors inside the
-library cells. Requests are `records/lvs-request.json` and
-`records/lvs-vs-synth-request.json`, read on stdin from the repo root so the
-repo-relative paths are the ones `--check` re-hashes.
-`layout/run-lvs.sh --check` returns `match` for both reports.
+library cells. The request is `records/lvs-request.json`, read on stdin from
+the repo root so the repo-relative paths are the ones `--check` re-hashes.
+`layout/run-lvs.sh --check` returns `match` for `records/lvs.json`.
 
 | Report | Reference | Result |
 |---|---|---|
 | `records/lvs.json` | `layout/logic_tile_routed_routed.v` (as-built netlist of the same place-and-route run) | `status: match`, 0 errors; `power_connectivity.status: match` (16 masters, 654 instances, no findings) |
 | `records/lvs-vs-synth.json` | `flow/tile/netlist/logic_tile_routed_synth.v` (pre-place-and-route synthesis netlist, #21) | `status: mismatch`, 6 circuit-level errors plus 191 `hints.rejected` (pin anchoring on a top that does not pair) |
+
+`records/lvs-vs-synth.json` (with its `records/lvs-vs-synth-request.json`) is
+**frozen evidence** (issue #106): it documents why the synthesis netlist is not
+the reference and is committed as recorded. `run-lvs.sh` no longer regenerates
+it and `--check` no longer re-hashes it — only `records/lvs.json` is re-run or
+re-checked.
 
 **The cited reference is the as-built netlist, not the #21 synthesis netlist.**
 The synthesis netlist is not a valid LVS reference for the routed layout: it is
@@ -434,3 +694,10 @@ or EM result.
 - PDK-native DRC deck crosscheck (#23): still not run. The host KLayout floor is
   no longer the blocker (0.30.12 >= 0.30.9); `klt drc --check` on crosscheck
   reports: 2AMLogic/klayout-tools#4986.
+- Fabric DRC (#53): **done** — `clean` on the curated deck
+  (`drc/fabric.drc.json`, see the fabric section). Fabric LVS and fabric
+  timing are unrun, so the spec row 8 target is not met.
+- Fabric-level configuration, clock and supply distribution: the seams enclose
+  the cfg/clk pads and each tile's PDN is an island (see the fabric section).
+- A FABulous-generated bitstream for a 2×2 LOGIC4 fabric, so the assembly can
+  be exercised through the mapping flow rather than hand-composed configuration.

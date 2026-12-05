@@ -2,8 +2,178 @@
 
 Chronological record of merged PRs and closed issues (maintained by the Guide role; newest first).
 
+## Entries
+
+### 2026-12-03
+
+- **PR #271**: chore(loom): resync installed Loom to v0.20.82
+- **PR #269**: chore(loom): resync installed Loom to v0.20.78
+- **Issue #262** (closed): Consolidate six open-coded PDK setup/verify/canonicalize preambles into flow/pdk-root.sh
+- **PR #265**: fix: share verified physical PDK roots across flow consumers
+- **Issue #250** (closed): Consolidate per-directory .klt/ ignore rules into root .gitignore
+- **PR #264**: chore: ignore klt scratch directories across the repository
+- **Issue #260** (closed): layout/drc/tile.drc.json drifts on the deck hash at the pinned klt 0.9.2, and no CI step runs klt drc --check
+- **PR #263**: ci: check layout DRC reports against the pinned deck
+- **Issue #53** (closed): Spec row 8 target: klt drc report on the assembled 2x2 fabric GDS (split from #23)
+- **PR #261**: feat(drc): record fabric 2x2 klt drc report, clean on curated deck
+- **Issue #254** (closed): Assemble the 2×2 GF180 demonstration fabric and publish its layout
+- **PR #258**: feat(layout): assemble the 2x2 demonstration fabric from the routed tile
+- **Issue #252** (closed): Report-path checks fail with a symlinked TMPDIR
+- **PR #257**: fix: use physical PDK paths in the smoke writer and the replay fixture
+- **Issue #248** (closed): Reuse the shared path rewrite in item 5 timing replay reports
+- **PR #251**: fix: normalize item 5 replay reports with the shared path writer
+
+### 2026-12-02
+
+- **Issue #29** (closed): T1 item 8 (characterization report): tile Fmax, area and power across the 15 corners against every spec row
+- **PR #249**: docs: characterize the routed tile across 15 timing corners
+- **Issue #28** (closed): T1 item 7 (post-layout verification): SDF-annotated gate-level re-run of the bitstream-level tests on the routed tile
+- **PR #244**: test: record post-route bitstream failures at the slow GF180 corner
+- **Issue #185** (closed): PR #148 is missing from label-filtered listings and the generated work plan
+- **Issue #208** (closed): Records for a checkout-local PDK still carry a repo-relative deck path (klt scope repo)
+- **PR #245**: fix: normalize checkout-local PDK deck provenance
+- **Issue #241** (closed): Remove dangling worktree:return script from package.json
+- **PR #242**: chore: remove the retired worktree:return package script
+- **Issue #90** (closed): Complete the item 5 file table in measurements/README.md
+- **PR #243**: docs: index item 5 setup paths and functional verification records
+- **Issue #27** (closed): T1 item 5 (corner verification): klt sta on the routed tile at all 15 mcu7t5v0 corners plus klt functional-verification of the stamped bitstream-level tests
+- **PR #240**: docs(spec): propose pipelined tile change for 20 ns timing, ADR-0007
+- **PR #63**: feat(measurements): run six plusarg-free stamped benches through klt functional-verification
+- **Issue #235** (closed): Remove dead analog-template sim/ rules and duplicate sim_build/ from .gitignore
+- **PR #237**: chore: drop dead analog rules and duplicate sim_build/ in .gitignore
+
+### 2026-12-01
+
+- **PR #228**: chore: resync installed Loom surfaces (gated docs-only fast path)
+- **Issue #227** (closed): chore: resync installed Loom surfaces (docs-only fast-path siblings missing, judge/champion role copies behind host defaults)
+
+### 2026-11-30
+
+- **PR #215**: chore: resync installed Loom surfaces
+
+### 2026-11-29
+
+- **PR #222**: fix(flow): forward [VAR=val ...] in test-pdk-root.sh helpers, retire open-coded env blocks
+- **Issue #221** (closed): Forward [VAR=val ...] in flow/test-pdk-root.sh helpers and retire five open-coded env blocks
+- **PR #218**: ci: fold report-paths and smoke-runner workflows into flow-scripts
+- **Issue #217** (closed): Fold report-paths.yml and smoke-runner.yml into verification.yml's flow-scripts job
+
+### 2026-11-28
+
+- **PR #220**: fix(flow): route the LVS record writer through report_path_rewrite
+- **Issue #219** (closed): Retire inline $PDK_ROOT sed rewrite in layout/run-lvs.sh in favor of flow/report-paths.sh
+
+### 2026-11-26
+
+- **PR #213**: fix(verification): reject bench tables that expand to no runs
+- **Issue #211** (closed): Reject empty bench tables and corpus indexes in the item-9 runner
+- **Issue #209** (closed): run-smoke.sh exits 0 and leaves empty records when klt place-and-route fails
+- **PR #210**: fix(flow): propagate smoke stage failures without truncating records
+- **Issue #205** (closed): Share the report path rewrite so checkout-local PDKs record $PDK_ROOT
+- **PR #206**: fix(flow): share the record path rewrite, $PDK_ROOT matched first
+- **Issue #201** (closed): Pin PYTHONHASHSEED in flow/tile/run-fabulous.sh so the generator record is byte-reproducible
+- **PR #204**: fix(flow): pin PYTHONHASHSEED for the FABulous generator run
+- **PR #202**: chore(flow): record the FABulous generator run under the fixed guard
+- **PR #198**: fix(flow): compare each vendored FABulous input directly before writing the generator record
+- **Issue #196** (closed): Compare vendored FABulous inputs directly before recording generator success
+- **Issue #102** (closed): Decide on bumping klt_spec 0.9.0 -> 0.9.2: it unblocks the #4986 crosscheck envelope and the #5006 Verilog-bench evidence
+- **PR #195**: chore(flow): bump klt pin to klayout-tools 0.9.2 and regenerate the signoff record
+
+### 2026-11-24
+
+- **PR #189**: chore: gitignore daemon-written .loom/account-ranking.* state
+- **Issue #188** (closed): chore: gitignore daemon-written .loom/account-ranking.* state
+- **PR #187**: ci: remove unused Verilator install and probe from Icarus verification path
+- **Issue #177** (closed): Remove unused Verilator install from the verification CI job and runner.py version probe
+- **Issue #86** (closed): Remove the superseded cocotb wiring path: runner.py --dut/--broken/--module/--toplevel and the stale verification/README.md section
+- **PR #174**: refactor(verification): drop the superseded cocotb wiring path
+- **Issue #161** (closed): Item 5: bounded timing iteration for the two failing ss 1.62 V corners (synthesis is unconstrained and place-and-route targets tt_025C_5v00)
+- **PR #167**: measurements: item5-timing-iteration — worst-path anatomy and six bounded variants at 20 ns; none closes 15/15
+- **Issue #183** (closed): Give the remaining verification.yml jobs a timeout-minutes
+- **PR #184**: ci: add timeout-minutes to remaining verification.yml jobs
+- **Issue #180** (closed): Pin the signoff-write-test runner image and give the job a timeout
+- **PR #182**: ci: pin signoff-write-test to ubuntu-24.04 and add job timeout
+- **Issue #92** (closed): Restore PDK-free CI coverage for signoff write mode
+- **PR #179**: test: run signoff write-mode sandbox test in a PDK-free workflow
+
+### 2026-11-23
+
+- **PR #176**: signoff: stop vendoring the design-evidence tier ladder (ADR-0006)
+- **Issue #89** (closed): Stop vendoring design-evidence-tiers.md: the pinned klt bundles the ladder, and the two pins have drifted (0.8.0 vs 0.9.0)
+- **PR #172**: guard(item9): fail loudly on a missing workflow and net the scan's fail-closed arms
+- **Issue #170** (closed): Item-9 guard: two new ERROR sites are unnetted and the header's site count is stale
+
+### 2026-11-22
+
+- **PR #169**: guard(item9): reject workflow-local Icarus pins and copied setup recipes
+- **Issue #158** (closed): Make the Item-9 guard reject workflow-local Icarus pins and copied setup steps
+
+### 2026-11-21
+
+- **PR #155**: ci: share one pinned Icarus build between verification and signoff
+- **Issue #154** (closed): Share the pinned Icarus build between verification and signoff
+- **PR #164**: measurements: item5-24um — 15-corner STA re-measured on the committed 24 um stream (item 5 unmet)
+- **Issue #160** (closed): Item 5: re-measure 15-corner STA (LEF-only and SPEF) on the committed 24 um-pitch tile; the records on main are bound to the superseded stream (measurement carve-out from #27)
+
+### 2026-11-20
+
+- **PR #153**: feat: one-command blinky demo from the stamped sky130-fpga flow
+- **Issue #144** (closed): A timed blinky from a clean checkout with the open flow
+
+### 2026-11-19
+
+- **PR #146**: docs(spec): defer the standalone gf180mcu configuration, record ADR-0004
+- **Issue #145** (closed): Spec question: a small standalone-FPGA configuration
+
+### 2026-11-18
+
+- **PR #141**: ci: add merge_group trigger to signoff and verification workflows
+- **Issue #140** (closed): Merge queue: add the merge_group trigger to the required-check workflow(s)
+
+### 2026-11-17
+
+- **PR #137**: chore(loom): resync installed Loom to v0.19.1306
+
+### 2026-11-16
+
+- **Issue #105** (closed): Operator: confirm `signoff` is a required status check on main (carried over from #88)
+
+### 2026-11-15
+
+- **PR #131**: layout: stop re-running the lvs-vs-synth compare; keep the record as frozen evidence
+- **PR #129**: docs: classify parasitics non-scalars outside the summary-scalars parenthetical
+- **PR #127**: test(item9): net the inventory guard's remaining assertions (cases k-r)
+- **Issue #126** (closed): Extend the item-9 inventory-guard net to the pre-#107 assertions it does not cover
+- **Issue #125** (closed): Extract-record convention: `parasitics.model` is listed among "summary scalars" but is a nested prose object
+- **Issue #106** (closed): Remove lvs-vs-synth.json: a known-mismatch LVS record that nothing cites and an extra klt lvs compare
+- **Issue #109** (closed): The item-9 inventory guard's perturbation matrix lives only in PR transcripts, not in a committed regression test
+- **Issue #84** (closed): measurements/item5 records are bound to the superseded 40 um GDS, and nothing says so
+- **Issue #117** (closed): Extract-record convention: two imprecise labels in the keep/drop lists (paths, and hub_net's why-safe reason)
+- **Issue #114** (closed): Local vs sibling ADR numbers collide: spec/porting-plan.md and spec/target-spec.md cite "ADR-0002/0003" meaning sky130-fpga's, while spec/decisions/0002 and 0003 are this repo's
+- **PR #122**: test(verification): net the item-9 inventory guard with a committed perturbation-matrix regression script
+- **PR #124**: docs: qualify parasitics scalars and restate hub_net's drop reason in extract-record convention
+- **PR #119**: docs(spec): state the ADR citation convention and qualify sibling citations
+- **PR #95**: docs(measurements): disclose that the item 5 STA records pin the pre-#83 stream
+- **Issue #103** (closed): Delete the unverifiable cocotb pin from the attested item9-inventory.json and re-attest (after #100)
+- **Issue #118** (closed): Remove the inert hi parameter of sig() in layout/make-request.py
+- **PR #121**: fix: drop inert hi parameter of sig() in make-request.py
+- **PR #116**: docs(measurements): ratify extract-record shape convention for records with a SPEF beside them
+- **PR #115**: fix(signoff): drop unverifiable cocotb tools pin from attested item9 inventory
+- **PR #113**: docs: supersede flow/README "retirable with no bump" conclusion for the abut-check pin rename
+- **Issue #110** (closed): flow/README.md:308-311 still says the abut-check rename is "retirable with no bump at all" — measurement says it is not retirable at all
+- **Issue #96** (closed): Stop committing parasitics.nets in extract records: 94% of the repo's largest file duplicates the SPEF beside it
+- **PR #108**: docs: correct recorded reason for abut-check pin rename (scoping, not naming)
+- **PR #107**: guard(verification): assert the item-9 inventory's copies against their owning files
+- **Issue #101** (closed): Retire the abut-check pin-rename workaround: klt interface-check --pair is already in the pinned 0.9.0
+- **Issue #100** (closed): item9-inventory.json hand-copies the bench set, cold-start argv and three pins; inventory.py --check verifies none of them
+
 ### 2026-11-14
 
+- **PR #104**: ci: drop duplicate item-9 attestation step from verification workflow
+- **PR #99**: docs(flow): record which closed klayout-tools fixes ship in klt 0.9.0 and 0.9.2
+- **Issue #98** (closed): layout/README.md:229 abbreviates the pre-#83 GDS hash with a wrong tail (d582d634a -> b582d634a)
+- **Issue #88** (closed): Remove the duplicate item-9 attestation step from verification.yml: signoff.yml already runs the identical klt check
+- **Issue #82** (closed): Probe which closed klayout-tools fixes are present in the pinned klt 0.9.0 and in the latest release
 - **PR #85**: fix(flow): resolve $PDK_ROOT in one helper, adopting an already-pinned ciel store
 - **PR #87**: docs(item5): add setup-paths.md and its generator, read from the committed STA reports
 - **PR #94**: refactor(layout): drop the inert FILLTIE argument, state tapcell master provenance
