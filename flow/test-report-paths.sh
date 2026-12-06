@@ -498,9 +498,12 @@ cp "$root/$replay/run-all.sh" "$tree/$replay/"
 cp "$root/$reqs/sta-v0.request.json" "$root/$reqs/sta-anatomy.request.json" "$tree/$reqs/"
 cp -r "$root/$um24" "$tree/measurements/"
 cp "$root/layout/logic_tile_routed.def" "$tree/layout/"
-sed -i 's/"clock_period_ns": 20,/"clock_period_ns": 19,/' "$tree/$um24/sta-spef.request.json"
-grep -q '"clock_period_ns": 19,' "$tree/$um24/sta-spef.request.json" \
-  || fail "fixture: the template edit did not apply; the test could not tell a derived request from the committed one"
+anatomy_period="$(jq -er '.constraints.clock_period_ns' "$root/$reqs/sta-anatomy.request.json")"
+jq --argjson period "$anatomy_period" '.constraints.clock_period_ns = $period + 1' \
+  "$root/$um24/sta-spef.request.json" > "$tree/$um24/sta-spef.request.json"
+jq -e --argjson period "$anatomy_period" '.constraints.clock_period_ns != $period' \
+  "$tree/$um24/sta-spef.request.json" >/dev/null \
+  || fail "fixture: the template period is not distinct from the committed anatomy period; the test could not tell a derived request from the committed one"
 # klt stub for `sta`: the request it was given is saved to $KLT_STA_REQUEST,
 # and the engine stdout it preserves under .klt/ carries the delay-fingerprint
 # blocks the anatomy phase transcribes.
