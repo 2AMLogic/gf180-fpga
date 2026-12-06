@@ -64,12 +64,15 @@ source "$repo/flow/report-paths.sh" || exit 2
 
 here_rel="measurements/item5-timing-iteration"
 req_rel="$here_rel/requests"
+# the SPEF that requests/sta-anatomy.request.json pins, relative to the tree
+anatomy_spef="measurements/item5-24um/logic_tile_routed.spef"
 
 # --- scratch tree: this repo's shape, git-init so klt records repo-relative
 # paths exactly like the committed records do (the run-synth.sh discipline).
 # rtl is a symlink so the vendored sources stay byte-identical to the pin.
-# Built once; later invocations refresh only the request documents, so
-# work/ (a variant's netlist feeding a later variant's P&R) survives. --------
+# Built once; later invocations refresh only the request documents (and, for
+# anatomy, the SPEF its request pins), so work/ (a variant's netlist feeding
+# a later variant's P&R) survives. ------------------------------------------
 if [[ ! -d "$TREE/.git" ]]; then
   rm -rf "$TREE"
   mkdir -p "$TREE"/{flow/tile/netlist,layout,"$here_rel"}
@@ -89,9 +92,12 @@ scratch_repo="$(git rev-parse --show-toplevel)"
 # delete: phases generate extra requests there, e.g. sta-<v>-spef)
 mkdir -p "$here_rel/requests"
 cp -r "$src_here/requests/." "$here_rel/requests/"
-# the anatomy phase reads the committed item5-24um SPEF + request template
-rm -rf measurements/item5-24um
-cp -r "$repo/measurements/item5-24um" measurements/
+# the anatomy phase replays the committed request, which pins this SPEF: the
+# only file any phase takes from measurements/item5-24um
+if [[ "$PHASE" == anatomy ]]; then
+  mkdir -p "$(dirname "$anatomy_spef")"
+  cp "$repo/$anatomy_spef" "$anatomy_spef"
+fi
 git add -A >/dev/null
 
 sta_flags=(--pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json)
@@ -169,17 +175,6 @@ case "$PHASE" in
     # report_checks blocks (the pre/post read_spef delay fingerprints) print
     # the worst setup path stage by stage into the engine stdout, which is
     # preserved under work/anatomy/klt/sta/
-    python3 - <<'PY'
-import json
-from pathlib import Path
-req = json.loads(Path("measurements/item5-24um/sta-spef.request.json").read_text())
-req["pdk"]["corners"] = ["ss_125C_1v62"]
-req["def"] = "../../../layout/logic_tile_routed.def"
-req["spef"] = "../../../measurements/item5-24um/logic_tile_routed.spef"
-out = Path("measurements/item5-timing-iteration/requests/sta-anatomy.request.json")
-out.write_text(json.dumps(req, indent=2) + "\n")
-print(f"anatomy request: {out}")
-PY
     chmod -R u+w "$rel_root/work/anatomy/klt" 2>/dev/null || true
     rm -rf "$rel_root/work/anatomy/klt" "$rel_root/reports/anatomy/sta-lef-only.report.json"
     clear_req_klt

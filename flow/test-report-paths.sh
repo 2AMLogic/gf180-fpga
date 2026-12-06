@@ -20,7 +20,8 @@
 # klt, which is how the writer's own call -- its scratch argument, its
 # redirections and its provenance scan -- is exercised without the HDL tools.
 # Section 11 runs the smoke writer with both klt deck representations.
-# Section 12 runs the item 5 timing replay's control phase with a stub STA report.
+# Section 12 runs the item 5 timing replay's control and anatomy phases with a
+# stub STA report, and checks what each stages from measurements/item5-24um.
 #
 # SC2016 is deliberate: the expected records carry a literal $PDK_ROOT, which
 # only single quotes preserve.
@@ -483,23 +484,65 @@ for install in local external; do
 done
 
 # ---------------------------------------------------------------- 12. item 5 timing replay
+# Issue #193: `anatomy` hands STA the committed single-corner request, which
+# the item 5 findings cite, with the DEF and the one SPEF it names; no other
+# phase copies anything from measurements/item5-24um. The fixture's 15-corner
+# template, which the anatomy request was once derived from, is edited, so a
+# replay that still derived the request would not reproduce the committed one.
 replay=measurements/item5-timing-iteration
-mkdir -p "$tree/$replay/requests" "$tree/measurements/item5-24um" "$tree/layout"
+reqs="$replay/requests"
+um24=measurements/item5-24um
+spef="$um24/logic_tile_routed.spef"
+mkdir -p "$tree/$reqs" "$tree/measurements" "$tree/layout"
 cp "$root/$replay/run-all.sh" "$tree/$replay/"
-cp "$root/$replay/requests/sta-v0.request.json" "$tree/$replay/requests/"
-touch "$tree/layout/logic_tile_routed.def"
+cp "$root/$reqs/sta-v0.request.json" "$root/$reqs/sta-anatomy.request.json" "$tree/$reqs/"
+cp -r "$root/$um24" "$tree/measurements/"
+cp "$root/layout/logic_tile_routed.def" "$tree/layout/"
+sed -i 's/"clock_period_ns": 20,/"clock_period_ns": 19,/' "$tree/$um24/sta-spef.request.json"
+grep -q '"clock_period_ns": 19,' "$tree/$um24/sta-spef.request.json" \
+  || fail "fixture: the template edit did not apply; the test could not tell a derived request from the committed one"
+# klt stub for `sta`: the request it was given is saved to $KLT_STA_REQUEST,
+# and the engine stdout it preserves under .klt/ carries the delay-fingerprint
+# blocks the anatomy phase transcribes.
 cat > "$tree/flow/klt.sh" <<'EOF'
 klt() {
   [[ "$1" == sta ]] || return 2
+  cp "$2" "$KLT_STA_REQUEST"
+  logs="$(dirname "$2")/.klt/sta/run-0/openroad-logs/run-0"
+  mkdir -p "$logs"
+  printf '%s\n' 'KLT_STA_DELAY_PRE_BEGIN' 'Startpoint: cfg[132] (input)' 'KLT_STA_DELAY_PRE_END' \
+    'KLT_STA_DELAY_POST_BEGIN' 'Startpoint: cfg[132] (input) gf180mcu_fd_sc_mcu7t5v0' \
+    'KLT_STA_DELAY_POST_END' > "$logs/stdout.log"
   jq -n --arg tree "$(git rev-parse --show-toplevel)" --arg pdk "$PDK_ROOT" \
     '{status:"ok", def:($tree + "/layout/logic_tile_routed.def"),
       lib:($pdk + "/cells.lib"), sibling:($pdk + "-old/info")}'
 }
 EOF
-( cd "$work" && PDK_ROOT=pdk.v1 bash "$tree/$replay/run-all.sh" 'trial[1]' control ) > "$work/stdout"
-record="$work/trial[1]/$replay/reports/v0/sta-lef-only.report.json"
+# run_replay <tree-name> <phase> -> a fresh scratch tree, built from an
+# unrelated working directory
+run_replay() {
+  ( cd "$work" && PDK_ROOT=pdk.v1 KLT_STA_REQUEST="$work/sta-request.json" \
+      bash "$tree/$replay/run-all.sh" "$1" "$2" ) > "$work/stdout"
+}
+
+run_replay 'trial[1]' anatomy
+trial="$work/trial[1]"
+cmp -s "$work/sta-request.json" "$root/$reqs/sta-anatomy.request.json" \
+  || fail "anatomy did not hand STA the committed request: $(cat "$work/sta-request.json")"
+cmp -s "$trial/layout/logic_tile_routed.def" "$root/layout/logic_tile_routed.def" \
+  || fail "anatomy DEF is not the committed one"
+cmp -s "$trial/$spef" "$root/$spef" || fail "anatomy SPEF is not the committed one"
+[[ "$(ls -A "$trial/$um24")" == "${spef##*/}" ]] \
+  || fail "anatomy staged more than its SPEF from item5-24um: $(ls -A "$trial/$um24")"
+[[ "$(git -C "$trial" ls-files -- "$um24")" == "$spef" ]] \
+  || fail "anatomy did not stage its SPEF in the scratch tree's git index: $(git -C "$trial" ls-files -- "$um24")"
+
+run_replay 'trial[2]' control
+record="$work/trial[2]/$replay/reports/v0/sta-lef-only.report.json"
 jq -e --arg sibling "$(cd "$external_pdk" && pwd -P)-old/info" \
   '.def == "layout/logic_tile_routed.def" and .lib == "$PDK_ROOT/cells.lib" and .sibling == $sibling' \
   "$record" >/dev/null || fail "item 5 replay paths: $(cat "$record")"
+[[ ! -e "$work/trial[2]/$um24" ]] \
+  || fail "control copied item5-24um into the scratch tree: $(ls "$work/trial[2]/$um24")"
 
 echo "ok"
