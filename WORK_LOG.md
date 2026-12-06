@@ -6,6 +6,7 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-05
 
+- **PR #281**: chore(loom): resync installed Loom to v0.20.92
 - **Issue #93** (closed): Decide whether par.json should pin the tapcell master (library.tapcell.master) rather than inherit klt's per-library default
 - **PR #111**: docs(spec): keep the tapcell master tool-owned, record ADR-0003
 - **PR #278**: chore(loom): resync installed Loom to v0.20.87
