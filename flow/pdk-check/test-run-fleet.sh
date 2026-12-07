@@ -28,7 +28,7 @@ check() { if eval "$1"; then echo "ok: $2"; else fail "$2 ($1)"; fi; }
 is() { if [[ "$1" == "$2" ]]; then echo "ok: $3"; else fail "$3 (got '$1', expected '$2')"; fi; }
 
 # --- fixture checkout -----------------------------------------------------------
-mkdir -p "$repo/flow/pdk-check" "$repo/flow/smoke" "$repo/flow/tile/records" \
+mkdir -p "$repo/flow/pdk-check" "$repo/flow/smoke/records" "$repo/flow/tile/records" \
   "$repo/flow/tile/netlist" "$repo/layout/records" "$repo/rtl/common/fabulous/.FABulous"
 git init -q "$repo"
 cp "$root/flow/pdk-check/run-fleet.sh" "$repo/flow/pdk-check/"
@@ -99,6 +99,7 @@ STUB
 # the record the passing abutment stub reproduces byte for byte
 printf '{\n  "tile_gds": "layout/logic_tile_routed.gds",\n  "seams": {\n    "ns": {\n      "exit": 0,\n      "result": {\n        "status": "pass"\n      }\n    },\n    "ew": {\n      "exit": 0,\n      "result": {\n        "status": "pass"\n      }\n    }\n  }\n}\n' > "$repo/layout/records/abutment.json"
 echo "# committed record" > "$repo/flow/tile/records/fabulous-gen.txt"
+echo '{}' > "$repo/flow/smoke/records/mcu7t5v0.synth.json"
 echo "// committed" > "$repo/flow/tile/netlist/logic_tile_routed_synth.v"
 git -C "$repo" add -A
 git -C "$repo" -c user.name=t -c user.email=t@t commit -qm fixture
@@ -152,7 +153,7 @@ fi
 exec "$real_python3" "\$@"
 STUB
 for t in yosys openroad uv; do
-  printf '#!/usr/bin/env bash\necho "%s stub-version"\n' "$t" > "$bin/$t"
+  printf '#!/usr/bin/env bash\necho "%s stub-version   "\n' "$t" > "$bin/$t"
 done
 chmod +x "$bin"/*
 ln -s "$real_python3" "$bin/python"
@@ -198,9 +199,13 @@ check '[ -s "$REC/tree.patch" ]' "tree.patch records what the run rewrote"
 check 'grep -q "^ M flow/tile/records/fabulous-gen.txt$" "$REC/tree-status.txt"' "tree-status lists the rewritten record"
 check '[ -f "$REC/regenerated/flow/tile/records/fabulous-gen.txt" ]' "regenerated record copied"
 check 'grep -q "fresh record" "$REC/regenerated/flow/tile/records/fabulous-gen.txt"' "regenerated record is the run's, not the committed one"
+check '! ls "$REC/regenerated/flow/smoke/records/mcu7t5v0.synth.json" >/dev/null 2>&1' "a record the run left alone is not collected as regenerated"
 check 'grep -q "^+++ b/flow/tile/records/fabulous-gen.txt$" "$REC/tree.patch"' "tree.patch carries the rewrite"
 check 'jq -e ".seams.ns.result.status == \"pass\"" "$REC/abutment.json" >/dev/null' "abutment.json collected"
 is "$(tail -n 1 "$REC/logs/run-par.txt")" '$ layout/run-par.sh --check' "check log names the command that ran"
+is "$(j '.checks[] | select(.name=="run-par") | .command')" "layout/run-par.sh --check" "command recorded without padding"
+is "$(j '.checks[] | select(.name=="pdk") | .command')" "flow/setup-pdk.sh" "a bare command is recorded without padding"
+is "$(j '.tools.openroad')" "openroad stub-version" "version strings are trimmed"
 check 'grep -q "^stub run-par --check$" "$STUB_LOG"' "run-par ran with --check"
 check 'grep -q "^stub fabulous $" "$STUB_LOG"' "run-fabulous ran as the issue lists it (no --check mode)"
 check '! ls "$REC"/.facts.json "$REC"/.table.tsv >/dev/null 2>&1' "scratch files removed"

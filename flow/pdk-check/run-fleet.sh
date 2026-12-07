@@ -75,23 +75,22 @@ export rec_abs
 #   logs/<name>.txt, and one row (name, kind, exit, wall seconds, command)
 #   is appended to the results table. Returns the command's exit status.
 run() {
-  local name="$1" kind="$2" lim="$3" st s0
+  local name="$1" kind="$2" lim="$3" st s0 cmd
   shift 3
+  cmd="$(printf '%q ' "$@")"
+  cmd="${cmd% }"
   { echo "# $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "cwd: $PWD"
-    printf '$'
-    printf ' %q' "$@"
-    echo; } >> "$rec/logs/$name.txt"
+    echo "\$ $cmd"; } >> "$rec/logs/$name.txt"
   s0=$(date +%s)
   timeout --kill-after=60 "$lim" "$@" >> "$rec/logs/$name.txt" 2>&1
   st=$?
-  printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$kind" "$st" "$(( $(date +%s) - s0 ))" \
-    "$(printf '%q ' "$@")" >> "$table"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$kind" "$st" "$(( $(date +%s) - s0 ))" "$cmd" >> "$table"
   echo "run-fleet: $name exit=$st"
   return "$st"
 }
 
-first() { "$@" 2>&1 | head -n 1; }
+first() { "$@" 2>&1 | head -n 1 | sed 's/[[:space:]]*$//'; }
 tk_probe() { python3 -c 'import tkinter' >/dev/null 2>&1; }
 
 # --- environment: the pin, the tools it resolves to, the image ----------------
@@ -193,12 +192,13 @@ fi
 # --- what the run rewrote in the checkout ---------------------------------------
 git status --short -- . ':(exclude)flow/pdk-check/records' > "$rec/tree-status.txt" 2>&1
 git diff > "$rec/tree.patch" 2>&1
-for f in flow/smoke/records/*.json flow/tile/records/synth.json \
-    flow/tile/records/fabulous-gen.txt flow/tile/netlist/logic_tile_routed_synth.v; do
-  [[ -f "$f" ]] || continue
+# every file the run rewrote, copied at its checkout path
+while IFS= read -r line; do
+  f="${line:3}"
+  [[ "$line" != *" -> "* && -f "$f" ]] || continue
   mkdir -p "$rec/regenerated/$(dirname "$f")"
   cp "$f" "$rec/regenerated/$f"
-done
+done < <(git status --short -- . ':(exclude)flow/pdk-check/records')
 
 # --- results.json ----------------------------------------------------------------
 fab_pin="$(sed -n "s/^FAB_PROJ_VERSION='\(.*\)'/\1/p" rtl/common/fabulous/.FABulous/.env)"
