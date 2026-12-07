@@ -5,7 +5,7 @@ A small open-bitstream eFPGA tile on the
 logic tile and a small demonstration fabric — designed by AI agents driving
 [klayout-tools](https://github.com/2AMLogic/klayout-tools), the
 [FABulous](https://github.com/FPGA-Research-Manchester/FABulous) fabric
-description format, and the open-source cocotb + Icarus, Yosys, nextpnr and
+description format, and the open-source Icarus, Yosys, nextpnr and
 OpenROAD flow.
 
 **Status: spec ratified; routed tile DRC-clean, LVS-matched and supply-ERC'd.**
@@ -78,7 +78,7 @@ and re-verified → shuttle seat → measured silicon.
 ## Tool flow
 
 - **Fabric description**: FABulous tile/fabric format, as in `sky130-fpga`.
-- **Verification**: cocotb + Icarus, bitstream-level tests on the simulated
+- **Verification**: Icarus Verilog, bitstream-level tests on the simulated
   fabric.
 - **Synthesis and mapping**: Yosys; nextpnr for mapping user designs onto
   the fabric.

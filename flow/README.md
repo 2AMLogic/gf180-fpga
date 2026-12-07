@@ -195,6 +195,21 @@ flow/tile/attest/item1.json --check flow/tile/records/item1-attest.json`). The
 freshness check is `local_only` (needs the PDK). Citing it from the block
 manifest waits on #5 / PR #10.
 
+## PDK-dependent checks on the batch fleet (issue #62)
+
+`flow/pdk-check/run-fleet.sh` runs the scripts above that need the PDK,
+OpenROAD or yosys — `layout/run-par.sh --check`, `layout/run-lvs.sh --check`,
+`flow/smoke/run-smoke.sh`, `flow/tile/run-synth.sh`,
+`flow/tile/run-fabulous.sh` — and the abutment step of `layout/run-par.sh`
+that `--check` never reaches, as one `repo-script` job on the batch fleet's
+heavy image. It records every exit status, the tool versions, the PDK
+provenance and what the run rewrote under `flow/pdk-check/records/`;
+[`flow/pdk-check/README.md`](pdk-check/README.md) has the results, how to
+submit and the spend. As of 2026-12-07 (`main` @ `5f0d851`) four of the five
+pass on the fleet with the pinned klt 0.9.2, and `layout/run-lvs.sh --check`
+exits 3 because `layout/records/lvs.json` was recorded with klt 0.9.0
+(#290).
+
 ## klayout-tools release containment (2026-11-14, base commit 7ec812b)
 
 Four klayout-tools gaps this repo filed are now closed upstream. This section

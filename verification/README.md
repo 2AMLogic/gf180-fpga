@@ -4,25 +4,25 @@
 bitstream fixtures from `sky130-fpga`, listed with commit and sha256 in
 `../reuse.lock.json`. Do not edit them.
 
-Icarus Verilog testbench harness with two modes: cocotb (`smoke/` and its
-negative control) and plain Verilog (`--vvp`), which runs the stamped
-self-checking benches in `common/` (see "Stamped benches" below). Shape follows `2AMLogic/gf180-tmds-tx` `verification/tmds_encoder/`.
+Icarus Verilog testbench harness: `verification/runner.py --vvp TABLE` runs the
+stamped self-checking plain-Verilog benches in `common/` (see "Stamped benches"
+below), each with its negative control. Shape follows `2AMLogic/gf180-tmds-tx` `verification/tmds_encoder/`.
 
 ## Cold start (fresh clone)
 
 ```sh
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r verification/requirements.txt
-python3 verification/runner.py verification/smoke   # smoke + negative control
-verification/lint_rtl.sh                            # RTL lint
+python3 -I verification/runner.py --vvp verification/item9/benches.json   # stamped benches + negative controls
+verification/lint_rtl.sh                                                   # RTL lint
 ```
 
-`pnpm check:ci` (Loom's build gate) runs both of these; `pnpm test` / `pnpm lint` run
-each half. It needs the same prerequisites and the venv above on `PATH`.
+`pnpm check:ci` runs both of these plus `manifests/run-signoff.sh --check`;
+`pnpm test` / `pnpm lint` run each half. It needs the same prerequisites on
+`PATH`.
 
-Prerequisites on `PATH`: Icarus Verilog (`iverilog`), Verilator (lint only).
-The runner exits 0 only if the good DUT passes **and** the negative control
-fails. A missing simulator is an error (exit 2), never a pass.
+Prerequisites on `PATH`: Icarus Verilog (`iverilog`, `vvp`), Verilator (lint
+only). The runner exits 0 only if every bench passes **and** each negative
+control fails at simulation. A missing simulator is an error (exit 2), never a
+pass.
 
 ## Stamped benches (T1 item 9)
 
@@ -31,7 +31,7 @@ python3 -I verification/runner.py --vvp verification/item9/benches.json
 python3 -I verification/item9/inventory.py --check
 ```
 
-No cocotb needed, only `iverilog`/`vvp`. `item9/benches.json` is the single
+Needs only `iverilog`/`vvp`. `item9/benches.json` is the single
 table of benches, DUT sources and plusargs; the runner, CI and
 `item9/INVENTORY.md` all read it. A run passes only if `vvp` exits 0, prints a
 `PASS:` line and no line starting `FAIL`/`ERROR`; a bench that ends without a
@@ -55,27 +55,38 @@ and `--check`ed in CI.
 
 | Tool | Version | Where pinned |
 |---|---|---|
-| cocotb | 2.0.1 | `requirements.txt` |
 | Icarus Verilog | 13.0 | CI builds this version (`.github/actions/setup-icarus/action.yml`, shared by both CI jobs); host-verified |
 | Verilator | 5.050 (lint) | host-verified; installed only by the `rtl-lint` CI job for `lint_rtl.sh` |
 
-cocotb 2.0.1 was run against Icarus 13.0 and Python 3.12.3 and works with
-this harness. Every run writes `<test_dir>/sim_build/result.json` with
-per-test pass/fail for each leg, the seed (`--seed N` reproduces it), the
-cocotb/Icarus/Python versions that actually ran, and the commit.
+The runner uses only the Python standard library, so there is no Python
+package to install. Every run writes `<table dir>/sim_build/result.json` with
+per-run pass/fail for the good leg and each negative control, the
+Icarus/Python versions that actually ran, and the commit.
 
-## Test directory convention
+## Bench table
+
+`--vvp TABLE` takes one JSON table (`item9/benches.json`,
+`fabric/benches.json`); every path is repo-relative.
 
 ```
-<test_dir>/test_NAME.py                    cocotb module
-<test_dir>/NAME.v                          good DUT (toplevel NAME)
-<test_dir>/negative_control/NAME_broken.v  broken DUT, same toplevel
+iverilog_args                 passed to every iverilog compile
+runs[].id, bench, sources     run name, the self-checking bench, its DUT sources
+runs[].includes               include directories (-I)
+runs[].plusargs               +key=value plusargs; a verification/ or rtl/ value
+                              resolves against the repo root
+runs[].cases_from             a '<case> <design>' index file, one run per line
+runs[].negative_control       {DUT source: broken copy}; that run must FAIL
+excluded[]                    stamped benches not run, each with its reason
 ```
 
-`smoke/` is the reference instance. The negative control must be a DUT that
-the tests are *expected to fail on*; never fix it.
+`--timeout` bounds each vvp run (default 300 s) and `--result` relocates the
+result JSON.
 
-Vendored benches are wired through the `--vvp` table; see `item9/benches.json` and `common/README.md`.
+The negative control must be a DUT the bench is *expected to fail on*; never
+fix it, and keep it outside `common/` so the stamp stays byte-identical. A
+control that fails to compile is not a caught control.
+
+Vendored benches are wired through the table; see `item9/benches.json` and `common/README.md`.
 
 ## Fabric assembly bench (spec row 7, issue #254)
 
@@ -106,7 +117,7 @@ fabric with tracks 0 and 1 crossed at one seam; that run must FAIL at
 simulation (it fails on its first vector). `fabric/records/` holds the
 committed evidence: `bitstream-2x2.result.json` (runner verdict, tools, the
 `HEAD` the replay ran on) and `bitstream-2x2.paths.txt` (the transcript).
-CI runs the table in `verification.yml`. No cocotb, no PDK, no FABulous: the
+CI runs the table in `verification.yml`. No PDK, no FABulous: the
 assembly configurations are hand-composed, not nextpnr-mapped (see
 `layout/README.md`, "Bitstream evidence on the assembly", for what that
 leaves unverified).
