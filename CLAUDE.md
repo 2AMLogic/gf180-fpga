@@ -4,9 +4,9 @@ Open-source canary block: a small open-bitstream eFPGA tile on the gf180mcu
 PDK, tile-scoped, designed and verified by AI agents. A port of
 `sky130-fpga`. **Digital.**
 
-- **PDK**: gf180mcu (open PDK). Digital: cocotb + Icarus, Yosys, OpenROAD,
-  with a FABulous-style tile/fabric description and nextpnr for mapping
-  user designs onto the fabric. Layout, DRC, LVS and STA through
+- **PDK**: gf180mcu (open PDK). Digital: Icarus, Yosys, OpenROAD, with a
+  FABulous-style tile/fabric description and nextpnr for mapping user
+  designs onto the fabric. Layout, DRC, LVS and STA through
   klayout-tools (`klt`). A dense, regular logic tile is exactly the
   workout `klt` place-and-route exists to be stressed by — expect and
   welcome friction there.

@@ -15,32 +15,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       # The pinned Icarus build shared with the signoff job: one cache, one
       # build recipe, one version pin (.github/actions/setup-icarus). The
       # action exports ICARUS_VERSION; the asserts below compare the observed
       # simulator version against it.
       - uses: ./.github/actions/setup-icarus
-      - name: Install pinned Python deps
-        run: pip install -r verification/requirements.txt
-      - name: Smoke test and negative control
-        # runner exits 0 only if the good DUT passes AND the negative control fails
-        run: python3 verification/runner.py verification/smoke
-      - name: Assert negative control failed
-        run: |
-          python3 - <<'PY'
-          import json, os, sys
-          r = json.load(open("verification/smoke/sim_build/result.json"))
-          print(json.dumps(r["tools"]))
-          nc = r["legs"]["negative_control"]
-          assert nc["expected"] == "fail" and any(t["result"] == "fail" for t in nc["tests"]), "negative control did not fail"
-          assert r["tools"]["icarus"] == os.environ["ICARUS_VERSION"], f"unexpected Icarus {r['tools']['icarus']}"
-          PY
       - name: Runner CLI regression check
-        # Retired --dut/--broken/--module/--toplevel (incl. bare --broken) must
-        # fail before simulation; --broken-only and --good-only must still pass.
+        # A --vvp table with no verdict to report (no entries, or an empty
+        # cases_from index) must fail before simulation (issue #211).
         run: verification/test-runner-cli.sh
       - name: Stamped benches (item 9 cold start) with negative control
         # plain-Verilog benches from verification/common; exits 0 only if every

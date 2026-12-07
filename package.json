@@ -5,7 +5,7 @@
   "scripts": {
     "check:ci": "pnpm test && pnpm lint && manifests/run-signoff.sh --check",
     "check:all": "pnpm check:ci",
-    "test": "python3 verification/runner.py verification/smoke",
+    "test": "python3 -I verification/runner.py --vvp verification/item9/benches.json",
     "lint": "verification/lint_rtl.sh"
   }
 }
