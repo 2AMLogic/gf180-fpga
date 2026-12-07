@@ -4,6 +4,27 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-07
+
+- **Issue #293** (closed): Remove layout/abut-check.py and its run-par.sh step: two committed records already hold the abutment claim, and the klt scoping gap its pin rename works around is closed upstream
+- **PR #304**: refactor: retire the standalone abutment check and its callers
+- **Issue #298** (closed): Use the klt report to select the synthesized tile netlist
+- **PR #300**: fix: select the tile netlist from the klt response path, not mtime
+- **Issue #291** (closed): Remove package.json and the item-10 check that reads it: nothing runs its pnpm aliases and check:ci is not CI
+- **PR #303**: docs: correct the pnpm check:ci description in verification/README.md
+- **Issue #297** (closed): Trim ROADMAP.md to direction: its status table and Now/Next/Blocked lists hand-mirror the graded signoff record and the generated WORK_PLAN, nothing maintains them, and 9 of the 10 issues they list as open are closed
+- **PR #302**: docs: keep the FPGA roadmap focused on sequencing
+- **PR #299**: chore(loom): resync installed Loom to v0.20.103
+- **Issue #289** (closed): Retire the cocotb half of verification/runner.py: its only test is a placeholder-adder smoke test and every bench runs in --vvp mode
+- **PR #301**: refactor(verification): retire the cocotb runner mode
+- **Issue #62** (closed): Run PDK-dependent checks after klt single-sourcing (PR #61)
+- **PR #292**: test(flow): record the batch-fleet run of the PDK-dependent checks
+- **Issue #286** (closed): Decouple the anatomy replay regression test from the parent template’s 20 ns period
+- **Issue #253** (closed): Fold signoff-write-test.yml into signoff.yml
+- **Issue #193** (closed): Replay the committed anatomy request and stage only its SPEF
+- **PR #296**: chore(loom): resync installed Loom to v0.20.101
+- **PR #287**: chore: fold the signoff write-mode test into the signoff CI job
+
 ### 2026-12-06
 
 - **PR #288**: test: derive the anatomy replay fixture period from the committed request
