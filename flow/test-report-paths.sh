@@ -18,7 +18,8 @@
 # four writers delegate. Section 10 copies flow/tile/run-synth.sh into a
 # scratch checkout and runs the copy against a fixture PDK store and a stub
 # klt, which is how the writer's own call -- its scratch argument, its
-# redirections and its provenance scan -- is exercised without the HDL tools.
+# redirections, its netlist selection and its provenance scan -- is exercised
+# without the HDL tools.
 # Section 11 runs the smoke writer with both klt deck representations.
 # Section 12 runs the item 5 timing replay's control and anatomy phases with a
 # stub STA report, and checks what each stages from measurements/item5-24um.
@@ -334,15 +335,54 @@ mkstore "$external_pdk"
 
 # klt stub. `synthesize` writes the netlist klt would and prints a report
 # carrying the host-absolute paths klt would record: inside the scratch run
-# dir ($PWD), in the checkout itself (the rtl symlink, resolved), and under
-# $PDK_ROOT. `env-provenance scan` logs its call and fails should any of
-# those three prefixes have survived in the record.
+# dir ($PWD, the request), in the checkout itself (the rtl symlink,
+# resolved), and under $PDK_ROOT. The netlist path is the one klt reports:
+# repo-relative to the Git root of the scratch tree it ran in. The
+# environment decides what the run leaves behind (REPORTED_NETLIST and
+# DECOY_NETLIST carry the two netlists' contents):
+#   KLT_NETLIST   reported  a netlist the report names (default)
+#                 none      a report without netlist_path
+#                 dangling  a report naming a netlist the run did not write
+#   KLT_DECOY     non-empty: a second netlist the report does not name, in
+#                 another run dir and newer than the reported one
+# `env-provenance scan` logs its call and fails should any of those three
+# prefixes have survived in the record.
 cat > "$tree/flow/klt.sh" <<'EOF'
 klt() {
   case "$1" in
     synthesize)
-      mkdir -p .klt/synthesize/run-0
-      : > .klt/synthesize/run-0/logic_tile_routed_synth.v
+      netlist=.klt/synthesize/run-0/logic_tile_routed_synth.v
+      netlist_path=null
+      if [[ "${KLT_NETLIST:-reported}" != none ]]; then
+        mkdir -p "${netlist%/*}"
+        printf '%s\n' "$REPORTED_NETLIST" > "$netlist"
+        touch -t 202001010000 "$netlist"
+        netlist_path="{
+    \"path\": \"$netlist\",
+    \"scope\": \"repo\"
+  }"
+        [[ "${KLT_NETLIST:-reported}" != dangling ]] || rm "$netlist"
+        [[ "${KLT_NETLIST:-reported}" != unreadable ]] || chmod 000 "$netlist"
+        case "${KLT_NETLIST:-reported}" in
+          outside|outside-link|absolute)
+            # a real, readable file beside the run root's parent
+            printf '%s\n' "$REPORTED_NETLIST" > ../outside.v
+            case "$KLT_NETLIST" in
+              outside) netlist=../outside.v ;;
+              outside-link) ln -s ../outside.v .klt/link.v; netlist=.klt/link.v ;;
+              absolute) netlist="$(cd .. && pwd)/outside.v" ;;
+            esac
+            netlist_path="{
+    \"path\": \"$netlist\",
+    \"scope\": \"repo\"
+  }" ;;
+        esac
+      fi
+      if [[ -n "${KLT_DECOY:-}" ]]; then
+        mkdir -p .klt/synthesize/run-decoy
+        printf '%s\n' "$DECOY_NETLIST" > .klt/synthesize/run-decoy/logic_tile_routed_synth.v
+        touch -t 202101010000 .klt/synthesize/run-decoy/logic_tile_routed_synth.v
+      fi
       rtl="$(cd ../../rtl && pwd -P)"
       physical_pdk="$(cd "$PDK_ROOT" && pwd -P)"
       library=gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/lib/tt.lib
@@ -355,10 +395,7 @@ klt() {
       printf '%s\n' "$(cd ../.. && pwd)" > "$KLT_SCRATCH_LOG"
       cat <<JSON
 {
-  "netlist_path": {
-    "path": "$PWD/.klt/synthesize/run-0/logic_tile_routed_synth.v",
-    "scope": "repo"
-  },
+  "netlist_path": $netlist_path,
   "rtl": {
     "path": "$rtl/common/logic_tile.v",
     "scope": "external"
@@ -394,20 +431,40 @@ JSON
 EOF
 
 RUN_RC=0
-run_writer() {  # run_writer [VAR=value ...] -> RUN_RC
-  local rc=0
+record="$tree/flow/tile/records/synth.json"
+pinned="$tree/flow/tile/netlist/logic_tile_routed_synth.v"
+reported_netlist='// netlist the klt stub reported'
+decoy_netlist='// decoy netlist the klt stub did not report'
+
+# clean_outputs: forget the record, the netlist and the klt call log an
+# earlier run left, as a fresh checkout has none of them
+clean_outputs() {
   rm -rf "$tree/flow/tile/records" "$tree/flow/tile/netlist" "$work/klt-calls"
   rm -f "$work/klt-scratch"
-  ( cd "$tree" && env -u PDK_ROOT -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" \
-      "REPO_ROOT=$(git -C "$tree" rev-parse --show-toplevel)" "KLT_CALL_LOG=$work/klt-calls" "KLT_SCRATCH_LOG=$work/klt-scratch" \
-      "$@" timeout 30 bash flow/tile/run-synth.sh ) >"$work/stdout" 2>"$work/stderr" || rc=$?
-  RUN_RC=$rc
 }
 
-record="$tree/flow/tile/records/synth.json"
+# run_synth <write|check> [VAR=value ...] -> RUN_RC
+#   The scratch writer in that mode, from the checkout, in a clean environment
+#   plus the given assignments. Output in $work/stdout and $work/stderr.
+run_synth() {
+  local rc=0 mode="$1" args=()
+  shift
+  [[ "$mode" == check ]] && args=(--check)
+  ( cd "$tree" && env -u PDK_ROOT -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" \
+      "REPO_ROOT=$(git -C "$tree" rev-parse --show-toplevel)" "KLT_CALL_LOG=$work/klt-calls" "KLT_SCRATCH_LOG=$work/klt-scratch" \
+      "REPORTED_NETLIST=$reported_netlist" "DECOY_NETLIST=$decoy_netlist" \
+      "$@" timeout 30 bash flow/tile/run-synth.sh "${args[@]}" ) >"$work/stdout" 2>"$work/stderr" || rc=$?
+  RUN_RC=$rc
+}
+run_writer() {  # run_writer [VAR=value ...] -> RUN_RC, from a fresh checkout
+  clean_outputs
+  run_synth write "$@"
+}
+run_check() { run_synth check "$@"; }
+
 e2e_want='{
   "netlist_path": {
-    "path": "flow/tile/.klt/synthesize/run-0/logic_tile_routed_synth.v",
+    "path": ".klt/synthesize/run-0/logic_tile_routed_synth.v",
     "scope": "repo"
   },
   "rtl": {
@@ -435,8 +492,8 @@ check_writer() {
   [[ -f "$record" ]] || fail "run-synth.sh, $1: no record written"
   [[ "$(cat "$record")" == "$e2e_want" ]] \
     || fail "run-synth.sh, $1: unexpected record: $(cat "$record")"
-  [[ -f "$tree/flow/tile/netlist/logic_tile_routed_synth.v" ]] \
-    || fail "run-synth.sh, $1: the netlist was not pinned"
+  [[ "$(cat "$pinned" 2>/dev/null)" == "$reported_netlist" ]] \
+    || fail "run-synth.sh, $1: the pinned netlist is not the one the response named"
   grep -qxF "env-provenance scan $record" "$work/klt-calls" \
     || fail "run-synth.sh, $1: the record was not provenance-scanned: $(cat "$work/klt-calls")"
 }
@@ -453,6 +510,57 @@ check_writer "external PDK"
 mkdir -p "$tree/tmp"
 run_writer "TMPDIR=$tree/tmp"
 check_writer "scratch inside the checkout"
+
+# 10d. a netlist the response does not name, newer than the reported one, in
+# the run tree: the reported file is pinned, not the newest one
+run_writer "KLT_DECOY=1"
+check_writer "newer decoy in the run tree"
+
+# 10e. the same decoy under --check: the committed netlist is compared with
+# the reported file alone, and nothing is written either way
+clean_outputs
+mkdir -p "${pinned%/*}"
+printf '%s\n' "$reported_netlist" > "$pinned"
+run_check "KLT_DECOY=1"
+[[ $RUN_RC -eq 0 ]] || fail "run-synth.sh --check, newer decoy: expected exit 0 against the reported netlist, got $RUN_RC: $(cat "$work/stderr")"
+printf '%s\n' "$decoy_netlist" > "$pinned"
+run_check "KLT_DECOY=1"
+[[ $RUN_RC -eq 3 ]] || fail "run-synth.sh --check, newer decoy: expected exit 3 against a netlist other than the reported one, got $RUN_RC"
+[[ ! -e "$tree/flow/tile/records" ]] || fail "run-synth.sh --check wrote a record"
+
+# 10f. a response naming no netlist under the scratch root fails in both
+# modes before anything is written, with a record and a netlist from an
+# earlier run in place
+prior_record='{"prior": "synth.json", "note": "recorded by an earlier run"}'
+prior_netlist='// netlist pinned by an earlier run'
+seed_outputs() {
+  mkdir -p "${record%/*}" "${pinned%/*}"
+  printf '%s\n' "$prior_record" > "$record"
+  printf '%s\n' "$prior_netlist" > "$pinned"
+  stat -c '%n %i %y' "$record" "$pinned" > "$work/seeded"
+}
+check_untouched() {
+  [[ $RUN_RC -eq 1 ]] || fail "run-synth.sh, $1: expected exit 1, got $RUN_RC: $(cat "$work/stderr")"
+  grep -q 'run-synth: .*netlist' "$work/stderr" \
+    || fail "run-synth.sh, $1: no diagnostic naming the netlist: $(cat "$work/stderr")"
+  [[ "$(cat "$record")" == "$prior_record" && "$(cat "$pinned")" == "$prior_netlist" ]] \
+    || fail "run-synth.sh, $1: an earlier run's record or netlist was overwritten"
+  stat -c '%n %i %y' "$record" "$pinned" | cmp -s - "$work/seeded" \
+    || fail "run-synth.sh, $1: an earlier run's record or netlist was rewritten"
+  [[ ! -e "$work/klt-calls" ]] \
+    || fail "run-synth.sh, $1: writing went past the netlist selection: $(cat "$work/klt-calls")"
+}
+# unreadable: the file exists but this user cannot read it (not testable as root)
+netlist_modes=(none dangling outside outside-link absolute)
+[[ $(id -u) -eq 0 ]] || netlist_modes+=(unreadable)
+for netlist_mode in "${netlist_modes[@]}"; do
+  for mode in write check; do
+    clean_outputs
+    seed_outputs
+    run_synth "$mode" "KLT_NETLIST=$netlist_mode"
+    check_untouched "$mode, KLT_NETLIST=$netlist_mode"
+  done
+done
 
 # ---------------------------------------------------------------- 11. PDK deck parity through the smoke writer
 smoke="$tree/flow/smoke"
