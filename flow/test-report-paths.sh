@@ -362,6 +362,21 @@ klt() {
     \"scope\": \"repo\"
   }"
         [[ "${KLT_NETLIST:-reported}" != dangling ]] || rm "$netlist"
+        [[ "${KLT_NETLIST:-reported}" != unreadable ]] || chmod 000 "$netlist"
+        case "${KLT_NETLIST:-reported}" in
+          outside|outside-link|absolute)
+            # a real, readable file beside the run root's parent
+            printf '%s\n' "$REPORTED_NETLIST" > ../outside.v
+            case "$KLT_NETLIST" in
+              outside) netlist=../outside.v ;;
+              outside-link) ln -s ../outside.v .klt/link.v; netlist=.klt/link.v ;;
+              absolute) netlist="$(cd .. && pwd)/outside.v" ;;
+            esac
+            netlist_path="{
+    \"path\": \"$netlist\",
+    \"scope\": \"repo\"
+  }" ;;
+        esac
       fi
       if [[ -n "${KLT_DECOY:-}" ]]; then
         mkdir -p .klt/synthesize/run-decoy
@@ -535,7 +550,10 @@ check_untouched() {
   [[ ! -e "$work/klt-calls" ]] \
     || fail "run-synth.sh, $1: writing went past the netlist selection: $(cat "$work/klt-calls")"
 }
-for netlist_mode in none dangling; do
+# unreadable: the file exists but this user cannot read it (not testable as root)
+netlist_modes=(none dangling outside outside-link absolute)
+[[ $(id -u) -eq 0 ]] || netlist_modes+=(unreadable)
+for netlist_mode in "${netlist_modes[@]}"; do
   for mode in write check; do
     clean_outputs
     seed_outputs

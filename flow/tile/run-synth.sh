@@ -7,7 +7,7 @@
 #                                    3 if the committed netlist is stale;
 #                                    writes nothing under flow/tile/
 # Both modes exit 1, writing nothing, when klt fails or its response names no
-# netlist under the scratch root.
+# readable netlist (relative, resolving inside the scratch root).
 #
 # Single local `klt synthesize` run; not a grid. Needs the pinned PDK
 # (flow/setup-pdk.sh) plus jq and yosys on PATH (klt comes from flow/klt.sh).
@@ -46,20 +46,46 @@ net_rel="$(jq -er '.netlist_path | select(.scope == "repo") | .path | strings' "
 if [[ -z "$net_rel" ]]; then
   echo "run-synth: the klt response names no repo-scoped netlist_path" >&2; exit 1
 fi
-net="$run_root/$net_rel"
-if [[ ! -f "$net" ]]; then
+# The named file must be a relative path that resolves, symlinks and ".."
+# included, to a readable regular file inside the run root.
+root_real="$(realpath -e -- "$run_root")" || { echo "run-synth: cannot resolve the scratch root" >&2; exit 1; }
+net=""
+if [[ "$net_rel" != /* ]]; then
+  net="$(realpath -e -- "$run_root/$net_rel" 2>/dev/null)" || net=""
+fi
+if [[ -z "$net" || "$net" != "$root_real"/* ]]; then
   echo "run-synth: the netlist the klt response names is not under the scratch root: $net_rel" >&2
+  exit 1
+fi
+if [[ ! -f "$net" || ! -r "$net" ]]; then
+  echo "run-synth: the netlist the klt response names is not a readable file: $net_rel" >&2
   exit 1
 fi
 
 if [[ $check -eq 1 ]]; then
-  cmp -s "$net" "$here/netlist/logic_tile_routed_synth.v" && exit 0
+  committed="$here/netlist/logic_tile_routed_synth.v"
+  if [[ -f "$committed" ]]; then
+    cmp_rc=0
+    cmp -s "$net" "$committed" || cmp_rc=$?
+    [[ $cmp_rc -eq 0 ]] && exit 0
+    if [[ $cmp_rc -ne 1 ]]; then
+      echo "run-synth: could not compare the netlist with the committed one (cmp exit $cmp_rc)" >&2
+      exit 1
+    fi
+  fi
   echo "run-synth: committed netlist is stale vs. re-synthesis" >&2
   exit 3
 fi
 
 mkdir -p "$here/netlist" "$here/records"
-cp "$net" "$here/netlist/logic_tile_routed_synth.v"
+# Stage beside the target and rename, so a failed copy leaves the prior
+# netlist in place and no record is published for it.
+staged="$here/netlist/.logic_tile_routed_synth.v.new"
+if ! { cp -- "$net" "$staged" && mv -f -- "$staged" "$here/netlist/logic_tile_routed_synth.v"; }; then
+  rm -f -- "$staged"
+  echo "run-synth: could not copy the netlist the klt response names" >&2
+  exit 1
+fi
 # Records are committed evidence: repo-relative paths, symbolic $PDK_ROOT,
 # and no per-run scratch location (klt env-provenance scan).
 report_path_rewrite "$repo" "$PDK_ROOT" "$scratch" \
