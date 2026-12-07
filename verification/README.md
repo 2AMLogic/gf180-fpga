@@ -15,9 +15,12 @@ python3 -I verification/runner.py --vvp verification/item9/benches.json   # stam
 verification/lint_rtl.sh                                                   # RTL lint
 ```
 
-`pnpm check:ci` runs both of these plus `manifests/run-signoff.sh --check`;
-`pnpm test` / `pnpm lint` run each half. It needs the same prerequisites on
-`PATH`.
+`pnpm check:ci` (`package.json`) is a local shortcut: it runs `pnpm test`,
+`pnpm lint` and `manifests/run-signoff.sh --check` in that order, where
+`pnpm test` and `pnpm lint` are the two commands above. CI is the gate and
+calls the checks directly, not these scripts. The signoff check needs `uvx`
+for the pinned `klt` (no PDK), beyond the prerequisites below; see
+[`../manifests/README.md`](../manifests/README.md).
 
 Prerequisites on `PATH`: Icarus Verilog (`iverilog`, `vvp`), Verilator (lint
 only). The runner exits 0 only if every bench passes **and** each negative
