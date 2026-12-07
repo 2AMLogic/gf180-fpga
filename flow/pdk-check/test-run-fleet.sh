@@ -8,8 +8,8 @@
 #
 # The harness is copied into a scratch git checkout, because it derives the
 # records directory and the scripts it runs from its own location. The five
-# scripts under test, setup-pdk, abut-check and every tool (uvx, klt, yosys,
-# openroad, apt-get, the tkinter probe) are stubs driven by the environment.
+# scripts under test, setup-pdk and every tool (uvx, klt, yosys, openroad,
+# apt-get, the tkinter probe) are stubs driven by the environment.
 # shellcheck disable=SC2016,SC2034  # check() evals its argument; RC and the stub generators are read through it
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -20,7 +20,7 @@ repo="$work/repo"                 # scratch checkout holding the harness
 bin="$work/bin"                   # stub tools, first on PATH
 real_python3="$(command -v python3)"
 pin_rev=f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7
-all_passing="abutment-step,fabulous,run-lvs,run-par,smoke,synth"
+all_passing="fabulous,run-lvs,run-par,smoke,synth"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 check() { if eval "$1"; then echo "ok: $2"; else fail "$2 ($1)"; fi; }
@@ -86,20 +86,9 @@ fi
 echo "# fresh record" > flow/tile/records/fabulous-gen.txt
 echo "clean: 0 leak(s) in 1 file(s)"
 STUB
-cat > "$repo/layout/abut-check.py" <<'STUB'
-import json
-import os
-import sys
-
-ok = os.environ.get("STUB_ABUT_FAIL") != "1"
-seam = {"exit": 0 if ok else 1, "result": {"status": "pass" if ok else "fail"}}
-print(json.dumps({"tile_gds": sys.argv[1], "seams": {"ns": seam, "ew": dict(seam)}}, indent=2))
-STUB
 cat > "$repo/layout/records/lvs.json" <<'STUB'
 {"provenance": {"klt_version": "0.9.0"}}
 STUB
-# the record the passing abutment stub reproduces byte for byte
-printf '{\n  "tile_gds": "layout/logic_tile_routed.gds",\n  "seams": {\n    "ns": {\n      "exit": 0,\n      "result": {\n        "status": "pass"\n      }\n    },\n    "ew": {\n      "exit": 0,\n      "result": {\n        "status": "pass"\n      }\n    }\n  }\n}\n' > "$repo/layout/records/abutment.json"
 echo "# committed record" > "$repo/flow/tile/records/fabulous-gen.txt"
 echo '{}' > "$repo/flow/smoke/records/mcu7t5v0.synth.json"
 echo "// committed" > "$repo/flow/tile/netlist/logic_tile_routed_synth.v"
@@ -183,19 +172,21 @@ j() { jq -r "$1" "$REC/results.json"; }
 exit_of() { j ".checks[] | select(.name==\"$1\") | .exit_code"; }
 kind_of() { j ".checks[] | select(.name==\"$1\") | .kind"; }
 
-# 1. Everything passes: exit 0, six required checks, no diagnostic, and the
-#    records directory is the job's group.
+# 1. Everything passes: exit 0, five required checks, no diagnostic, no
+#    abutment artifacts (the standalone abutment check is retired, issue
+#    #293), and the records directory is the job's group.
 job_dir=/var/tmp/eda-job-rs-20261207T004245Z-ba01605b-s00
 run_case "$job_dir"
 check '[ "$RC" -eq 0 ]' "all-pass exits 0"
 is "$(basename "$REC")" rs-20261207T004245Z-ba01605b "records dir is the job group"
 is "$(j .verdict.ok)" true "verdict.ok"
-is "$(j '.verdict.passed | sort | join(",")')" "$all_passing" "six required checks passed"
+is "$(j '.verdict.passed | sort | join(",")')" "$all_passing" "five required checks passed"
 is "$(j .verdict.diagnostics)" '{}' "no diagnostic on a clean run"
 is "$(exit_of run-synth-check)" 0 "run-synth --check is recorded"
 is "$(kind_of run-synth-check)" informational "run-synth --check is informational"
 is "$(j '.checks[] | select(.name=="smoke") | .stages | [.[]] | map(tostring) | join(",")')" 0,0,0,0 "four smoke stage codes read across a blank log line"
-is "$(j .abutment_record)" "identical to layout/records/abutment.json" "abutment record compared with the committed one"
+is "$(j 'has("abutment_record")')" false "results.json has no abutment record"
+check '! ls "$REC/abutment.json" "$REC/logs/abutment-step.txt" "$REC/logs/abutment-diff.txt" >/dev/null 2>&1' "no abutment artifacts written"
 is "$(j .tkinter.action)" none "no apt step when tkinter imports"
 is "$(j .pdk.harness_pdk_root)" "$work/incoming-pdk" "incoming PDK_ROOT recorded"
 is "$(j .pdk.root)" "$work/pdk-root" "the run-local PDK root is recorded"
@@ -208,7 +199,6 @@ check '[ -f "$REC/regenerated/flow/tile/records/fabulous-gen.txt" ]' "regenerate
 check 'grep -q "fresh record" "$REC/regenerated/flow/tile/records/fabulous-gen.txt"' "regenerated record is the run's, not the committed one"
 check '! ls "$REC/regenerated/flow/smoke/records/mcu7t5v0.synth.json" >/dev/null 2>&1' "a record the run left alone is not collected as regenerated"
 check 'grep -q "^+++ b/flow/tile/records/fabulous-gen.txt$" "$REC/tree.patch"' "tree.patch carries the rewrite"
-check 'jq -e ".seams.ns.result.status == \"pass\"" "$REC/abutment.json" >/dev/null' "abutment.json collected"
 is "$(tail -n 1 "$REC/logs/run-par.txt")" '$ layout/run-par.sh --check' "check log names the command that ran"
 is "$(j '.checks[] | select(.name=="run-par") | .command')" "layout/run-par.sh --check" "command recorded without padding"
 is "$(j '.checks[] | select(.name=="pdk") | .command')" "flow/setup-pdk.sh" "a bare command is recorded without padding"
@@ -291,8 +281,7 @@ is "$(j '.verdict.setup_failed | join(",")')" python3-tk-install "the failed apt
 is "$(j '.verdict.diagnostics["fabulous-diagnostic"]')" 1 "diagnostic records the generator's exit code"
 check 'grep -q "ModuleNotFoundError" "$REC/logs/fabulous-diagnostic.txt"' "diagnostic keeps the generator's error"
 
-# 6. The PDK setup fails: the PDK-dependent checks are skipped, not run, and
-#    the abutment step still runs (it needs no PDK).
+# 6. The PDK setup fails: the PDK-dependent checks are skipped, not run.
 partial="$work/partial-pdk"
 mkdir -p "$partial/gf180mcuC"
 : > "$partial/gf180mcuC/SOURCES"
@@ -301,18 +290,10 @@ check '[ "$RC" -eq 1 ]' "PDK setup failure: exit 1"
 is "$(j '.pdk.variants | has("gf180mcuC") and .gf180mcuC == null')" true "an empty SOURCES file records a null revision"
 is "$(j '.verdict.skipped | sort | join(",")')" "fabulous,run-lvs,run-par,smoke,synth" "PDK-dependent checks skipped"
 is "$(j '.verdict.setup_failed | sort | join(",")')" "pdk,pdk-verify" "setup failures reported"
-is "$(j '.verdict.passed | join(",")')" abutment-step "abutment-step still ran"
+is "$(j '.verdict.passed')" '[]' "no required check passed"
 check '! grep -q "stub run-par" "$STUB_LOG"' "run-par was not run"
 
-# 7. A seam fails: the abutment step is a failed required check even though
-#    the interpreter exited 0.
-run_case "" STUB_ABUT_FAIL=1
-check '[ "$RC" -eq 1 ]' "failing seam: exit 1"
-is "$(j '.verdict.failed | join(",")')" abutment-step "abutment-step reported failed"
-is "$(j .abutment_record)" "differs from layout/records/abutment.json (logs/abutment-diff.txt)" "abutment record compared with the committed one"
-check '[ -s "$REC/logs/abutment-diff.txt" ]' "the seam diff is kept"
-
-# 8. An informational failure (the committed netlist is stale under this
+# 7. An informational failure (the committed netlist is stale under this
 #    host's yosys) is reported but does not fail the job.
 run_case "" STUB_EXIT_RUN_SYNTH_CHECK=3
 check '[ "$RC" -eq 0 ]' "a stale committed netlist does not fail the job"
@@ -320,7 +301,7 @@ is "$(exit_of run-synth-check)" 3 "run-synth --check exit 3 recorded"
 is "$(exit_of synth)" 0 "run-synth is a separate run"
 is "$(j .verdict.ok)" true "verdict.ok with an informational failure"
 
-# 9. Without the harness the records directory is cut from the time and the
+# 8. Without the harness the records directory is cut from the time and the
 #    source commit, and the fallback name is what the run wrote into.
 is "$(basename "$REC" | cut -c1-3)" rs- "local run still gets an rs- records dir"
 is "$(basename "$REC" | rev | cut -c1-8 | rev)" "$(git -C "$repo" rev-parse HEAD | cut -c1-8)" "local records dir carries the HEAD commit"

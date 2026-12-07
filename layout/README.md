@@ -20,11 +20,10 @@ Single local run; not a grid.
 |---|---|
 | `make-request.py` | emits `par.json` for a given core size (pin windows included) |
 | `par.json` | the request: explicit floorplan, `power.pdn: true`, preset `gf180mcu_7t_6M`, tapcell pitch 24 µm (`power.tapcell.distance_um`; the master is **not** pinned here — see below), `library.route_layers` Metal2–Metal4, `io` Metal3/Metal2 |
-| `records/step0-par.json` | the `klt place-and-route` response (ladder step 0) |
-| `records/abutment.json` | `klt interface-check` 2×2 seam results |
+| `records/step0-par.json` | the `klt place-and-route` response (ladder step 0); its `pin_abutment` is the pin-alignment abutment evidence |
+| `records/abutment.json` | frozen record (2026-11-14, klt 0.9.0) of the renamed-copy `klt interface-check` on two seams; no longer regenerated (see below) |
 | `logic_tile_routed.gds` / `.def` | routed stream and DEF consumed by items 3, 4, 11 |
 | `logic_tile_routed_routed.v` | as-built gate-level netlist (for LVS) |
-| `abut-check.py` | drives the abutment check (see below) |
 | `fabric_2x2.gds` | the 2×2 demonstration fabric: four placements of `logic_tile_routed` under top cell `fabric_2x2` (see below) |
 | `assemble-fabric.sh` / `assemble-fabric.py` | regenerates the fabric stream and its record from the tile; `--check` rebuilds and compares |
 | `records/fabric-2x2.json` | the fabric record: tile revision and hash, PDK pin, placements, output hash and the seam connectivity scan |
@@ -210,13 +209,38 @@ level the seam scan in `records/fabric-2x2.json` finds each such pad on its own
 side of the seam (no unexpected conductor crosses), and the fabric DRC (#53)
 reports no spacing violation between them.
 
-`klt place-and-route` reports `pin_abutment` aligned (delta 0.0) for all four
-mated groups. `records/abutment.json` is `klt interface-check` with a tile
-and a copy placed one pitch over: seam N/S `0,113.68`, regex
-`n_(in|out)\[\d\]`; seam E/W `117.6,0`, regex `e_(in|out)\[\d\]`. Both:
-8/8 pins ok, 0 misaligned, 0 no_partner. `abut-check.py` renames the facing
-pins of the neighbour copy first. Why a rename and not `klt interface-check
---pair`, measured 2026-11-15 at klt 0.9.0 (base `56a179e`;
+The abutment evidence for spec row 4 is two records:
+
+- `pin_abutment` in `records/step0-par.json`: `klt place-and-route` reports
+  all four mated groups aligned — 16 pairs at `delta_um` 0.0, tolerance
+  0.01 µm. The signoff manifest cites the response for item 11
+  (`manifests/gf180-fpga.json`) and CI byte-compares the rendered signoff
+  record (`manifests/run-signoff.sh --check`); `layout/run-par.sh --check`
+  re-runs place-and-route against it where the PDK is installed.
+- The seam scan in `records/fabric-2x2.json`: connectivity on the written
+  2×2 stream at all four seams, 32 of 32 pairs connected and 0 unexpected
+  conductors (fabric section below). CI replays it with a negative control
+  (`layout/assemble-fabric.sh --check`, `layout/test-assemble-fabric.py`).
+
+`records/abutment.json` is a third record of the same fact, and it is
+frozen. `abut-check.py`, a step after place-and-route in `run-par.sh`, wrote
+it on 2026-11-14 (`432f919`, klt 0.9.0): `klt interface-check` with a tile
+and a renamed copy placed one pitch over — seam N/S `0,113.68`, regex
+`n_(in|out)\[\d\]`; seam E/W `117.6,0`, regex `e_(in|out)\[\d\]`; both at
+`tolerance_um` 0.0 with 8/8 pins ok, 0 misaligned, 0 no_partner. On
+2026-12-07 #293 removed the script and that step (operator ruling of
+2026-12-06): one fact was held by three records, this was the one no CI job
+replayed, and its pin rename existed only for a scoping gap that klt 0.10.0
+closes (`--pins-a`/`--pins-b`, klayout-tools#5778) at a release this repo
+does not pin (`flow/pdk.json`). The record stays as committed because the
+item 8 report cites it (`measurements/characterization.md`, `[seams]`). It
+holds only `tile_gds`, `tile_w_um`, `tile_h_um` and `seams` — no stream
+hash and no klt version — so it describes the 2026-11-14 tile and says
+nothing about a later stream or pin.
+
+How the frozen record was made, kept for reading it: `abut-check.py` renamed
+the facing pins of the neighbour copy first. Why a rename and not `klt
+interface-check --pair`, measured 2026-11-15 at klt 0.9.0 (base `56a179e`;
 klayout-tools#5778): `--pair` is present at the pin and pairs the mated
 groups correctly, but a one-seam check is not expressible with it — the pair
 target must also match `--pins`, `--pins` is a single regex applied to both
@@ -233,9 +257,9 @@ stream) therefore cannot keep the check scoped to one seam:
   a full tile pitch away, into scope: exit 3, `status=fail`, `pin_count` 16,
   8 ok, 8 misaligned.
 
-The rename stays until the scoping gap (klayout-tools#5778) is resolved;
-#4803 itself — the naming half — shipped in 0.9.0. The two checks cover N/S
-and E/W seams of a 2×2; the corner relation follows from the same tile.
+The two checks covered the N/S and E/W seams of a 2×2; the corner relation
+follows from the same tile. The script's last revision is `git show
+07f213f:layout/abut-check.py`.
 
 ## 2×2 demonstration fabric (T1 row 7, issue #254)
 

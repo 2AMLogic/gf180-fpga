@@ -47,8 +47,3 @@ cp "$out/logic_tile_routed.v" layout/logic_tile_routed_routed.v
 # Records are committed evidence: repo-relative paths, symbolic $PDK_ROOT.
 report_path_rewrite "$root" "$PDK_ROOT" -- layout/records/step0-par.json
 klt env-provenance scan layout/records/step0-par.json
-
-# 2x2 abutment: neighbour placed one tile pitch over on each axis.
-kbin="$(klt_bin_dir)" || exit 1
-PATH="$kbin:$PATH" "$kbin/python" -I layout/abut-check.py layout/logic_tile_routed.gds \
-  layout/.klt/abut > layout/records/abutment.json || exit 1
