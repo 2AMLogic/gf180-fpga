@@ -62,6 +62,14 @@ if [[ -z "$group" ]]; then
   group="rs-$(date -u +%Y%m%dT%H%M%SZ)-${commit8:0:8}"
 fi
 records="flow/pdk-check/records"
+source_paths=(. ":(exclude)$records")
+# The final status and patch attribute every change in these paths to this run.
+starting_status=$(git status --porcelain=v1 -uall --ignore-submodules=none -- "${source_paths[@]}") || exit 2
+if [[ -n "$starting_status" ]]; then
+  echo "run-fleet: a clean checkout is required outside $records" >&2
+  printf '%s\n' "$starting_status" >&2
+  exit 2
+fi
 rec="$records/$group"
 rec_abs="$root/$rec"
 mkdir -p "$records" || exit 2
@@ -196,15 +204,15 @@ if [[ -n "$rc_fab" && $rc_fab -ne 0 ]]; then
 fi
 
 # --- what the run rewrote in the checkout ---------------------------------------
-git status --short -- . ':(exclude)flow/pdk-check/records' > "$rec/tree-status.txt" 2>&1
-git diff > "$rec/tree.patch" 2>&1
+git status --porcelain=v1 -uall --ignore-submodules=none -- "${source_paths[@]}" > "$rec/tree-status.txt" || exit 2
+git diff -- "${source_paths[@]}" > "$rec/tree.patch" || exit 2
 # every file the run rewrote, copied at its checkout path
 while IFS= read -r line; do
   f="${line:3}"
   [[ "$line" != *" -> "* && -f "$f" ]] || continue
   mkdir -p "$rec/regenerated/$(dirname "$f")"
   cp "$f" "$rec/regenerated/$f"
-done < <(git status --short -- . ':(exclude)flow/pdk-check/records')
+done < "$rec/tree-status.txt"
 
 # --- results.json ----------------------------------------------------------------
 fab_pin="$(sed -n "s/^FAB_PROJ_VERSION='\(.*\)'/\1/p" rtl/common/fabulous/.FABulous/.env)"
@@ -278,7 +286,10 @@ pdk_root = Path(facts["pdk_root"])
 variants = {}
 for variant in pin["variants"]:
     sources = pdk_root / variant / "SOURCES"
-    variants[variant] = sources.read_text().splitlines()[0] if sources.is_file() else None
+    variants[variant] = None
+    if sources.is_file():
+        with sources.open() as stream:
+            variants[variant] = stream.readline().strip() or None
 pdk = {"root": facts.pop("pdk_root"), "harness_pdk_root": facts.pop("harness_pdk_root"),
        "root_source": "explicit", "installer": "flow/setup-pdk.sh",
        "open_pdks_revision": pin["open_pdks_revision"], "variants": variants}

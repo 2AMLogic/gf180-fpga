@@ -55,7 +55,10 @@ a check was skipped. `test-run-fleet.sh` covers the harness against stubs
 
 ## Submitting
 
-From a checkout at the commit to test:
+Start from a clean checkout at the commit to test. The harness exits 2 before
+running any checks if Git finds staged, unstaged, or untracked changes outside
+`flow/pdk-check/records/`. It prints the paths so you can identify which files
+would otherwise be attributed to the run.
 
 ```bash
 submit=<checkout of 2AMLogic/2am>/infra/aws/repo-script-submit.py

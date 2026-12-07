@@ -218,12 +218,33 @@ check 'grep -q "^stub fabulous $" "$STUB_LOG"' "run-fabulous ran as the issue li
 check '! ls "$REC"/.facts.json "$REC"/.table.tsv >/dev/null 2>&1' "scratch files removed"
 
 # Retry the same group in place while the first run's passing evidence exists.
+git -C "$repo" restore flow/tile/records/fabulous-gen.txt
 cp -R "$REC" "$work/first-records"
 cp "$STUB_LOG" "$work/first-stub.log"
 run_harness "$job_dir" STUB_SMOKE_SKIP_STAGE="mcu9t5v0 place-and-route"
 is "$RC" 2 "an existing records directory refuses a retry"
 check 'diff -r "$work/first-records" "$REC"' "retry preserves the first run's logs and artifacts"
 check 'cmp "$work/first-stub.log" "$STUB_LOG"' "retry stops before running a check"
+
+# A fresh group must refuse each kind of pre-existing input independently.
+dirty_job=/var/tmp/eda-job-dirty-s00
+echo '# local edit' >> "$repo/flow/klt.sh"
+run_harness "$dirty_job"
+is "$RC" 2 "a tracked edit refuses a fresh group"
+check 'grep -Fq "flow/klt.sh" "$work/harness.err"' "the refusal identifies the tracked edit"
+git -C "$repo" add flow/klt.sh
+run_harness "$dirty_job"
+is "$RC" 2 "a staged edit also refuses a fresh group"
+git -C "$repo" restore --staged --worktree flow/klt.sh
+echo 'local backup' > "$repo/flow/pdk.json.bak"
+git -C "$repo" config status.showUntrackedFiles no
+run_harness "$dirty_job"
+is "$RC" 2 "an untracked file refuses a fresh group even when hidden by git config"
+check 'grep -Fq "flow/pdk.json.bak" "$work/harness.err"' "the refusal identifies the untracked file"
+check '[ ! -e "$repo/flow/pdk-check/records/dirty" ]' "a dirty checkout creates no group records"
+check 'cmp "$work/first-stub.log" "$STUB_LOG"' "checkout validation runs before any tools"
+git -C "$repo" config --unset status.showUntrackedFiles
+rm "$repo/flow/pdk.json.bak"
 
 # 2. run-lvs --check exits 3: the job exits 1 and the recheck runs under the
 #    klt version the record names; no other diagnostic.
@@ -272,8 +293,12 @@ check 'grep -q "ModuleNotFoundError" "$REC/logs/fabulous-diagnostic.txt"' "diagn
 
 # 6. The PDK setup fails: the PDK-dependent checks are skipped, not run, and
 #    the abutment step still runs (it needs no PDK).
-run_case "" STUB_PDK_RC=2
+partial="$work/partial-pdk"
+mkdir -p "$partial/gf180mcuC"
+: > "$partial/gf180mcuC/SOURCES"
+run_case "" STUB_PDK_RC=2 PDK_CHECKS_PDK_ROOT="$partial"
 check '[ "$RC" -eq 1 ]' "PDK setup failure: exit 1"
+is "$(j '.pdk.variants | has("gf180mcuC") and .gf180mcuC == null')" true "an empty SOURCES file records a null revision"
 is "$(j '.verdict.skipped | sort | join(",")')" "fabulous,run-lvs,run-par,smoke,synth" "PDK-dependent checks skipped"
 is "$(j '.verdict.setup_failed | sort | join(",")')" "pdk,pdk-verify" "setup failures reported"
 is "$(j '.verdict.passed | join(",")')" abutment-step "abutment-step still ran"
@@ -299,5 +324,13 @@ is "$(j .verdict.ok)" true "verdict.ok with an informational failure"
 #    source commit, and the fallback name is what the run wrote into.
 is "$(basename "$REC" | cut -c1-3)" rs- "local run still gets an rs- records dir"
 is "$(basename "$REC" | rev | cut -c1-8 | rev)" "$(git -C "$repo" rev-parse HEAD | cut -c1-8)" "local records dir carries the HEAD commit"
+
+# A local change to an older record can coexist with a new group's evidence.
+git -C "$repo" restore flow/tile/records/fabulous-gen.txt
+git -C "$repo" add "$REC/tree-status.txt"
+echo "local annotation" >> "$REC/tree-status.txt"
+run_harness /var/tmp/eda-job-next-s00
+is "$RC" 0 "a fresh group can run alongside edited records"
+check '! grep -Fq "local annotation" "$repo/flow/pdk-check/records/next/tree.patch"' "the patch excludes edits to older records"
 
 echo "PASS: test-run-fleet.sh"
