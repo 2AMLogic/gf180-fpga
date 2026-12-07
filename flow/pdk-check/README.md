@@ -73,7 +73,9 @@ python3 "$submit" --collect "$group" --out "/tmp/pdk-check/$group"
 
 `--group` is passed explicitly because the harness derives its records
 directory from the job id and the declared `--output` has to name the same
-directory. `--wait-for-capacity 600` is required on a fleet worker; the
+directory. Use a fresh group for each attempt. If its records directory
+already exists, the harness exits 2 before running any checks.
+`--wait-for-capacity 600` is required on a fleet worker; the
 shared Spot vCPU budget kept two submits of the run below from launching
 (224 of 224 vCPU in use) before the third launched, and a submit that does
 not launch costs nothing. The harness also

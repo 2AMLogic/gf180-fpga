@@ -61,9 +61,13 @@ if [[ -z "$group" ]]; then
   commit8="${RS_COMMIT:-$commit8}"
   group="rs-$(date -u +%Y%m%dT%H%M%SZ)-${commit8:0:8}"
 fi
-rec="flow/pdk-check/records/$group"
+records="flow/pdk-check/records"
+rec="$records/$group"
 rec_abs="$root/$rec"
-mkdir -p "$rec/logs" || exit 2
+mkdir -p "$records" || exit 2
+# Claim the group atomically before writing evidence or running any checks.
+mkdir "$rec" || exit 2
+mkdir "$rec/logs" || exit 2
 table="$rec/.table.tsv"
 : > "$table"
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -175,14 +179,16 @@ if [[ -n "$rc_lvs" && $rc_lvs -ne 0 ]]; then
 fi
 
 step_fabulous_diagnostic() {
-  local ver scratch
+  local ver scratch generator_rc
   tk_probe && echo "tkinter: import ok" || echo "tkinter: import fails"
   ver="$(sed -n "s/^FAB_PROJ_VERSION='\(.*\)'/\1/p" rtl/common/fabulous/.FABulous/.env)"
   scratch="$(mktemp -d)" || return 3
   cp -r rtl/common/fabulous "$scratch/proj" || return 3
   ( cd "$scratch/proj" && env PYTHONHASHSEED=0 uvx --from "FABulous-FPGA==$ver" FABulous \
       --log "$scratch/gen.log" script FABulous.tcl ) 2>&1 | tail -n 60
+  generator_rc=${PIPESTATUS[0]}
   rm -rf "$scratch"
+  return "$generator_rc"
 }
 export -f step_fabulous_diagnostic tk_probe
 if [[ -n "$rc_fab" && $rc_fab -ne 0 ]]; then
@@ -239,6 +245,7 @@ jq -n \
 
 python3 - "$rec" <<'PY' || exit 2
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -255,11 +262,14 @@ by_name = {c["name"]: c for c in checks}
 stages = {}
 smoke_log = rec / "logs" / "smoke.txt"
 if smoke_log.is_file():
+    stage_row = re.compile(r"(mcu7t5v0|mcu9t5v0)\s+(synthesize|place-and-route)\s+exit=([0-9]{1,3})")
     for line in smoke_log.read_text().splitlines():
-        lib, cmd, status = (line.split() + ["", ""])[:3]
-        if lib in ("mcu7t5v0", "mcu9t5v0") and cmd in ("synthesize", "place-and-route") \
-                and status.startswith("exit="):
-            stages[f"{lib} {cmd}"] = int(status[5:])
+        match = stage_row.fullmatch(line.strip())
+        if match:
+            lib, cmd, status = match.groups()
+            code = int(status)
+            if code <= 255:
+                stages[f"{lib} {cmd}"] = code
 if "smoke" in by_name:
     by_name["smoke"]["stages"] = stages
 

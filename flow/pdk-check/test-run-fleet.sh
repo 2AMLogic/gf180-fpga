@@ -67,10 +67,12 @@ stub_script flow/tile/run-synth.sh run-synth <<'STUB'
 if [[ "${1:-}" == "--check" ]]; then exit "${STUB_EXIT_RUN_SYNTH_CHECK:-0}"; fi
 STUB
 stub_script flow/smoke/run-smoke.sh smoke <<'STUB'
+echo
 for lib in mcu7t5v0 mcu9t5v0; do
   for cmd in synthesize place-and-route; do
+    [[ "$lib $cmd" == "${STUB_SMOKE_SKIP_STAGE:-}" ]] && continue
     st=0
-    [[ "$lib $cmd" == "${STUB_SMOKE_FAIL_STAGE:-}" ]] && st=7
+    [[ "$lib $cmd" == "${STUB_SMOKE_FAIL_STAGE:-}" ]] && st=${STUB_SMOKE_STATUS:-7}
     echo "$lib $cmd exit=$st"
   done
 done
@@ -159,17 +161,21 @@ chmod +x "$bin"/*
 ln -s "$real_python3" "$bin/python"
 
 # --- the harness under test --------------------------------------------------------
+run_harness() {
+  local eda_job="$1"; shift
+  RC=0
+  ( cd "$repo" && env PATH="$bin:$PATH" EDA_JOB_DIR="$eda_job" \
+      PDK_ROOT="$work/incoming-pdk" PDK_CHECKS_PDK_ROOT="$work/pdk-root" \
+      "$@" bash flow/pdk-check/run-fleet.sh ) \
+    > "$work/harness.out" 2> "$work/harness.err" || RC=$?
+}
 # run_case <EDA_JOB_DIR> [VAR=value ...]: a fresh checkout, then the harness.
 run_case() {
-  local eda_job="$1"; shift
   export STUB_LOG="$work/stub.log" STUB_STATE="$work/state"
   rm -rf "$STUB_LOG" "$STUB_STATE" "$repo/flow/pdk-check/records" "$repo/layout/.klt"
   mkdir -p "$STUB_STATE"
   git -C "$repo" checkout -q -- .
-  RC=0
-  ( cd "$repo" && env PATH="$bin:$PATH" EDA_JOB_DIR="$eda_job" \
-      PDK_CHECKS_PDK_ROOT="$work/pdk-root" "$@" bash flow/pdk-check/run-fleet.sh ) \
-    > "$work/harness.out" 2> "$work/harness.err" || RC=$?
+  run_harness "$@"
   REC="$repo/flow/pdk-check/records/$(ls "$repo/flow/pdk-check/records")"
 }
 # j <jq filter>: one line of results.json
@@ -179,7 +185,8 @@ kind_of() { j ".checks[] | select(.name==\"$1\") | .kind"; }
 
 # 1. Everything passes: exit 0, six required checks, no diagnostic, and the
 #    records directory is the job's group.
-run_case /var/tmp/eda-job-rs-20261207T004245Z-ba01605b-s00
+job_dir=/var/tmp/eda-job-rs-20261207T004245Z-ba01605b-s00
+run_case "$job_dir"
 check '[ "$RC" -eq 0 ]' "all-pass exits 0"
 is "$(basename "$REC")" rs-20261207T004245Z-ba01605b "records dir is the job group"
 is "$(j .verdict.ok)" true "verdict.ok"
@@ -187,10 +194,10 @@ is "$(j '.verdict.passed | sort | join(",")')" "$all_passing" "six required chec
 is "$(j .verdict.diagnostics)" '{}' "no diagnostic on a clean run"
 is "$(exit_of run-synth-check)" 0 "run-synth --check is recorded"
 is "$(kind_of run-synth-check)" informational "run-synth --check is informational"
-is "$(j '.checks[] | select(.name=="smoke") | .stages | [.[]] | map(tostring) | join(",")')" 0,0,0,0 "four smoke stage codes read"
+is "$(j '.checks[] | select(.name=="smoke") | .stages | [.[]] | map(tostring) | join(",")')" 0,0,0,0 "four smoke stage codes read across a blank log line"
 is "$(j .abutment_record)" "identical to layout/records/abutment.json" "abutment record compared with the committed one"
 is "$(j .tkinter.action)" none "no apt step when tkinter imports"
-is "$(j .pdk.harness_pdk_root)" '' "harness PDK_ROOT recorded"
+is "$(j .pdk.harness_pdk_root)" "$work/incoming-pdk" "incoming PDK_ROOT recorded"
 is "$(j .pdk.root)" "$work/pdk-root" "the run-local PDK root is recorded"
 is "$(j .pdk.root_source)" explicit "the root is exported, so every consumer verifies it"
 is "$(j .pdk.variants.gf180mcuC)" "open_pdks $pin_rev" "PDK variants read from the installed store"
@@ -209,6 +216,14 @@ is "$(j '.tools.openroad')" "openroad stub-version" "version strings are trimmed
 check 'grep -q "^stub run-par --check$" "$STUB_LOG"' "run-par ran with --check"
 check 'grep -q "^stub fabulous $" "$STUB_LOG"' "run-fabulous ran as the issue lists it (no --check mode)"
 check '! ls "$REC"/.facts.json "$REC"/.table.tsv >/dev/null 2>&1' "scratch files removed"
+
+# Retry the same group in place while the first run's passing evidence exists.
+cp -R "$REC" "$work/first-records"
+cp "$STUB_LOG" "$work/first-stub.log"
+run_harness "$job_dir" STUB_SMOKE_SKIP_STAGE="mcu9t5v0 place-and-route"
+is "$RC" 2 "an existing records directory refuses a retry"
+check 'diff -r "$work/first-records" "$REC"' "retry preserves the first run's logs and artifacts"
+check 'cmp "$work/first-stub.log" "$STUB_LOG"' "retry stops before running a check"
 
 # 2. run-lvs --check exits 3: the job exits 1 and the recheck runs under the
 #    klt version the record names; no other diagnostic.
@@ -229,6 +244,15 @@ check '[ "$RC" -eq 1 ]' "a failed smoke stage exits 1"
 is "$(j '.verdict.failed | join(",")')" smoke "smoke reported failed from its stage code"
 is "$(exit_of smoke)" 0 "the script's own status is recorded as it was"
 
+run_case "" STUB_SMOKE_SKIP_STAGE="mcu9t5v0 place-and-route"
+is "$RC" 1 "missing smoke stage exits 1"
+is "$(j '.verdict.failed | join(",")')" smoke "missing stage evidence fails smoke"
+
+run_case "" STUB_SMOKE_FAIL_STAGE="mcu9t5v0 place-and-route" STUB_SMOKE_STATUS=unknown
+is "$RC" 1 "invalid smoke status exits 1"
+is "$(j '.verdict.failed | join(",")')" smoke "invalid stage evidence fails smoke"
+is "$(j '.checks[] | select(.name=="smoke") | .stages | length')" 3 "only valid smoke stage codes are recorded"
+
 # 4. tkinter is missing and apt installs it: the step is recorded, FABulous runs.
 run_case "" STUB_TKINTER_MISSING=1
 check '[ "$RC" -eq 0 ]' "tkinter installed in-job: exit 0"
@@ -243,7 +267,7 @@ run_case "" STUB_TKINTER_MISSING=1 STUB_APT_RC=100
 check '[ "$RC" -eq 1 ]' "apt failure: exit 1"
 is "$(j '.verdict.failed | join(",")')" fabulous "fabulous reported failed"
 is "$(j '.verdict.setup_failed | join(",")')" python3-tk-install "the failed apt step is reported"
-is "$(j '.verdict.diagnostics["fabulous-diagnostic"]')" 0 "fabulous-diagnostic ran"
+is "$(j '.verdict.diagnostics["fabulous-diagnostic"]')" 1 "diagnostic records the generator's exit code"
 check 'grep -q "ModuleNotFoundError" "$REC/logs/fabulous-diagnostic.txt"' "diagnostic keeps the generator's error"
 
 # 6. The PDK setup fails: the PDK-dependent checks are skipped, not run, and
