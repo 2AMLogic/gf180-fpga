@@ -163,6 +163,13 @@ jobs:
         # when a klt stage fails, and must leave the failed stage's record
         # untouched. PDK verification and klt are stubbed: no PDK, no network.
         run: flow/smoke/test-run-smoke.sh
+      - name: PDK-check fleet harness
+        # Regression for issue #62: the batch-fleet harness must record each
+        # check's real exit status, read the smoke stage codes itself, run a
+        # diagnostic only for a failed check, and exit non-zero when a required
+        # check failed or was skipped. The five scripts under test, setup-pdk
+        # and every tool are stubbed: no PDK, no network, no root.
+        run: flow/pdk-check/test-run-fleet.sh
 
   blinky:
     # Issue #144: the documented one-command blinky demo (./flow/blinky.sh,
