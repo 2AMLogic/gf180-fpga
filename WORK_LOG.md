@@ -4,6 +4,11 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-06
+
+- **PR #288**: test: derive the anatomy replay fixture period from the committed request
+- **PR #284**: fix: replay the committed anatomy request, staging only its SPEF
+
 ### 2026-12-05
 
 - **PR #281**: chore(loom): resync installed Loom to v0.20.92
