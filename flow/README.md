@@ -200,10 +200,11 @@ manifest waits on #5 / PR #10.
 `flow/pdk-check/run-fleet.sh` runs the scripts above that need the PDK,
 OpenROAD or yosys — `layout/run-par.sh --check`, `layout/run-lvs.sh --check`,
 `flow/smoke/run-smoke.sh`, `flow/tile/run-synth.sh`,
-`flow/tile/run-fabulous.sh` — and the abutment step of `layout/run-par.sh`
-that `--check` never reaches, as one `repo-script` job on the batch fleet's
-heavy image. It records every exit status, the tool versions, the PDK
-provenance and what the run rewrote under `flow/pdk-check/records/`;
+`flow/tile/run-fabulous.sh` — as one `repo-script` job on the batch fleet's
+heavy image (until #293 retired it, it also ran the abutment step of
+`layout/run-par.sh`, which `--check` never reaches). It records every exit
+status, the tool versions, the PDK provenance and what the run rewrote under
+`flow/pdk-check/records/`;
 [`flow/pdk-check/README.md`](pdk-check/README.md) has the results, how to
 submit and the spend. As of 2026-12-07 (`main` @ `5f0d851`) four of the five
 pass on the fleet with the pinned klt 0.9.2, and `layout/run-lvs.sh --check`
@@ -422,13 +423,15 @@ back to same-name pairing — not a missing upstream fix. The gap is tracked
 upstream at `2AMLogic/klayout-tools#5778` (filed by #108), which is why
 `layout/README.md` now says the rename stays until that gap is resolved. #108
 also moved the line citations the paragraphs below rely on; use these section
-references instead, which do not drift: the rename site is `renamed()` in
-`layout/abut-check.py`, with its rationale in that file's module docstring;
-the abutment-check record — including the replacement for the "named as a
-gap" text cited below — is `layout/README.md` § "Pins and the 2×2 abutment
-check"; the #4986 envelope is § "DRC (T1 item 3, issue #23)"; the open-item
-entry is § "Open". The 2026-11-14 text below is kept as written; this note is
-the only thing added.
+references instead, which do not drift: the rename site was `renamed()` in
+`layout/abut-check.py`, with its rationale in that file's module docstring
+(#293 removed the file on 2026-12-07 and retired the check; its last revision
+is `git show 07f213f:layout/abut-check.py`, and the section named next
+records the retirement); the abutment-check record — including the
+replacement for the "named as a gap" text cited below — is `layout/README.md`
+§ "Pins and the 2×2 abutment check"; the #4986 envelope is § "DRC (T1 item 3,
+issue #23)"; the open-item entry is § "Open". The 2026-11-14 text below is
+kept as written; this note is the only thing added.
 
 **Already retired at the then-pin 0.9.0 — the pin is 0.9.2 since issue #102, and both fixes are in 0.9.2 as well — no bump for these two involved.** #4802: the
 budget is enforced by the request today — `layout/make-request.py:104` caps the

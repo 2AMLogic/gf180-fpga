@@ -21,13 +21,11 @@ job on the batch fleet's heavy image, never on a dispatch worker.
 | `synth` | `flow/tile/run-synth.sh` | required |
 | `python3-tk-install` | `apt-get install python3-tk`, only when `import tkinter` fails | setup |
 | `fabulous` | `flow/tile/run-fabulous.sh` (the script has no `--check` mode) | required |
-| `abutment-step` | the step after place-and-route in `layout/run-par.sh`, on the committed routed GDS | required |
 
-`layout/run-par.sh --check` exits before the abutment step, which is the line
-PR #61 changed (`kbin="$(klt_bin_dir)"`), so `abutment-step` runs that step
-as the script does: the python and the `klt` of the pinned environment, on
-`layout/logic_tile_routed.gds`, with the image's own `klt` at a different
-version on `PATH`. Its record is diffed against `layout/records/abutment.json`.
+Until #293 retired the standalone abutment check (2026-12-07) the harness
+also ran `abutment-step`, the step after place-and-route in
+`layout/run-par.sh`, as a required check. The three records committed below
+predate that and still carry the step and its `abutment.json`.
 
 A failed check does not stop the rest, and each failed check gets one
 diagnostic: `run-lvs-recheck` re-checks the record under the klt version it
@@ -88,9 +86,10 @@ the committed ones.
 ## Records
 
 Each `records/<group>/` is one job, flattened from what `--collect` returns:
-the declared output (`results.json`, `image.json`, `abutment.json`, `logs/`,
-`regenerated/` — copies of every file the run rewrote — `tree-status.txt`,
-`tree.patch`), then the envelope `run.json`, `status.json`, `group.json` and
+the declared output (`results.json`, `image.json`, `logs/`, `regenerated/` —
+copies of every file the run rewrote — `tree-status.txt`, `tree.patch`; the
+records committed here also carry `abutment.json`, from the retired
+`abutment-step`), then the envelope `run.json`, `status.json`, `group.json` and
 the harness log as `harness-log.txt` (`*.log` is git-ignored). For the run of
 record, `job.json` and `spec.json` are what the submitter staged. The runner
 itself is not copied; `run.json` carries its sha256.
