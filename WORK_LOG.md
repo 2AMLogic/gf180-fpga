@@ -4,8 +4,17 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-13
+
+- **PR #308**: chore(loom): resync installed Loom to v0.20.125
+
+### 2026-12-08
+
+- **PR #307**: chore(loom): resync installed Loom to v0.20.112
+
 ### 2026-12-07
 
+- **PR #306**: chore(loom): resync installed Loom to v0.20.108
 - **Issue #293** (closed): Remove layout/abut-check.py and its run-par.sh step: two committed records already hold the abutment claim, and the klt scoping gap its pin rename works around is closed upstream
 - **PR #304**: refactor: retire the standalone abutment check and its callers
 - **Issue #298** (closed): Use the klt report to select the synthesized tile netlist
