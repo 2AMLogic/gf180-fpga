@@ -24,23 +24,20 @@ jobs:
         # A --vvp table with no verdict to report (no entries, or an empty
         # cases_from index) must fail before simulation (issue #211).
         run: verification/test-runner-cli.sh
+      - name: Result verifier regression check
+        # verification/check_result.py is what the two result asserts below
+        # gate on; it must accept a sound report and reject each invalid one
+        # (a control that passed or never compiled, a failed good leg, a wrong
+        # Icarus pin). No simulator needed.
+        run: verification/test-check-result.sh
       - name: Stamped benches (item 9 cold start) with negative control
         # plain-Verilog benches from verification/common; exits 0 only if every
         # bench passes AND each negative control (broken DUT outside common/) fails
         run: python3 -I verification/runner.py --vvp verification/item9/benches.json
       - name: Assert item-9 results and negative controls
-        run: |
-          python3 -I - <<'PY'
-          import json, os
-          r = json.load(open("verification/item9/sim_build/result.json"))
-          assert r["overall"] == "pass", "item-9 run failed"
-          assert r["tools"]["icarus"] == os.environ["ICARUS_VERSION"], f"unexpected Icarus {r['tools']['icarus']}"
-          assert r["runs"], "no bench ran"
-          assert all(e["good"]["result"] == "pass" for e in r["runs"]), "a bench failed"
-          ncs = [e["negative_control"] for e in r["runs"] if "negative_control" in e]
-          assert ncs and all(n["expected"] == "fail" and n["result"] == "fail" and n.get("ok") is True and n.get("reason") != "compile error" for n in ncs), "negative control did not fail at simulation (passed, or failed to compile)"
-          print(f"{len(r['runs'])} bench runs passed, {len(ncs)} negative controls failed as required, {len(r['excluded'])} excluded")
-          PY
+        # The serialized report is judged on its own, independently of the
+        # runner's exit code (issue #35), under the pinned Icarus.
+        run: python3 -I verification/check_result.py verification/item9/sim_build/result.json --icarus "$ICARUS_VERSION"
       - name: Item-9 inventory is current and covers every stamped bench
         run: python3 -I verification/item9/inventory.py --check
       - name: Item-9 inventory guard perturbation matrix
@@ -55,16 +52,9 @@ jobs:
         # the bench passes AND the crossed-seam control fails at simulation.
         run: python3 -I verification/runner.py --vvp verification/fabric/benches.json
       - name: Assert fabric bench result and negative control
-        run: |
-          python3 -I - <<'PY'
-          import json
-          r = json.load(open("verification/fabric/sim_build/result.json"))
-          assert r["overall"] == "pass", "fabric bench run failed"
-          assert r["runs"] and all(e["good"]["result"] == "pass" for e in r["runs"]), "a bench failed"
-          ncs = [e["negative_control"] for e in r["runs"] if "negative_control" in e]
-          assert ncs and all(n["expected"] == "fail" and n["result"] == "fail" and n.get("ok") is True and n.get("reason") != "compile error" for n in ncs), "negative control did not fail at simulation (passed, or failed to compile)"
-          print(f"{len(r['runs'])} fabric bench run passed, {len(ncs)} negative control failed as required")
-          PY
+        # The same verifier as item 9, without a pin: the fabric table is not
+        # the attested cold start.
+        run: python3 -I verification/check_result.py verification/fabric/sim_build/result.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

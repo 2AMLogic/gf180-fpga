@@ -66,6 +66,15 @@ package to install. Every run writes `<table dir>/sim_build/result.json` with
 per-run pass/fail for the good leg and each negative control, the
 Icarus/Python versions that actually ran, and the commit.
 
+`verification/check_result.py RESULT.json [--icarus VERSION]` re-reads that
+report and judges it on its own, independently of the runner's exit status
+(issue #35): `overall` is `pass`, at least one run and every good leg
+passed, at least one negative control and every one expected to fail, failed,
+recorded as caught and failed at simulation rather than at compile; with
+`--icarus`, that is the version that ran. CI gates both tables on it (item 9
+with the `ICARUS_VERSION` pin, the fabric bench without a pin), and
+`verification/test-check-result.sh` is its regression net (no simulator).
+
 ## Bench table
 
 `--vvp TABLE` takes one JSON table (`item9/benches.json`,
