@@ -4,6 +4,11 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-15
+
+- **PR #313**: refactor(verification): share one verifier for the CI result checks
+- **Issue #312** (closed): Share CI result validation for the item-9 and fabric benches
+
 ### 2026-12-13
 
 - **PR #308**: chore(loom): resync installed Loom to v0.20.125
