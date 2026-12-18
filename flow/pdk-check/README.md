@@ -27,12 +27,17 @@ also ran `abutment-step`, the step after place-and-route in
 `layout/run-par.sh`, as a required check. The three records committed below
 predate that and still carry the step and its `abutment.json`.
 
-A failed check does not stop the rest, and each failed check gets one
-diagnostic: `run-lvs-recheck` re-checks the record under the klt version it
-was made with, and `fabulous-diagnostic` keeps the generator's own output.
-The job exits non-zero when a required check failed, a setup step failed, or
-a check was skipped. `test-run-fleet.sh` covers the harness against stubs
-(CI `flow-scripts` job): no PDK, no network, no root.
+A failed check does not stop the rest. A failed `run-lvs` gets one diagnostic,
+`run-lvs-recheck`, which re-checks the record under the klt version it was
+made with. A failed `fabulous` run gets none: `run-fabulous.sh` runs the
+generator once and, when it fails, prints the generator's own exit status and
+the last 60 lines of its output, which `logs/fabulous.txt` keeps. Until #315
+retired it, the harness also ran `fabulous-diagnostic`, a second generator
+attempt made to recover that output, outside the wrapper's vendored-input
+guard; `rs-20261207T004245Z-ba01605b` predates the change and still carries
+the row and its log. The job exits non-zero when a required check failed, a
+setup step failed, or a check was skipped. `test-run-fleet.sh` covers the
+harness against stubs (CI `flow-scripts` job): no PDK, no network, no root.
 
 ## How the job gets its tools
 

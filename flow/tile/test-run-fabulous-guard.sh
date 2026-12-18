@@ -3,7 +3,9 @@
 # flow/tile/run-fabulous.sh (issue #196): the success record may only be
 # written when every original vendored file survives the generator run
 # byte-identical. The fixtures use a stub generator (uvx on PATH) and a
-# scratch flow/klt.sh. Nothing is fetched and no PDK is read.
+# scratch flow/klt.sh. Nothing is fetched and no PDK is read. A failing
+# generator (issue #315) must run once and leave its exit status and the
+# tail of its output on the wrapper's stderr, and no record.
 #
 #   flow/tile/test-run-fabulous-guard.sh
 #
@@ -34,7 +36,10 @@ klt() { printf '%s\n' "$*" >> "${KLT_CALL_LOG:-/dev/null}"; }
 EOF
 
 # FABulous stub: the wrapper has already copied the vendored tree to $PWD;
-# FAB_STUB_MODE decides what the "generator" does to it
+# FAB_STUB_MODE decides what the "generator" does to it. Every call is
+# counted in FAB_CALL_LOG. `fail` writes 200 lines to stdout and one error
+# to stderr, then exits FAB_STUB_FAIL_RC; `quiet` exits the same way with no
+# output.
 cat > "$work/bin/uvx" <<'EOF'
 #!/usr/bin/env bash
 set -u
@@ -44,6 +49,7 @@ for a in "$@"; do
   [[ "$prev" == "--log" ]] && log="$a"
   prev="$a"
 done
+printf 'call\n' >> "${FAB_CALL_LOG:-/dev/null}"
 printf 'INFO | Running at: %s\n' "$PWD" > "$log"
 printf '%s\n' "${PYTHONHASHSEED-unset}" > "${FAB_SEED_LOG:-/dev/null}"
 case "${FAB_STUB_MODE:-clean}" in
@@ -53,6 +59,10 @@ case "${FAB_STUB_MODE:-clean}" in
   remove) rm .FABulous/.env ;;
   swap) rm empty.cfg && mkdir empty.cfg ;;
   fifo) rm empty.cfg && mkfifo empty.cfg ;;
+  fail) for i in $(seq 1 200); do echo "out $i"; done
+        echo "ModuleNotFoundError: No module named 'tkinter'" >&2
+        exit "${FAB_STUB_FAIL_RC:-1}" ;;
+  quiet) exit "${FAB_STUB_FAIL_RC:-1}" ;;
   *) echo "uvx stub: unknown FAB_STUB_MODE '$FAB_STUB_MODE'" >&2; exit 2 ;;
 esac
 exit 0
@@ -63,11 +73,14 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 record="$work/flow/tile/records/fabulous-gen.txt"
 RUN_RC=0
 
-run_wrapper() { # $1 = FAB_STUB_MODE
+# run_wrapper <FAB_STUB_MODE> [the generator's exit status in the fail and
+# quiet modes]
+run_wrapper() {
   local rc=0
-  rm -rf "$work/flow/tile/records" "$work/klt-calls"
+  rm -rf "$work/flow/tile/records" "$work/klt-calls" "$work/fab-calls"
   ( cd "$work" &&
-    FAB_STUB_MODE="$1" KLT_CALL_LOG="$work/klt-calls" \
+    FAB_STUB_MODE="$1" FAB_STUB_FAIL_RC="${2:-1}" FAB_CALL_LOG="$work/fab-calls" \
+    KLT_CALL_LOG="$work/klt-calls" \
     PATH="$work/bin:$PATH" timeout 5 bash flow/tile/run-fabulous.sh ) \
     >"$work/stdout" 2>"$work/stderr" || rc=$?
   RUN_RC=$rc
@@ -148,5 +161,27 @@ for caller in unset 1 random; do
   [[ "$(cat "$work/seen-seed")" == 0 ]] || fail "caller seed $caller: generator saw PYTHONHASHSEED=$(cat "$work/seen-seed"), want 0"
   grep -q '^# PYTHONHASHSEED=0 ' "$record" || fail "caller seed $caller: record header does not name the pin"
 done
+
+# 10. the generator fails (issue #315): it runs once, and the wrapper reports
+#     its own exit status and the tail of both its output streams (the last 60
+#     lines, no more) before exiting 1; no record is written
+run_wrapper fail 7
+[[ $RUN_RC -eq 1 ]] || fail "generator failure: expected exit 1, got $RUN_RC"
+[[ ! -e $record ]] || fail "generator failure: record written"
+calls="$(wc -l < "$work/fab-calls")"
+[[ $calls -eq 1 ]] || fail "generator failure: the generator ran $calls times, want 1"
+grep -qx 'run-fabulous: generator failed (FABulous 2.2.0): exit 7; its last 60 output lines:' "$work/stderr" \
+  || fail "generator failure: stderr does not report the generator's exit status: $(cat "$work/stderr")"
+grep -q "No module named 'tkinter'" "$work/stderr" || fail "generator failure: stderr does not keep the generator's error"
+grep -qx 'out 142' "$work/stderr" || fail "generator failure: the tail does not start 60 lines from the end"
+! grep -qx 'out 141' "$work/stderr" || fail "generator failure: the tail is longer than 60 lines"
+[[ ! -s "$work/stdout" ]] || fail "generator failure: the wrapper wrote to stdout"
+
+# 11. the generator fails without writing anything: the wrapper says so
+run_wrapper quiet 1
+[[ $RUN_RC -eq 1 ]] || fail "silent generator failure: expected exit 1, got $RUN_RC"
+[[ ! -e $record ]] || fail "silent generator failure: record written"
+grep -qx 'run-fabulous: generator failed (FABulous 2.2.0): exit 1; it wrote no output' "$work/stderr" \
+  || fail "silent generator failure: stderr does not say the generator was silent: $(cat "$work/stderr")"
 
 echo "ok"
