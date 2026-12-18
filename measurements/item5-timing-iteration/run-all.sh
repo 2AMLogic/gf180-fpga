@@ -48,24 +48,80 @@
 #   measurements/item5-timing-iteration/run-all.sh TREE PHASE [ARG]
 #     TREE  scratch tree to build (safely re-created each invocation)
 #     PHASE control | anatomy | variant v1..v6 | spef vN | summary
+#
+# `summary` is the exception: it reads the reports a tree already holds, at
+# TREE/measurements/item5-timing-iteration/reports, where they are (the
+# committed reports: TREE=.), so it needs python3 only -- no pinned PDK or
+# tools, no Git checkout, no scratch tree -- and writes nothing.
 set -euo pipefail
 
 src_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo="$(git -C "$src_here" rev-parse --show-toplevel)"
 TREE="${1:?usage: run-all.sh TREE PHASE [ARG]}"
 PHASE="${2:?usage: run-all.sh TREE PHASE [ARG]}"
 ARG="${3:-}"
-
-# --- pinned klt + PDK, resolved in the source checkout ------------------------
-source "$repo/flow/pdk-root.sh" || exit 2
-pdk_init || exit 2
-source "$repo/flow/klt.sh" || exit 2
-source "$repo/flow/report-paths.sh" || exit 2
 
 here_rel="measurements/item5-timing-iteration"
 req_rel="$here_rel/requests"
 # the SPEF that requests/sta-anatomy.request.json pins, relative to the tree
 anatomy_spef="measurements/item5-24um/logic_tile_routed.spef"
+
+stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
+say() { echo "[$(stamp)] $*"; }
+
+# --- summary: the reports under TREE, read where they are ---------------------
+# One JSON object per report directory, sorted by name. Nothing below this
+# block runs for it: no pinned PDK or klt, no scratch tree, no request copied
+# in, so the tree is left exactly as found.
+if [[ "$PHASE" == summary ]]; then
+  reports="$TREE/$here_rel/reports"
+  if [[ ! -d "$reports" ]]; then
+    echo "::error::summary found no reports directory at $reports" >&2
+    exit 2
+  fi
+  python3 - "$reports" <<'PY'
+import json
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+for d in sorted(p for p in root.iterdir() if p.is_dir()):
+    row = {"variant": d.name}
+    par = d / "par.json"
+    if par.exists():
+        p = json.loads(par.read_text())
+        row.update(core_area_um2=p.get("core_area_um2"),
+                   utilization_pct=p.get("utilization_pct"),
+                   route_drc=p.get("route_drc_violation_count"))
+    sy = d / "synth.json"
+    if sy.exists():
+        s = json.loads(sy.read_text())
+        row.update(cell_area_um2=s.get("area_um2"), cells=s.get("instance_count"))
+    for sta_name, fname in (("lef", "sta-lef-only.report.json"),
+                            ("spef", "sta-spef.report.json")):
+        f = d / fname
+        if not f.exists():
+            continue
+        corners = json.loads(f.read_text())["corners"]
+        worst = min(corners, key=lambda c: c["worst_slack_ns"])
+        row[sta_name] = {
+            "worst_corner": worst["corner"],
+            "wns_ns": worst["worst_slack_ns"],
+            "tns_worst_corner_ns": worst.get("total_negative_slack_ns"),
+            "setup_violations_total": sum(c["setup_violation_count"] for c in corners),
+            "failing_corners": sum(1 for c in corners if c["setup_violation_count"] > 0),
+            "worst_hold_ns": min(c["worst_hold_slack_ns"] for c in corners),
+        }
+    print(json.dumps(row))
+PY
+  say "phase $PHASE $ARG done"
+  exit 0
+fi
+
+# --- pinned klt + PDK, resolved in the source checkout ------------------------
+repo="$(git -C "$src_here" rev-parse --show-toplevel)"
+source "$repo/flow/pdk-root.sh" || exit 2
+pdk_init || exit 2
+source "$repo/flow/klt.sh" || exit 2
+source "$repo/flow/report-paths.sh" || exit 2
 
 # --- scratch tree: this repo's shape, git-init so klt records repo-relative
 # paths exactly like the committed records do (the run-synth.sh discipline).
@@ -102,9 +158,6 @@ git add -A >/dev/null
 
 sta_flags=(--pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json)
 rel_root="$here_rel"
-
-stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
-say() { echo "[$(stamp)] $*"; }
 
 clear_req_klt() {
   chmod -R u+w "$here_rel/requests/.klt" 2>/dev/null || true
@@ -238,41 +291,6 @@ PY
       > "$rel_root/reports/$ARG/sta-spef.report.json"
     fixup "$rel_root/reports/$ARG/sta-spef.report.json"
     keep_klt "$ARG" sta-spef
-    ;;
-  summary)
-    python3 - <<'PY'
-import json
-from pathlib import Path
-root = Path("measurements/item5-timing-iteration/reports")
-for d in sorted(p for p in root.iterdir() if p.is_dir()):
-    row = {"variant": d.name}
-    par = d / "par.json"
-    if par.exists():
-        p = json.loads(par.read_text())
-        row.update(core_area_um2=p.get("core_area_um2"),
-                   utilization_pct=p.get("utilization_pct"),
-                   route_drc=p.get("route_drc_violation_count"))
-    sy = d / "synth.json"
-    if sy.exists():
-        s = json.loads(sy.read_text())
-        row.update(cell_area_um2=s.get("area_um2"), cells=s.get("instance_count"))
-    for sta_name, fname in (("lef", "sta-lef-only.report.json"),
-                            ("spef", "sta-spef.report.json")):
-        f = d / fname
-        if not f.exists():
-            continue
-        corners = json.loads(f.read_text())["corners"]
-        worst = min(corners, key=lambda c: c["worst_slack_ns"])
-        row[sta_name] = {
-            "worst_corner": worst["corner"],
-            "wns_ns": worst["worst_slack_ns"],
-            "tns_worst_corner_ns": worst.get("total_negative_slack_ns"),
-            "setup_violations_total": sum(c["setup_violation_count"] for c in corners),
-            "failing_corners": sum(1 for c in corners if c["setup_violation_count"] > 0),
-            "worst_hold_ns": min(c["worst_hold_slack_ns"] for c in corners),
-        }
-    print(json.dumps(row))
-PY
     ;;
   *) echo "::error::unknown phase $PHASE" >&2; exit 2 ;;
 esac

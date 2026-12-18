@@ -207,3 +207,9 @@ The script needs the pinned PDK (`flow/setup-pdk.sh`), `jq`, `uvx`,
 v3 and v5 can use v1's netlist. Wall clock on this
 host: ~23 s per 15-corner STA, ~75–105 s per P&R; the whole record, ~15
 minutes of serial tool time.
+
+`summary` is the exception (issue #320): it only reads the reports a tree
+already holds, so it needs `python3` alone — no PDK, no tools, no scratch
+tree. The committed reports summarise from the root of any checkout with
+`measurements/item5-timing-iteration/run-all.sh . summary`, one JSON row per
+report directory, and nothing is written.

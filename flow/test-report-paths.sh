@@ -23,6 +23,8 @@
 # Section 11 runs the smoke writer with both klt deck representations.
 # Section 12 runs the item 5 timing replay's control and anatomy phases with a
 # stub STA report, and checks what each stages from measurements/item5-24um.
+# Section 13 runs the replay's summary phase with no PDK, and checks that it
+# only reads the tree it is given.
 #
 # SC2016 is deliberate: the expected records carry a literal $PDK_ROOT, which
 # only single quotes preserve.
@@ -655,5 +657,52 @@ jq -e --arg sibling "$(cd "$external_pdk" && pwd -P)-old/info" \
   "$record" >/dev/null || fail "item 5 replay paths: $(cat "$record")"
 [[ ! -e "$work/trial[2]/$um24" ]] \
   || fail "control copied item5-24um into the scratch tree: $(ls "$work/trial[2]/$um24")"
+
+# ---------------------------------------------------------------- 13. item 5 timing summary
+# Issue #320: `summary` reports what a tree already holds, so it runs before
+# the pinned PDK and klt are resolved and before the scratch tree is built. It
+# must work from a copy that is not in any Git checkout, with no PDK at all,
+# against the committed reports, and must leave the tree exactly as found --
+# no git index, no copied requests, not one byte written. With no reports
+# directory it must fail, naming it, and create no tree.
+standalone="$work/standalone"
+mkdir -p "$standalone" "$work/summary-tree/$replay"
+cp "$root/$replay/run-all.sh" "$standalone/"
+cp -r "$root/$replay/reports" "$work/summary-tree/$replay/"
+# inventory <dir> -> every entry under <dir> and the hash of every file
+inventory() { ( cd "$1" && find . | sort && find . -type f -exec sha256sum {} + | sort ); }
+inventory "$work/summary-tree" > "$work/summary-before"
+# run_summary <tree> -> run the standalone copy from an unrelated cwd
+run_summary() {
+  ( cd "$work" && PDK_ROOT="$work/no-such-pdk" bash "$standalone/run-all.sh" "$1" summary ) \
+    > "$work/stdout" 2> "$work/stderr"
+}
+run_summary summary-tree || fail "summary did not run PDK-free: $(cat "$work/stderr")"
+cat > "$work/summary-expected" <<'EOF'
+{"variant": "anatomy", "spef": {"worst_corner": "ss_125C_1v62", "wns_ns": -25.9176, "tns_worst_corner_ns": -468.886, "setup_violations_total": 20, "failing_corners": 1, "worst_hold_ns": 0.4179}}
+{"variant": "v0", "lef": {"worst_corner": "ss_125C_1v62", "wns_ns": -25.4122, "tns_worst_corner_ns": -465.406, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.03117}}
+{"variant": "v1", "core_area_um2": 11261.4, "utilization_pct": 62.4172, "route_drc": 0, "cell_area_um2": 6497.792, "cells": 193, "lef": {"worst_corner": "ss_125C_1v62", "wns_ns": -25.067, "tns_worst_corner_ns": -458.854, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.03117}}
+{"variant": "v2", "core_area_um2": 11261.4, "utilization_pct": 64.3275, "route_drc": 0, "lef": {"worst_corner": "ss_125C_1v62", "wns_ns": -25.4122, "tns_worst_corner_ns": -465.406, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.03117}}
+{"variant": "v3", "core_area_um2": 11261.4, "utilization_pct": 62.4172, "route_drc": 0, "lef": {"worst_corner": "ss_125C_1v62", "wns_ns": -25.067, "tns_worst_corner_ns": -458.854, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.03117}}
+{"variant": "v4", "core_area_um2": 11261.4, "utilization_pct": 68.1287, "route_drc": 0, "lef": {"worst_corner": "ss_125C_1v62", "wns_ns": -22.5061, "tns_worst_corner_ns": -407.995, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.03117}}
+{"variant": "v5", "core_area_um2": 11261.4, "utilization_pct": 65.653, "route_drc": 0, "lef": {"worst_corner": "ss_125C_1v62", "wns_ns": -22.3901, "tns_worst_corner_ns": -403.071, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.03117}}
+{"variant": "v6", "core_area_um2": 11261.4, "utilization_pct": 78.3709, "route_drc": 0, "cell_area_um2": 8419.2192, "cells": 193, "lef": {"worst_corner": "ss_125C_1v62", "wns_ns": -19.8516, "tns_worst_corner_ns": -340.794, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.02831}, "spef": {"worst_corner": "ss_125C_1v62", "wns_ns": -20.0294, "tns_worst_corner_ns": -343.412, "setup_violations_total": 40, "failing_corners": 2, "worst_hold_ns": 0.03416}}
+EOF
+sed '$d' "$work/stdout" | cmp - "$work/summary-expected" \
+  || fail "summary rows differ from the committed reports': $(head -c 400 "$work/stdout")"
+[[ "$(wc -l < "$work/stdout")" -eq 9 ]] || fail "summary printed extra lines: $(cat "$work/stdout")"
+[[ "$(tail -n1 "$work/stdout")" =~ ^\[[0-9TZ:-]+\]\ phase\ summary\ \ done$ ]] \
+  || fail "summary lost its completion message: $(tail -n1 "$work/stdout")"
+[[ ! -e "$work/summary-tree/.git" ]] || fail "summary created a git index in the tree"
+[[ ! -e "$work/summary-tree/$replay/requests" ]] || fail "summary copied the requests into the tree"
+inventory "$work/summary-tree" > "$work/summary-after"
+cmp "$work/summary-before" "$work/summary-after" || fail "summary wrote into the tree"
+
+if run_summary no-reports-tree; then fail "summary without a reports directory succeeded"; fi
+# one line, the script's error convention, naming the directory: not a traceback
+[[ "$(wc -l < "$work/stderr")" -eq 1 && ! -s "$work/stdout" ]] \
+  && grep -q "^::error::summary found no reports directory at no-reports-tree/$replay/reports\$" "$work/stderr" \
+  || fail "summary without reports did not report one clear error: $(cat "$work/stderr" "$work/stdout")"
+[[ ! -e "$work/no-reports-tree" ]] || fail "summary without reports created its tree"
 
 echo "ok"
