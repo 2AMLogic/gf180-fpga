@@ -698,11 +698,12 @@ sed '$d' "$work/stdout" | cmp - "$work/summary-expected" \
 inventory "$work/summary-tree" > "$work/summary-after"
 cmp "$work/summary-before" "$work/summary-after" || fail "summary wrote into the tree"
 
-if run_summary no-reports-tree; then fail "summary without a reports directory succeeded"; fi
-# one line, the script's error convention, naming the directory: not a traceback
-[[ "$(wc -l < "$work/stderr")" -eq 1 && ! -s "$work/stdout" ]] \
-  && grep -q "^::error::summary found no reports directory at no-reports-tree/$replay/reports\$" "$work/stderr" \
-  || fail "summary without reports did not report one clear error: $(cat "$work/stderr" "$work/stdout")"
+summary_status=0
+run_summary no-reports-tree || summary_status=$?
+[[ "$summary_status" -eq 2 ]] || fail "summary without reports exited $summary_status (expected 2)"
+[[ ! -s "$work/stdout" ]] || fail "summary without reports wrote to stdout: $(cat "$work/stdout")"
+diff -u <(echo "::error::summary found no reports directory at no-reports-tree/$replay/reports") "$work/stderr" \
+  || fail "summary without reports did not report one clear error"
 [[ ! -e "$work/no-reports-tree" ]] || fail "summary without reports created its tree"
 
 echo "ok"
