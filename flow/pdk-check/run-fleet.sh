@@ -27,9 +27,11 @@
 #   python3-tk-install  only when `python3 -c 'import tkinter'` fails:
 #                       FABulous 2.2.0 imports tkinter at module load and the
 #                       heavy image ships none (the step CI's blinky job takes)
-#   fabulous            flow/tile/run-fabulous.sh
-# then one diagnostic per failed check (run-lvs-recheck under the klt version
-# the record names, fabulous-diagnostic with the generator's output kept).
+#   fabulous            flow/tile/run-fabulous.sh (a failed generator's own
+#                       exit status and output tail arrive in logs/fabulous.txt)
+# then, if run-lvs failed, one diagnostic: run-lvs-recheck under the klt
+# version the record names. A failed generator gets none: rerunning it here
+# would bypass the wrapper's guard and report the second attempt (issue #315).
 #
 # The checks that hash committed records run before any script regenerates a
 # record in the checkout, so a rewrite by this run cannot look like drift.
@@ -123,7 +125,7 @@ run pdk setup 1500 flow/setup-pdk.sh || pdk_rc=$?
 run pdk-verify setup 300 flow/setup-pdk.sh --verify || pdk_rc=$?
 
 # --- the checks -----------------------------------------------------------------
-rc_lvs="" rc_fab=""
+rc_lvs=""
 if [[ $pdk_rc -eq 0 ]]; then
   run run-par required 600 layout/run-par.sh --check
   run run-lvs required 600 layout/run-lvs.sh --check; rc_lvs=$?
@@ -138,13 +140,13 @@ if [[ $pdk_rc -eq 0 ]]; then
   fi
   tk_after="import ok"
   tk_probe || tk_after="ModuleNotFoundError"
-  run fabulous required 900 flow/tile/run-fabulous.sh; rc_fab=$?
+  run fabulous required 900 flow/tile/run-fabulous.sh
 else
   tk_action=none; tk_after="$tk_before"
   echo "run-fleet: PDK setup failed (exit $pdk_rc); the PDK-dependent checks were not run" >&2
 fi
 
-# --- diagnostics, one per failed check ------------------------------------------
+# --- diagnostics, only for a failed run-lvs ------------------------------------
 if [[ -n "$rc_lvs" && $rc_lvs -ne 0 ]]; then
   rec_ver="$(jq -r '.provenance.klt_version // empty' layout/records/lvs.json 2>/dev/null)"
   if [[ -n "$rec_ver" ]]; then
@@ -153,23 +155,6 @@ if [[ -n "$rc_lvs" && $rc_lvs -ne 0 ]]; then
     run run-lvs-recheck diagnostic 600 uvx --quiet --from "klayout-tools==$rec_ver" \
       --with "$KLAYOUT_SPEC" klt lvs --check layout/records/lvs.json
   fi
-fi
-
-step_fabulous_diagnostic() {
-  local ver scratch generator_rc
-  tk_probe && echo "tkinter: import ok" || echo "tkinter: import fails"
-  ver="$(sed -n "s/^FAB_PROJ_VERSION='\(.*\)'/\1/p" rtl/common/fabulous/.FABulous/.env)"
-  scratch="$(mktemp -d)" || return 3
-  cp -r rtl/common/fabulous "$scratch/proj" || return 3
-  ( cd "$scratch/proj" && env PYTHONHASHSEED=0 uvx --from "FABulous-FPGA==$ver" FABulous \
-      --log "$scratch/gen.log" script FABulous.tcl ) 2>&1 | tail -n 60
-  generator_rc=${PIPESTATUS[0]}
-  rm -rf "$scratch"
-  return "$generator_rc"
-}
-export -f step_fabulous_diagnostic tk_probe
-if [[ -n "$rc_fab" && $rc_fab -ne 0 ]]; then
-  run fabulous-diagnostic diagnostic 900 bash -c step_fabulous_diagnostic
 fi
 
 # --- what the run rewrote in the checkout ---------------------------------------

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # PDK-free, network-free regression test for flow/pdk-check/run-fleet.sh: the
 # fleet harness must record each check's real exit status, read the smoke
-# stage codes itself, run its diagnostics only for a failed check, and exit
+# stage codes itself, run its diagnostics only for a failed check, keep a
+# failed generator's own report from its one attempt (issue #315), and exit
 # non-zero whenever a required check failed or was skipped (issue #62).
 #
 #   flow/pdk-check/test-run-fleet.sh
@@ -78,9 +79,16 @@ for lib in mcu7t5v0 mcu9t5v0; do
 done
 echo "clean: 0 leak(s) in 4 file(s)"
 STUB
+# Stands in for flow/tile/run-fabulous.sh the way issue #315 leaves it: one
+# generator attempt, and on failure the generator's exit status on stderr.
+# The real wrapper's own report is covered by
+# flow/tile/test-run-fabulous-guard.sh.
 stub_script flow/tile/run-fabulous.sh fabulous <<'STUB'
-if [[ "${STUB_TKINTER_MISSING:-0}" -eq 1 && ! -e "$STUB_STATE/tk-installed" ]]; then
-  echo "run-fabulous: generator failed (FABulous 2.2.0)" >&2
+ver="$(sed -n "s/^FAB_PROJ_VERSION='\(.*\)'/\1/p" rtl/common/fabulous/.FABulous/.env)"
+gen_rc=0
+uvx --from "FABulous-FPGA==$ver" FABulous script FABulous.tcl >&2 || gen_rc=$?
+if [[ $gen_rc -ne 0 ]]; then
+  echo "run-fabulous: generator failed (FABulous $ver): exit $gen_rc" >&2
   exit 1
 fi
 echo "# fresh record" > flow/tile/records/fabulous-gen.txt
@@ -247,7 +255,7 @@ is "$(kind_of run-lvs-recheck)" diagnostic "recheck is a diagnostic"
 check 'grep -q "^uvx --quiet --from klayout-tools==0.9.0 --with klayout==0.30.12 klt lvs --check layout/records/lvs.json$" "$STUB_LOG"' "recheck under the record's klt version"
 check 'grep -q "^## klt 0.9.0 " "$REC/logs/run-lvs-recheck.txt"' "recheck log says which version and why"
 check 'grep -q "^status: match$" "$REC/logs/run-lvs-recheck.txt"' "recheck log keeps klt's verdict"
-check '! grep -q FABulous "$STUB_LOG"' "no fabulous diagnostic"
+is "$(grep -c 'FABulous-FPGA' "$STUB_LOG")" 1 "the generator's one attempt is the wrapper's own; no diagnostic rerun"
 
 # 3. A smoke stage fails while the script exits 0: the stage code is read.
 run_case "" STUB_SMOKE_FAIL_STAGE="mcu9t5v0 place-and-route"
@@ -272,14 +280,19 @@ is "$(j '.tkinter | [.before, .action, .after] | join(" | ")')" \
 is "$(kind_of python3-tk-install)" setup "the apt step is a setup step"
 check 'grep -q "apt-get install -y --no-install-recommends python3-tk" "$STUB_LOG"' "the documented prerequisite is what gets installed"
 
-# 5. tkinter is missing and apt fails: FABulous fails and its diagnostic keeps
-#    the generator's output.
+# 5. tkinter is missing and apt fails: the generator fails on its one attempt,
+#    the required check log keeps its error and its own exit status, the
+#    harness does not run it again, and the verdict fails (issue #315).
 run_case "" STUB_TKINTER_MISSING=1 STUB_APT_RC=100
 check '[ "$RC" -eq 1 ]' "apt failure: exit 1"
 is "$(j '.verdict.failed | join(",")')" fabulous "fabulous reported failed"
 is "$(j '.verdict.setup_failed | join(",")')" python3-tk-install "the failed apt step is reported"
-is "$(j '.verdict.diagnostics["fabulous-diagnostic"]')" 1 "diagnostic records the generator's exit code"
-check 'grep -q "ModuleNotFoundError" "$REC/logs/fabulous-diagnostic.txt"' "diagnostic keeps the generator's error"
+is "$(exit_of fabulous)" 1 "the wrapper's exit status is recorded"
+is "$(grep -c 'FABulous-FPGA' "$STUB_LOG")" 1 "the generator ran once: no second attempt for its output"
+is "$(j .verdict.diagnostics)" '{}' "no diagnostic row for the failed generator"
+check '! ls "$REC/logs/fabulous-diagnostic.txt" >/dev/null 2>&1' "no diagnostic log is written"
+check 'grep -q "ModuleNotFoundError" "$REC/logs/fabulous.txt"' "the required check log keeps the generator's error"
+check 'grep -q "^run-fabulous: generator failed (FABulous 2.2.0): exit 1$" "$REC/logs/fabulous.txt"' "the required check log keeps the generator's own exit status"
 
 # 6. The PDK setup fails: the PDK-dependent checks are skipped, not run.
 partial="$work/partial-pdk"

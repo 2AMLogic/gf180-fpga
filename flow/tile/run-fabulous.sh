@@ -10,6 +10,13 @@
 # The generator runs under a pinned PYTHONHASHSEED (the caller's value is
 # overridden): FABulous builds its tile list from a set, so without the pin
 # the tile order in the log changes with every run (issue #201).
+#
+# The generator's stdout and stderr are captured in the scratch directory. On
+# a failure its own exit status and the tail of that output go to stderr
+# before the wrapper exits 1, so a caller that keeps the wrapper's output
+# (the fleet harness: logs/fabulous.txt) holds the original failure without
+# a second run outside this guard (issue #315). On success they are
+# discarded; the record is written from the generator's own log.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,14 +26,24 @@ ver="$(sed -n "s/^FAB_PROJ_VERSION='\(.*\)'/\1/p" "$src/.FABulous/.env")"
 scratch="$(mktemp -d)" || exit 3
 trap 'rm -rf "$scratch"' EXIT
 hashseed=0
+tail_lines=60
 
 if ! cp -r "$src" "$scratch/proj"; then
   echo "run-fabulous: cannot copy vendored description" >&2
   exit 3
 fi
 ( cd "$scratch/proj" &&
-  env PYTHONHASHSEED="$hashseed" uvx --from "FABulous-FPGA==$ver" FABulous --log "$scratch/gen.log" script FABulous.tcl >/dev/null 2>&1 ) \
-  || { echo "run-fabulous: generator failed (FABulous $ver)" >&2; exit 1; }
+  env PYTHONHASHSEED="$hashseed" uvx --from "FABulous-FPGA==$ver" FABulous --log "$scratch/gen.log" script FABulous.tcl > "$scratch/gen.out" 2>&1 )
+gen_rc=$?
+if [[ $gen_rc -ne 0 ]]; then
+  if [[ -s "$scratch/gen.out" ]]; then
+    echo "run-fabulous: generator failed (FABulous $ver): exit $gen_rc; its last $tail_lines output lines:" >&2
+    tail -n "$tail_lines" "$scratch/gen.out" >&2
+  else
+    echo "run-fabulous: generator failed (FABulous $ver): exit $gen_rc; it wrote no output" >&2
+  fi
+  exit 1
+fi
 
 # Vendored files must be byte-identical after the run; files that only exist
 # in the scratch copy are generated outputs and expected. Finish the walk
