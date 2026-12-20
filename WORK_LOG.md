@@ -8,6 +8,13 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-18
+
+- **Issue #320** (closed): Make the item 5 timing summary read-only and PDK-free
+- **PR #321**: fix: read the item 5 timing summary in place, without the PDK
+- **Issue #315** (closed): Capture FABulous failure output without rerunning the generator
+- **PR #319**: fix: capture FABulous generator output in the tile wrapper
+
 ### 2026-12-17
 
 - **PR #317**: Bump Repo Skills 0.26.1 -> 0.29.20
@@ -303,10 +310,3 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 ### 2026-10-21
 
 - **PR #17**: Bump Repo Skills 0.24.3 -> 0.24.7
-
-### 2026-10-20
-
-- **PR #14**: ci: run reuse-lock vendored-file guard with a negative control
-- **PR #12**: fix: wire package.json check/test/lint scripts to the verification harness
-- **Issue #13** (closed): Wire spec/check_reuse_lock.py into CI: ADR-0002 names it the vendored-file guard but nothing runs it
-- **Issue #11** (closed): Wire or remove no-op package.json check/test/lint scripts (always-green gate)
