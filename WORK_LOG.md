@@ -8,6 +8,10 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-21
+
+- **Issue #197** (closed): Re-run flow/tile/run-fabulous.sh with the corrected input guard and commit the fresh record
+
 ### 2026-12-18
 
 - **Issue #320** (closed): Make the item 5 timing summary read-only and PDK-free
@@ -307,6 +311,3 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 - **Issue #25** (closed): T1 item 9 (testbenches shipped): wire the stamped bitstream-level testbenches into the runner and CI, then attest item 9
 - **Issue #35** (closed): Follow-on from PR #33: negative control should not pass on a compile error
 
-### 2026-10-21
-
-- **PR #17**: Bump Repo Skills 0.24.3 -> 0.24.7
