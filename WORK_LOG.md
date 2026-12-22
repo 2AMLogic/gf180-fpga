@@ -10,6 +10,11 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-22
 
+- **Issue #328** (closed): No CI job runs the cost-per-LUT4 drift gate or its regression test
+- **PR #329**: test: run cost-per-LUT4 and timing summary checks in CI
+- **Issue #143** (closed): Publish a cost-per-LUT estimate for the fabric
+- **PR #148**: Add generated cost-per-LUT4 estimate for the routed gf180mcu tile
+- **PR #327**: chore(loom): resync installed Loom to v0.20.165
 - **PR #324**: chore(loom): resync installed Loom to v0.20.164
 
 ### 2026-12-21
