@@ -21,6 +21,8 @@ slow-slow (ss) 1.62 V corners. The committed
 verification and post-layout verification as unmet. The committed LVS
 record reports a match, and [#290](../../issues/290) tracks its regeneration
 under the pinned tool version.
+Measured tile area and an estimated shuttle cost per LUT4:
+[`measurements/cost-per-lut.md`](measurements/cost-per-lut.md).
 
 **Built agent-native.** Every specification, decision record, testbench, and
 line of documentation here is produced by AI agents working from a ratified
