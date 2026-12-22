@@ -8,7 +8,13 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-22
+
+- **PR #324**: chore(loom): resync installed Loom to v0.20.164
+
 ### 2026-12-21
+
+- **Issue #162** (closed): Item 7 probe: emit per-corner SDFs from the routed tile with klt sta and run tb_logic_tile_routed SDF-annotated through klt functional-verification
 
 - **Issue #197** (closed): Re-run flow/tile/run-fabulous.sh with the corrected input guard and commit the fresh record
 

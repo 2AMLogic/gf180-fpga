@@ -12,10 +12,14 @@ OpenROAD flow.
 The tile RTL, FABulous description and bitstream-level tests are vendored from
 `sky130-fpga`. Tile DRC is clean on the curated gf180mcu deck
 ([#55](../../issues/55) closed it: 46 → 0 violations), and so is the assembled
-2×2 fabric ([#53](../../issues/53)); the PDK-native deck crosscheck
-([#23](../../issues/23)) and timing at the two ss 1.62 V corners
-([#27](../../issues/27)) are open. The graded state of every T1 item is
-in [`manifests/gf180-fpga.signoff.json`](manifests/gf180-fpga.signoff.json).
+2×2 fabric ([#53](../../issues/53)). The
+[PDK-native DRC crosscheck](../../issues/23) recorded zero violations on the
+routed tile. The [15-corner timing run](../../issues/27) found that two
+ss 1.62 V corners miss the 20 ns target. The committed
+[T1 signoff record](manifests/gf180-fpga.signoff.json) grades corner
+verification and post-layout verification as unmet. The committed LVS
+record reports a match, and [#290](../../issues/290) tracks its regeneration
+under the pinned tool version.
 
 **Built agent-native.** Every specification, decision record, testbench, and
 line of documentation here is produced by AI agents working from a ratified
