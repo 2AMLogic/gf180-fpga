@@ -8,14 +8,15 @@ logic tile and a small demonstration fabric — designed by AI agents driving
 description format, and the open-source Icarus, Yosys, nextpnr and
 OpenROAD flow.
 
-**Status: spec ratified; routed tile DRC-clean, LVS-matched and supply-ERC'd.**
+**The spec is ratified. The routed tile passes curated-deck DRC, LVS and supply ERC.**
 The tile RTL, FABulous description and bitstream-level tests are vendored from
-`sky130-fpga`. Tile DRC is clean on the curated gf180mcu deck
-([#55](../../issues/55) closed it: 46 → 0 violations), and so is the assembled
-2×2 fabric ([#53](../../issues/53)). The
-[PDK-native DRC crosscheck](../../issues/23) recorded zero violations on the
-routed tile. The [15-corner timing run](../../issues/27) found that two
-ss 1.62 V corners miss the 20 ns target. The committed
+`sky130-fpga`. The [tapcell fix](../../issues/55) reduced tile violations on
+the curated gf180mcu deck from 46 to zero, meeting [T1 item 3](../../issues/23).
+The [assembled 2×2 fabric](../../issues/53) also has zero violations
+on that deck. The PDK-native DRC crosscheck remains unrun.
+At the pre-registered 20 ns clock, the [tile timing results](measurements/characterization.md)
+show that hold passes at all 15 corners and setup fails only at the two
+slow-slow (ss) 1.62 V corners. The committed
 [T1 signoff record](manifests/gf180-fpga.signoff.json) grades corner
 verification and post-layout verification as unmet. The committed LVS
 record reports a match, and [#290](../../issues/290) tracks its regeneration
@@ -77,7 +78,10 @@ Maturity ladder: framework and port plan → tile spec ratified → tile RTL
 and fabric description passing bitstream-level tests → tile layout
 DRC/LVS-clean → tile timing characterized → demonstration fabric assembled
 and re-verified → shuttle seat → measured silicon.
-**Current position: target spec ratified; routed tile DRC-clean (curated deck), LVS-matched and supply-ERC'd, and the 2×2 fabric assembled and DRC-clean on the same deck; native-deck DRC crosscheck and ss 1.62 V timing open — see [`manifests/gf180-fpga.signoff.json`](manifests/gf180-fpga.signoff.json).**
+**Current position.** The routed tile and assembled 2×2 fabric pass curated-deck
+DRC. The tile also passes LVS and supply ERC. The PDK-native DRC crosscheck
+remains unrun. At 20 ns, the tile misses setup at the two ss 1.62 V corners
+and passes hold at all 15 corners. [T1 signoff record](manifests/gf180-fpga.signoff.json).
 
 ## Tool flow
 
