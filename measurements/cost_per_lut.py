@@ -3,6 +3,7 @@
 
     python3 -I measurements/cost_per_lut.py            # write cost-per-lut.md
     python3 -I measurements/cost_per_lut.py --check    # fail if stale
+    measurements/test-cost-per-lut.sh                  # regression net, scratch copy
 
 Reads the committed place-and-route record (`layout/records/step0-par.json`)
 for the measured tile area, and the committed routed DEF
@@ -10,6 +11,12 @@ for the measured tile area, and the committed routed DEF
 area. The shuttle price, die quantity, slot core area and LUT4 count are kept
 below as dated constants cited to their public sources, so the whole
 calculation runs offline: nothing is fetched at render time.
+
+The cross-check is enforced: the report says the record and the DEF give the
+same area per LUT4 and the same cost per LUT4 only after comparing them at the
+precision it prints. If either differs (a refreshed record beside a stale DEF,
+say), both modes name the two values on stderr and exit non-zero before the
+report is written or compared.
 
 The result is an area-proportional shuttle estimate, not a quotation.
 
@@ -67,6 +74,32 @@ def parse_def_outline(path):
     return w_dbu, h_dbu, units, w_um, h_um, w_um * h_um
 
 
+def require_agreement(checks):
+    """Exit, naming both values, unless every cross-checked pair agrees.
+
+    `checks` is a list of (quantity, precision, record_text, record_detail,
+    def_text, def_detail). The two `_text` values are the strings the report
+    prints, so the comparison is made at exactly the precision the report
+    claims agreement at -- it cannot pass at one precision and print another.
+    Every disagreement is reported before exiting, not just the first.
+    """
+    errors = [
+        f"ERROR: {RECORD_REL} and {DEF_REL} disagree on the {quantity} at"
+        f" {precision}: the record gives {record_text} ({record_detail}),"
+        f" the DEF outline gives {def_text} ({def_detail})"
+        for quantity, precision, record_text, record_detail, def_text, def_detail in checks
+        if record_text != def_text
+    ]
+    if errors:
+        errors.append(
+            f"ERROR: {OUT.relative_to(ROOT).as_posix()} not rendered: its cross-check"
+            " would state an agreement these inputs do not have. The record and"
+            " the routed DEF must describe the same routed layout; refresh"
+            " whichever is stale."
+        )
+        raise SystemExit("\n".join(errors))
+
+
 def render():
     record = json.loads(RECORD.read_text(encoding="utf-8"))
     die_area_um2 = record["die_area_um2"]
@@ -82,6 +115,27 @@ def render():
     price_per_mm2 = per_die_usd / SLOT_CORE_AREA_MM2
     cost_per_lut_usd = price_per_mm2 * area_per_lut_mm2
     cost_per_lut_def_usd = price_per_mm2 * (def_per_lut_um2 / 1e6)
+
+    # The strings the two cross-check sentences below print. Agreement is
+    # decided on them, so each sentence is only ever rendered when true.
+    area_text = f"{area_per_lut_um2:,.1f}"
+    def_area_text = f"{def_per_lut_um2:,.1f}"
+    cost_text = f"{cost_per_lut_usd:.5f}"
+    def_cost_text = f"{cost_per_lut_def_usd:.5f}"
+    require_agreement([
+        (
+            "area per LUT4", "the report's 0.1 um^2 precision",
+            f"{area_text} um^2",
+            f"die_area_um2 {die_area_um2:g} um^2 / {N_LUT4} = {area_per_lut_um2:,.3f} um^2",
+            f"{def_area_text} um^2",
+            f"outline {def_area_um2:,.3f} um^2 / {N_LUT4} = {def_per_lut_um2:,.3f} um^2",
+        ),
+        (
+            "cost per LUT4", "five decimal places",
+            f"USD {cost_text}", f"USD {cost_per_lut_usd:.8f} unrounded",
+            f"USD {def_cost_text}", f"USD {cost_per_lut_def_usd:.8f} unrounded",
+        ),
+    ])
 
     lines = [
         "# Cost per LUT4 -- routed gf180mcu tile",
@@ -132,7 +186,7 @@ def render():
         "Cross-check against the routed DEF: its outline is"
         f" {w_dbu:,} × {h_dbu:,} database units at {units:,.0f} database units/µm,",
         f"i.e. {w_um:.2f} µm × {h_um:.2f} µm = {def_area_um2:,.3f} µm². Divided by",
-        f"four: {def_per_lut_um2:,.3f} µm² -- the same {area_per_lut_um2:,.1f} µm²",
+        f"four: {def_per_lut_um2:,.3f} µm² -- the same {area_text} µm²",
         "at this report's 0.1 µm² precision.",
         "",
         "## Cost per LUT4 (estimate)",
@@ -151,7 +205,7 @@ def render():
         f" {area_per_lut_mm2:.7f} = USD {cost_per_lut_usd:.8f}, reported as"
         f" **USD {cost_per_lut_usd:.5f} per LUT4 per die**. Using the DEF-derived",
         f"area instead of the record's rounded value lands on the same USD"
-        f" {cost_per_lut_def_usd:.5f} at five decimal places.",
+        f" {def_cost_text} at five decimal places.",
         "",
         "**This is an area-proportional shuttle estimate, and it assumes the",
         "whole slot core is available for tiles.** Whole-tile packing, chip-level",
