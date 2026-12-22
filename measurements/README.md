@@ -108,11 +108,12 @@ gate compares those reports' own `provenance.input.content_hash` against the
 live `layout/` stream, so replacing the stream left every pinned hash intact and
 the gate silent. Everything else under `measurements/` sits outside that gate:
 the SPEF, `item5/extract.report.json`, the two `item5/sta-*.request.json`
-records and this README are cited by no manifest entry. `item5/summarize_sta.py --check` does regenerate-and-compare
-`item5/setup-paths.md` against the two committed reports, but nothing in CI
-invokes it, and it too reads only the reports — never the stream they were
-measured on. A re-run against `ecf5be0a…` has since landed as
-`item5-24um/` (issue #160, the measurement carve-out from #27 — see its
+records and this README are cited by no manifest entry. CI's required
+`flow-scripts` job runs `item5/summarize_sta.py --check` for both `item5/`
+and `item5-24um/`. It compares each `setup-paths.md` with a fresh summary
+of that directory's two committed reports. The script reads only the reports —
+never the stream they were measured on. A re-run against `ecf5be0a…` has since
+landed as `item5-24um/` (issue #160, the measurement carve-out from #27 — see its
 section below); these records stay as recorded, and #27 keeps the item 5
 decision and grade.
 
