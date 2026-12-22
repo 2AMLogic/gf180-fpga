@@ -355,6 +355,28 @@ measured) + the ~344 KB SPEF** for a 369-net tile, an 84.3% reduction — not
 the ~260 KB of dropping the key outright; the per-net data kept below is
 deliberate.
 
+**The 24 µm stream saves less (added 2026-12-22, issue #330).** The figures
+above are for the 369-net tile and do not carry over to the 1001-net stream
+now in `layout/`. That stream was extracted twice, once per report shape,
+in an **off-pin probe**: klt 0.10.0 with klayout 0.30.12, not the 0.9.2
+pin, with the extract options of `measurements/item5-24um/run-fleet.sh` and
+output to a scratch directory. It is a probe, not a record, and nothing
+from it is committed.
+
+| | 369-net tile (`measurements/item5/`, `7c3822b`) | 1001-net 24 µm stream (off-pin probe, klt 0.10.0, 2026-12-22) |
+| --- | --- | --- |
+| full-shape record | 4.15 MB | 9.23 MB |
+| slim record | ~650 KB, the drop list below applied by hand | 4.24 MB, written by `--report-parasitics slim` |
+| reduction | 84.3% | 54.0% |
+| SPEF beside it | ~344 KB | ~494 KB |
+
+The probe sizes are quoted to three figures because the report embeds its
+output paths, so the last bytes move with the directory it is written to.
+The SPEF and the written SPICE were byte-identical between the two shapes.
+1.56 MB of the slim record is per-net `terminals`, which this stream
+populates and the 369-net tile did not; see the correction under
+**Dropped**.
+
 **Kept** (per extract record committed with a SPEF beside it):
 
 - the top-level report outside `parasitics.nets`: the summary scalars under
@@ -370,22 +392,26 @@ deliberate.
   `capacitance_ff`, `inductance_nh`, `rc_model`, …), `by_layer` (per-layer
   R/C — not expressible in SPEF), and `integrity.capacitance` (varies per
   net).
-- a `coupling_by_layer_pair` histogram. The one thing in `coupled` the SPEF
-  does not carry is `levels`, the metal-layer pairs each coupling capacitor
-  spans (10 distinct values across all 12,354 entries in the measured
-  record) — on this repo, per-layer coupling attribution is the routing
-  density evidence, so it survives as a global histogram (each pair counted
-  once; a pair spanning several level pairs contributes its capacitance
-  divided evenly across them):
+- a `parasitics.coupling_by_layer_pair` histogram. The one thing in
+  `coupled` the SPEF does not carry is `levels`, the metal-layer pairs each
+  coupling capacitor spans (10 distinct values across all 12,354 entries in
+  the measured record) — on this repo, per-layer coupling attribution is the
+  routing density evidence, so it survives as a global histogram.
 
-  ```json
-  "coupling_by_layer_pair": {
-    "0-1": { "pairs": 1328, "cap_ff": 28.402517 },
-    "1-2": { "pairs": 3976, "cap_ff": 23.701433 },
-    "2-3": { "pairs": 1744, "cap_ff": 24.208681 },
-    "3-4": { "pairs": 53,   "cap_ff": 5.715547 }
-  }
-  ```
+  **Correction (2026-12-22, issue #330):** the 2026-11-15 text sketched this
+  histogram by hand, before any tool wrote one: keys `"0-1"`, values
+  `{"pairs", "cap_ff"}`, and a capacitor spanning several level pairs
+  divided evenly across them. No committed record carries that form, and it
+  is withdrawn. The histogram is the one `--report-parasitics slim` writes.
+  Keys are `"<lower>/<upper>"`, values are `{"count", "capacitance_ff"}`,
+  each capacitor is counted once rather than once per side, and it counts
+  **in full** in every pair it spans. The buckets can therefore sum above
+  `parasitics.cc_count` and `parasitics.total_coupling_capacitance_ff`;
+  read totals from those two scalars, not from the buckets. In the off-pin
+  probe above the four buckets `"0/1"` to `"3/4"` hold 8,929 counts against
+  a `cc_count` of 7,915, and 142.56 fF against 97.93 fF. A same-layer
+  (`lateral_levels`) capacitor would land in `"<i>/<i>"`; none occurs in
+  any committed record.
 
 **Dropped** (and why each is safe):
 
@@ -401,10 +427,21 @@ deliberate.
   `segments == []` everywhere, so every check renders the same
   `not_applicable` reason; the aggregate already lives in top-level
   `parasitics.integrity` (~300 bytes).
-- per-net `terminals` / `segments` / `pin_order` — empty under the lumped
-  model; `hub_net` is derivable by a constant rule (`<net>__par`, 369/369
-  in the measured record) and has no consumer once the RC network is cited
-  to the SPEF.
+- per-net `segments` / `pin_order` — empty under the lumped model — and
+  `terminals` **only where it is empty**; `hub_net` is derivable by a
+  constant rule (`<net>__par`, 369/369 in the measured record) and has no
+  consumer once the RC network is cited to the SPEF.
+
+  **Correction (2026-12-22, issue #330):** the 2026-11-15 text listed
+  `terminals` as dropped outright, "empty under the lumped model". That
+  held for the 369-net record (0 of 369 nets) and does not hold in general.
+  Both later records are lumped throughout and populate it: 1001 of 1001
+  nets in `measurements/item5-24um/extract.report.json`, 9,572 legs
+  (= `parasitics.r_count`), each with `device`, `terminal`, `leg_net` and
+  `resistance_ohm`. The flag keeps a populated `terminals` and drops only
+  an empty one, so this per-device leg data stays in a slim record. On
+  those nets the hub is the net itself (`hub_net == net`, 1001 of 1001),
+  not `<net>__par`; the flag drops `hub_net` either way.
 
 **Scope and obligations:**
 
@@ -416,8 +453,34 @@ deliberate.
 - A future `--distributed-rc` record (`segments` non-empty) keeps per-net
   `integrity` in full — the constant-sub-key collapse above no longer holds
   once the model is distributed.
-- Applying this to an actual record waits on a klt report-shape flag or a
-  documented post-filter; the gap is filed upstream at
-  [2AMLogic/klayout-tools#5816](https://github.com/2AMLogic/klayout-tools/issues/5816).
-  Until one of those lands, the next extract run knows the obligation exists
-  and commits the full-shape record.
+- **Applied with klt's own flag (settled 2026-12-22, issue #330):**
+  `klt extract … --parasitics --spef <spef> --report-parasitics slim`. The
+  record's shape is what that flag writes, marked
+  `parasitics.report_shape: "slim"`; this file defines no second one. The
+  flag is the upstream answer to
+  [2AMLogic/klayout-tools#5816](https://github.com/2AMLogic/klayout-tools/issues/5816),
+  and klayout-tools 0.10.0 is the first release carrying it. The pin,
+  `klayout-tools==0.9.2` (`flow/pdk.json:16`), lacks it:
+  `klt extract --help | grep -c -- --report-parasitics` prints `0` at the
+  pin and `2` at 0.10.0. This section moves no pin.
+- The flag is passed **only when all three hold**: the run has no
+  `--distributed-rc` (every net is `rc_model == "lumped"`), the SPEF the
+  run writes is committed beside the record, and the pin is 0.10.0 or
+  later. The first record that meets all three passes it, in the extract
+  command of the PR that writes it; the two existing invocations
+  (`measurements/item5-24um/run-fleet.sh`,
+  `measurements/item5-timing-iteration/run-all.sh`) are the recorded method
+  of committed records and stay as they are. **Every other record is
+  committed full-shape** (`--report-parasitics full`, the default): one
+  written at a pin without the flag, one with no SPEF beside it, and any
+  `--distributed-rc` record.
+- The flag does not meet the `--distributed-rc` obligation above. At 0.10.0
+  it slims every net entry without looking at `rc_model`, so on a
+  distributed net it drops each zero-finding `islands`, `orphan_nodes`,
+  `suspicious_resistors` and `short_candidates` block. Off-pin probe,
+  2026-12-22, the 24 µm stream with one net distributed: that net's
+  `integrity` went from six sub-keys to `capacitance` and `open`. The flag
+  does enforce the run-level half of the SPEF obligation, exiting 1 without
+  `--spef`, but it cannot know whether that SPEF is then committed. Both
+  were probed at 0.10.0 only; re-run them at the release the pin moves to
+  before relying on either.
