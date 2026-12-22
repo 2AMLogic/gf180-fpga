@@ -142,6 +142,12 @@ jobs:
         # check failed or was skipped. The five scripts under test, setup-pdk
         # and every tool are stubbed: no PDK, no network, no root.
         run: flow/pdk-check/test-run-fleet.sh
+      - name: Cost-per-LUT4 report and record/DEF agreement
+        run: measurements/test-cost-per-lut.sh
+      - name: Check item 5 setup-path summary
+        run: python3 -I measurements/item5/summarize_sta.py --check
+      - name: Check item 5 setup-path summary for the 24 µm layout
+        run: python3 -I measurements/item5/summarize_sta.py --check --reports-dir measurements/item5-24um
 
   blinky:
     # Issue #144: the documented one-command blinky demo (./flow/blinky.sh,
