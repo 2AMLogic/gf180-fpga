@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # RTL lint entry point: verilator --lint-only -Wall over rtl/**/*.v and *.sv,
-# excluding the vendored stamped copies under rtl/common/ (ADR-0002).
+# excluding the vendored stamped copies under rtl/common/ (ADR-0002). A
+# repo-owned module that instantiates a stamped tile module resolves it from
+# rtl/common/rtl as a Verilator library directory (-y): resolution only, the
+# library files are not lint inputs.
 # Passes vacuously (with a note) while rtl/ holds no HDL, so it gates the
 # first RTL PR. A missing verilator is an error, never a pass.
 set -euo pipefail
@@ -21,5 +24,5 @@ fi
 
 echo "lint_rtl: $(verilator --version)"
 echo "lint_rtl: linting ${#files[@]} file(s)"
-verilator --lint-only -Wall "${files[@]}"
+verilator --lint-only -Wall -y "$rtl/common/rtl" "${files[@]}"
 echo "lint_rtl: clean"

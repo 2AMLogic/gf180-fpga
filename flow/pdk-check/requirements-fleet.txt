@@ -1,0 +1,6 @@
+# run-fleet.sh's job venv, installed by the repo-script runner (never the
+# host): uv, because flow/klt.sh and flow/tile/run-fabulous.sh call uvx and
+# the heavy image ships none, and ciel at flow/pdk.json's installer pin, which
+# flow/setup-pdk.sh then uses directly. Bump ciel in flow/pdk.json first.
+uv
+ciel==2.6.1

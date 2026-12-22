@@ -1,0 +1,181 @@
+{
+  "schema": "gf180-fpga.pdk-check/1",
+  "job": {
+    "commit": "ba016058c495859308b0533e6e444d7680c234b9",
+    "source_tarball_sha256": "966b10259a5ff6b483510ffb8b5c1c5259ac9fe5ad9822ac99cc781e0627bb9b",
+    "synthetic_head": true,
+    "image_manifest": {
+      "schema": "eda-batch-image/1",
+      "profile": "heavy",
+      "issue": "2am-3632",
+      "built_at": "2026-11-11T19:14:18Z",
+      "pin_digest": "82dfbbbf638f934eb74099e1faff5eeca4de66352daf4cf2f89229e9f18d829f",
+      "base_ami": "ami-08b275ac6cc5dbefb",
+      "source_commit": "1329fd0b9",
+      "security": {
+        "ca_certificates": "20260816ubuntu0.24.04.2",
+        "libnss3": "2:3.98-1ubuntu0.3",
+        "distrusted_root": "emSign ECC Root CA - G3|AAA Certificate Services",
+        "eda_certifi": "2026.10.19",
+        "awscli_certifi": "2026.10.19",
+        "awscli_botocore": "1.43.62 /opt/aws-cli/lib/python3.12/site-packages/awscli/botocore/__init__.py",
+        "awscli_pyvenv_cfg": "include-system-site-packages=false",
+        "bundles": {
+          "system": {
+            "path": "/etc/ssl/certs/ca-certificates.crt",
+            "certs": 120,
+            "sha256": "e05a523d99de77c6b1f2c7b7c3af502c8378f29e6e8484358ec55f96b0972ad6"
+          },
+          "system_python": {
+            "path": "/etc/ssl/certs/ca-certificates.crt",
+            "certs": 120,
+            "sha256": "e05a523d99de77c6b1f2c7b7c3af502c8378f29e6e8484358ec55f96b0972ad6"
+          },
+          "eda_venv": {
+            "path": "/opt/eda/venv/lib/python3.12/site-packages/certifi/cacert.pem",
+            "certs": 120,
+            "sha256": "50f79f98dac192b20dbf73f35c56f0b0c557ab267ff5199d1117cc1180b70785"
+          },
+          "awscli_botocore": {
+            "path": "/opt/aws-cli/lib/python3.12/site-packages/certifi/cacert.pem",
+            "certs": 120,
+            "sha256": "50f79f98dac192b20dbf73f35c56f0b0c557ab267ff5199d1117cc1180b70785"
+          }
+        }
+      },
+      "tools": {
+        "awscli": "1.46.3",
+        "klt": "0.9.0",
+        "klt_build": "0.9.0",
+        "yosys": "0.68",
+        "openroad": "26Q4-1310-g98c6045c72",
+        "sby": "v0.70",
+        "z3": "4.8.12-3.1build1",
+        "orfs_commit": "7bf5a814e47c54ec6c64692b464d398184d99891",
+        "tool_bytes": "4209819730"
+      }
+    }
+  },
+  "tools": {
+    "pin_klt": "klayout-tools==0.9.2",
+    "klt": "klt 0.9.2",
+    "klt_bin_dir": "/root/.cache/uv/archive-v0/pX9Ie9cmgjAKq6WU/bin",
+    "klt_package": "0.9.2",
+    "pin_klayout": "klayout==0.30.12",
+    "klayout": "0.30.12",
+    "klt_python": "3.12.3",
+    "host_klt": "/usr/local/bin/klt",
+    "host_klt_version": "klt 0.9.0",
+    "yosys": "Yosys 0.68+ (git sha1 a5af9d690, Release, GNU /usr/bin/c++ 13.3.0) [github.com/The-OpenROAD-Project/yosys at HEAD]",
+    "openroad": "26Q4-1310-g98c6045c72 ",
+    "uv": "uv 0.13.8 (x86_64-unknown-linux-gnu)",
+    "python3": "Python 3.12.3",
+    "jq": "jq-1.7",
+    "git": "git version 2.43.0",
+    "pin_ciel": "2.6.1",
+    "pin_open_pdks": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "pin_fabulous": "2.2.0"
+  },
+  "pdk": {
+    "harness_pdk_root": "",
+    "route": "flow/setup-pdk.sh",
+    "root": "flow/.pdk-root",
+    "root_source": "repo",
+    "open_pdks_revision": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+    "variants": {
+      "gf180mcuA": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "gf180mcuB": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "gf180mcuC": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "gf180mcuD": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
+    }
+  },
+  "started_at": "2026-12-07T00:44:17Z",
+  "finished_at": "2026-12-07T00:45:50Z",
+  "checks": [
+    {
+      "name": "run-par",
+      "command": "layout/run-par.sh --check",
+      "exit_code": 0,
+      "wall_seconds": 0,
+      "started_at": "2026-12-07T00:44:32Z",
+      "log": "logs/run-par.txt"
+    },
+    {
+      "name": "run-lvs",
+      "command": "layout/run-lvs.sh --check",
+      "exit_code": 3,
+      "wall_seconds": 1,
+      "started_at": "2026-12-07T00:44:32Z",
+      "log": "logs/run-lvs.txt"
+    },
+    {
+      "name": "smoke",
+      "command": "flow/smoke/run-smoke.sh",
+      "exit_code": 0,
+      "wall_seconds": 68,
+      "started_at": "2026-12-07T00:44:33Z",
+      "log": "logs/smoke.txt",
+      "stages": {
+        "mcu7t5v0 synthesize": 0,
+        "mcu7t5v0 place-and-route": 0,
+        "mcu9t5v0 synthesize": 0,
+        "mcu9t5v0 place-and-route": 0
+      }
+    },
+    {
+      "name": "synth",
+      "command": "flow/tile/run-synth.sh",
+      "exit_code": 0,
+      "wall_seconds": 2,
+      "started_at": "2026-12-07T00:45:41Z",
+      "log": "logs/synth.txt"
+    },
+    {
+      "name": "fabulous",
+      "command": "flow/tile/run-fabulous.sh",
+      "exit_code": 1,
+      "wall_seconds": 4,
+      "started_at": "2026-12-07T00:45:43Z",
+      "log": "logs/fabulous.txt"
+    },
+    {
+      "name": "abutment-step",
+      "command": "layout/run-par.sh, abutment step: kbin=\"$(klt_bin_dir)\"; PATH=\"$kbin:$PATH\" \"$kbin/python\" -I layout/abut-check.py layout/logic_tile_routed.gds layout/.klt/abut",
+      "exit_code": 0,
+      "wall_seconds": 1,
+      "started_at": "2026-12-07T00:45:47Z",
+      "log": "logs/abutment-step.txt",
+      "klt_on_path": "/root/.cache/uv/archive-v0/pX9Ie9cmgjAKq6WU/bin/klt"
+    },
+    {
+      "name": "run-lvs-recheck",
+      "command": "klt lvs --check layout/records/lvs.json, under the klt version the record was made with",
+      "exit_code": 0,
+      "wall_seconds": 2,
+      "started_at": "2026-12-07T00:45:48Z",
+      "log": "logs/run-lvs-recheck.txt",
+      "diagnostic": true
+    },
+    {
+      "name": "fabulous-diagnostic",
+      "command": "tkinter probes, then the generator invocation of flow/tile/run-fabulous.sh with its output kept",
+      "exit_code": 0,
+      "wall_seconds": 0,
+      "started_at": "2026-12-07T00:45:50Z",
+      "log": "logs/fabulous-diagnostic.txt",
+      "diagnostic": true
+    }
+  ],
+  "verdict": {
+    "passed": [
+      "run-par",
+      "smoke",
+      "synth",
+      "abutment-step"
+    ],
+    "failed": [
+      "run-lvs",
+      "fabulous"
+    ]
+  }
+}

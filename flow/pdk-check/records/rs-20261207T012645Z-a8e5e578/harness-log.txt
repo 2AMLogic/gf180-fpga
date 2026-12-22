@@ -1,0 +1,26 @@
+[harness 2026-12-07T01:51:53Z] watchdog armed: unconditional poweroff in 90m
+[harness 2026-12-07T01:51:53Z] instance=i-00e0363ea603b95ea type=m7i.4xlarge az=us-east-1d ami=ami-08688417b66e0c74d lifecycle=spot
+[harness 2026-12-07T01:51:53Z] job=rs-20261207T012645Z-a8e5e578-s00 bucket=2am-batch-jobs-221082181346 prefix=jobs
+[harness 2026-12-07T01:51:53Z] watchdog armed: unconditional poweroff in 126m
+[harness 2026-12-07T01:51:53Z] aws CLI already on the image
+[harness 2026-12-07T01:51:53Z] cpu: vcpus=16 physical_cores=8
+[harness 2026-12-07T01:52:03Z] concurrency: 8 (cores_per_job=1, physical_cores=8, vcpus=16)
+[harness 2026-12-07T01:52:03Z] status=running (fetching inputs)
+[harness 2026-12-07T01:52:04Z] WARNING: PDK_ROOT unresolved (see eda-runner-env.sh's four layers)
+[harness 2026-12-07T01:52:05Z] status=running (executing)
+[harness 2026-12-07T01:52:05Z] running (timeout 1800s): RS_SRC_SHA256=dc7e6c94e6af96bbc0d7f240dc05a58409c5bd5cda3094c13533795841f806f8 bash "$EDA_INPUT_DIR/repo-script-run.sh"
+[repo-script-run 2026-12-07T01:52:14Z] running flow/pdk-check/run-fleet.sh (0 args)
+run-fleet: pdk exit=0
+run-fleet: pdk-verify exit=0
+run-fleet: run-par exit=0
+run-fleet: run-lvs exit=3
+run-fleet: run-synth-check exit=3
+run-fleet: smoke exit=0
+run-fleet: synth exit=0
+run-fleet: python3-tk-install exit=0
+run-fleet: fabulous exit=0
+run-fleet: abutment-step exit=0
+run-fleet: run-lvs-recheck exit=0
+{"passed":["run-par","smoke","synth","fabulous","abutment-step"],"failed":["run-lvs"],"skipped":[],"setup_failed":[],"informational":{"run-synth-check":3},"diagnostics":{"run-lvs-recheck":0},"ok":false}
+run-fleet: records in flow/pdk-check/records/rs-20261207T012645Z-a8e5e578
+[repo-script-run 2026-12-07T01:53:47Z] script exited 1

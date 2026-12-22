@@ -1,8 +1,6 @@
-# Source this file; it defines pdk_revision_ok(), pdk_root_select() and
-# pdk_root_resolve() -- the single place that decides which PDK root this repo
-# uses. Everything is derived from the pin in flow/pdk.json, and nothing is
-# installed host-wide. flow/setup-pdk.sh and every consumer that needs
-# $PDK_ROOT delegate here instead of baking their own flow/.pdk-root default.
+# Source this file to select and verify the PDK pinned in flow/pdk.json.
+# Flow consumers call pdk_init to export PDK_ROOT and PDK. The standalone
+# installer uses the same selection and revision checks.
 #
 # Resolution order (first match wins):
 #
@@ -31,8 +29,7 @@
 # Step 3 is a point-in-time check by necessity: $HOME/.ciel is shared with
 # sibling repos, which re-point its flat variant symlinks with their own
 # `ciel enable`. pdk_revision_ok() therefore runs against the candidate
-# immediately before it is adopted, and every consumer re-verifies on each run
-# (via setup-pdk.sh --verify).
+# immediately before it is adopted. Each consumer calls pdk_init on every run.
 #
 # No local here=... below: this file is sourced, and setup-pdk.sh /
 # layout/run-par.sh / layout/run-lvs.sh / flow/tile/run-synth.sh /
@@ -153,4 +150,20 @@ pdk_root_select() {
 pdk_root_resolve() {
   pdk_root_select || return $?
   printf '%s\n' "$PDK_ROOT_RESOLVED"
+}
+
+# Verify the selected store and export the physical root and variant to tools.
+pdk_init() {
+  local physical_root selected_variant
+  pdk_root_select || return 2
+  # Selection already verified a shared store before announcing its adoption.
+  if [[ "$PDK_ROOT_SOURCE" != shared ]] && ! pdk_revision_ok -v "$PDK_ROOT_RESOLVED"; then
+    echo "setup-pdk: FAILED: $PDK_ROOT_RESOLVED does not match flow/pdk.json" >&2
+    return 2
+  fi
+
+  # Resolve both values before changing the caller's environment.
+  physical_root="$(CDPATH='' cd -P -- "$PDK_ROOT_RESOLVED" && pwd -P)" || return 2
+  selected_variant="${PDK:-$(jq -er .smoke_variant "$PDK_PIN_FILE")}" || return 2
+  export PDK_ROOT="$physical_root" PDK="$selected_variant"
 }

@@ -2,6 +2,202 @@
 
 Chronological record of merged PRs and closed issues (maintained by the Guide role; newest first).
 
+## Archives
+
+- [2026-10](work_log/WORK_LOG_2026-10.md)
+
+## Entries
+
+### 2026-12-22
+
+- **PR #324**: chore(loom): resync installed Loom to v0.20.164
+
+### 2026-12-21
+
+- **Issue #162** (closed): Item 7 probe: emit per-corner SDFs from the routed tile with klt sta and run tb_logic_tile_routed SDF-annotated through klt functional-verification
+
+- **Issue #197** (closed): Re-run flow/tile/run-fabulous.sh with the corrected input guard and commit the fresh record
+
+### 2026-12-18
+
+- **Issue #320** (closed): Make the item 5 timing summary read-only and PDK-free
+- **PR #321**: fix: read the item 5 timing summary in place, without the PDK
+- **Issue #315** (closed): Capture FABulous failure output without rerunning the generator
+- **PR #319**: fix: capture FABulous generator output in the tile wrapper
+
+### 2026-12-17
+
+- **PR #317**: Bump Repo Skills 0.26.1 -> 0.29.20
+- **PR #314**: chore(loom): resync installed Loom to v0.20.144
+
+### 2026-12-15
+
+- **PR #313**: refactor(verification): share one verifier for the CI result checks
+- **Issue #312** (closed): Share CI result validation for the item-9 and fabric benches
+
+### 2026-12-13
+
+- **PR #308**: chore(loom): resync installed Loom to v0.20.125
+
+### 2026-12-08
+
+- **PR #307**: chore(loom): resync installed Loom to v0.20.112
+
+### 2026-12-07
+
+- **PR #306**: chore(loom): resync installed Loom to v0.20.108
+- **Issue #293** (closed): Remove layout/abut-check.py and its run-par.sh step: two committed records already hold the abutment claim, and the klt scoping gap its pin rename works around is closed upstream
+- **PR #304**: refactor: retire the standalone abutment check and its callers
+- **Issue #298** (closed): Use the klt report to select the synthesized tile netlist
+- **PR #300**: fix: select the tile netlist from the klt response path, not mtime
+- **Issue #291** (closed): Remove package.json and the item-10 check that reads it: nothing runs its pnpm aliases and check:ci is not CI
+- **PR #303**: docs: correct the pnpm check:ci description in verification/README.md
+- **Issue #297** (closed): Trim ROADMAP.md to direction: its status table and Now/Next/Blocked lists hand-mirror the graded signoff record and the generated WORK_PLAN, nothing maintains them, and 9 of the 10 issues they list as open are closed
+- **PR #302**: docs: keep the FPGA roadmap focused on sequencing
+- **PR #299**: chore(loom): resync installed Loom to v0.20.103
+- **Issue #289** (closed): Retire the cocotb half of verification/runner.py: its only test is a placeholder-adder smoke test and every bench runs in --vvp mode
+- **PR #301**: refactor(verification): retire the cocotb runner mode
+- **Issue #62** (closed): Run PDK-dependent checks after klt single-sourcing (PR #61)
+- **PR #292**: test(flow): record the batch-fleet run of the PDK-dependent checks
+- **Issue #286** (closed): Decouple the anatomy replay regression test from the parent template’s 20 ns period
+- **Issue #253** (closed): Fold signoff-write-test.yml into signoff.yml
+- **Issue #193** (closed): Replay the committed anatomy request and stage only its SPEF
+- **PR #296**: chore(loom): resync installed Loom to v0.20.101
+- **PR #287**: chore: fold the signoff write-mode test into the signoff CI job
+
+### 2026-12-06
+
+- **PR #288**: test: derive the anatomy replay fixture period from the committed request
+- **PR #284**: fix: replay the committed anatomy request, staging only its SPEF
+
+### 2026-12-05
+
+- **PR #281**: chore(loom): resync installed Loom to v0.20.92
+- **Issue #93** (closed): Decide whether par.json should pin the tapcell master (library.tapcell.master) rather than inherit klt's per-library default
+- **PR #111**: docs(spec): keep the tapcell master tool-owned, record ADR-0003
+- **PR #278**: chore(loom): resync installed Loom to v0.20.87
+
+### 2026-12-03
+
+- **PR #271**: chore(loom): resync installed Loom to v0.20.82
+- **PR #269**: chore(loom): resync installed Loom to v0.20.78
+- **Issue #262** (closed): Consolidate six open-coded PDK setup/verify/canonicalize preambles into flow/pdk-root.sh
+- **PR #265**: fix: share verified physical PDK roots across flow consumers
+- **Issue #250** (closed): Consolidate per-directory .klt/ ignore rules into root .gitignore
+- **PR #264**: chore: ignore klt scratch directories across the repository
+- **Issue #260** (closed): layout/drc/tile.drc.json drifts on the deck hash at the pinned klt 0.9.2, and no CI step runs klt drc --check
+- **PR #263**: ci: check layout DRC reports against the pinned deck
+- **Issue #53** (closed): Spec row 8 target: klt drc report on the assembled 2x2 fabric GDS (split from #23)
+- **PR #261**: feat(drc): record fabric 2x2 klt drc report, clean on curated deck
+- **Issue #254** (closed): Assemble the 2×2 GF180 demonstration fabric and publish its layout
+- **PR #258**: feat(layout): assemble the 2x2 demonstration fabric from the routed tile
+- **Issue #252** (closed): Report-path checks fail with a symlinked TMPDIR
+- **PR #257**: fix: use physical PDK paths in the smoke writer and the replay fixture
+- **Issue #248** (closed): Reuse the shared path rewrite in item 5 timing replay reports
+- **PR #251**: fix: normalize item 5 replay reports with the shared path writer
+
+### 2026-12-02
+
+- **Issue #29** (closed): T1 item 8 (characterization report): tile Fmax, area and power across the 15 corners against every spec row
+- **PR #249**: docs: characterize the routed tile across 15 timing corners
+- **Issue #28** (closed): T1 item 7 (post-layout verification): SDF-annotated gate-level re-run of the bitstream-level tests on the routed tile
+- **PR #244**: test: record post-route bitstream failures at the slow GF180 corner
+- **Issue #185** (closed): PR #148 is missing from label-filtered listings and the generated work plan
+- **Issue #208** (closed): Records for a checkout-local PDK still carry a repo-relative deck path (klt scope repo)
+- **PR #245**: fix: normalize checkout-local PDK deck provenance
+- **Issue #241** (closed): Remove dangling worktree:return script from package.json
+- **PR #242**: chore: remove the retired worktree:return package script
+- **Issue #90** (closed): Complete the item 5 file table in measurements/README.md
+- **PR #243**: docs: index item 5 setup paths and functional verification records
+- **Issue #27** (closed): T1 item 5 (corner verification): klt sta on the routed tile at all 15 mcu7t5v0 corners plus klt functional-verification of the stamped bitstream-level tests
+- **PR #240**: docs(spec): propose pipelined tile change for 20 ns timing, ADR-0007
+- **PR #63**: feat(measurements): run six plusarg-free stamped benches through klt functional-verification
+- **Issue #235** (closed): Remove dead analog-template sim/ rules and duplicate sim_build/ from .gitignore
+- **PR #237**: chore: drop dead analog rules and duplicate sim_build/ in .gitignore
+
+### 2026-12-01
+
+- **PR #228**: chore: resync installed Loom surfaces (gated docs-only fast path)
+- **Issue #227** (closed): chore: resync installed Loom surfaces (docs-only fast-path siblings missing, judge/champion role copies behind host defaults)
+
+### 2026-11-30
+
+- **PR #215**: chore: resync installed Loom surfaces
+
+### 2026-11-29
+
+- **PR #222**: fix(flow): forward [VAR=val ...] in test-pdk-root.sh helpers, retire open-coded env blocks
+- **Issue #221** (closed): Forward [VAR=val ...] in flow/test-pdk-root.sh helpers and retire five open-coded env blocks
+- **PR #218**: ci: fold report-paths and smoke-runner workflows into flow-scripts
+- **Issue #217** (closed): Fold report-paths.yml and smoke-runner.yml into verification.yml's flow-scripts job
+
+### 2026-11-28
+
+- **PR #220**: fix(flow): route the LVS record writer through report_path_rewrite
+- **Issue #219** (closed): Retire inline $PDK_ROOT sed rewrite in layout/run-lvs.sh in favor of flow/report-paths.sh
+
+### 2026-11-26
+
+- **PR #213**: fix(verification): reject bench tables that expand to no runs
+- **Issue #211** (closed): Reject empty bench tables and corpus indexes in the item-9 runner
+- **Issue #209** (closed): run-smoke.sh exits 0 and leaves empty records when klt place-and-route fails
+- **PR #210**: fix(flow): propagate smoke stage failures without truncating records
+- **Issue #205** (closed): Share the report path rewrite so checkout-local PDKs record $PDK_ROOT
+- **PR #206**: fix(flow): share the record path rewrite, $PDK_ROOT matched first
+- **Issue #201** (closed): Pin PYTHONHASHSEED in flow/tile/run-fabulous.sh so the generator record is byte-reproducible
+- **PR #204**: fix(flow): pin PYTHONHASHSEED for the FABulous generator run
+- **PR #202**: chore(flow): record the FABulous generator run under the fixed guard
+- **PR #198**: fix(flow): compare each vendored FABulous input directly before writing the generator record
+- **Issue #196** (closed): Compare vendored FABulous inputs directly before recording generator success
+- **Issue #102** (closed): Decide on bumping klt_spec 0.9.0 -> 0.9.2: it unblocks the #4986 crosscheck envelope and the #5006 Verilog-bench evidence
+- **PR #195**: chore(flow): bump klt pin to klayout-tools 0.9.2 and regenerate the signoff record
+
+### 2026-11-24
+
+- **PR #189**: chore: gitignore daemon-written .loom/account-ranking.* state
+- **Issue #188** (closed): chore: gitignore daemon-written .loom/account-ranking.* state
+- **PR #187**: ci: remove unused Verilator install and probe from Icarus verification path
+- **Issue #177** (closed): Remove unused Verilator install from the verification CI job and runner.py version probe
+- **Issue #86** (closed): Remove the superseded cocotb wiring path: runner.py --dut/--broken/--module/--toplevel and the stale verification/README.md section
+- **PR #174**: refactor(verification): drop the superseded cocotb wiring path
+- **Issue #161** (closed): Item 5: bounded timing iteration for the two failing ss 1.62 V corners (synthesis is unconstrained and place-and-route targets tt_025C_5v00)
+- **PR #167**: measurements: item5-timing-iteration — worst-path anatomy and six bounded variants at 20 ns; none closes 15/15
+- **Issue #183** (closed): Give the remaining verification.yml jobs a timeout-minutes
+- **PR #184**: ci: add timeout-minutes to remaining verification.yml jobs
+- **Issue #180** (closed): Pin the signoff-write-test runner image and give the job a timeout
+- **PR #182**: ci: pin signoff-write-test to ubuntu-24.04 and add job timeout
+- **Issue #92** (closed): Restore PDK-free CI coverage for signoff write mode
+- **PR #179**: test: run signoff write-mode sandbox test in a PDK-free workflow
+
+### 2026-11-23
+
+- **PR #176**: signoff: stop vendoring the design-evidence tier ladder (ADR-0006)
+- **Issue #89** (closed): Stop vendoring design-evidence-tiers.md: the pinned klt bundles the ladder, and the two pins have drifted (0.8.0 vs 0.9.0)
+- **PR #172**: guard(item9): fail loudly on a missing workflow and net the scan's fail-closed arms
+- **Issue #170** (closed): Item-9 guard: two new ERROR sites are unnetted and the header's site count is stale
+
+### 2026-11-22
+
+- **PR #169**: guard(item9): reject workflow-local Icarus pins and copied setup recipes
+- **Issue #158** (closed): Make the Item-9 guard reject workflow-local Icarus pins and copied setup steps
+
+### 2026-11-21
+
+- **PR #155**: ci: share one pinned Icarus build between verification and signoff
+- **Issue #154** (closed): Share the pinned Icarus build between verification and signoff
+- **PR #164**: measurements: item5-24um — 15-corner STA re-measured on the committed 24 um stream (item 5 unmet)
+- **Issue #160** (closed): Item 5: re-measure 15-corner STA (LEF-only and SPEF) on the committed 24 um-pitch tile; the records on main are bound to the superseded stream (measurement carve-out from #27)
+
+### 2026-11-20
+
+- **PR #153**: feat: one-command blinky demo from the stamped sky130-fpga flow
+- **Issue #144** (closed): A timed blinky from a clean checkout with the open flow
+
+### 2026-11-19
+
+- **PR #146**: docs(spec): defer the standalone gf180mcu configuration, record ADR-0004
+- **Issue #145** (closed): Spec question: a small standalone-FPGA configuration
+
 ### 2026-11-18
 
 - **PR #141**: ci: add merge_group trigger to signoff and verification workflows
@@ -121,23 +317,3 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 - **Issue #25** (closed): T1 item 9 (testbenches shipped): wire the stamped bitstream-level testbenches into the runner and CI, then attest item 9
 - **Issue #35** (closed): Follow-on from PR #33: negative control should not pass on a compile error
 
-### 2026-10-21
-
-- **PR #17**: Bump Repo Skills 0.24.3 -> 0.24.7
-
-### 2026-10-20
-
-- **PR #14**: ci: run reuse-lock vendored-file guard with a negative control
-- **PR #12**: fix: wire package.json check/test/lint scripts to the verification harness
-- **Issue #13** (closed): Wire spec/check_reuse_lock.py into CI: ADR-0002 names it the vendored-file guard but nothing runs it
-- **Issue #11** (closed): Wire or remove no-op package.json check/test/lint scripts (always-green gate)
-
-### 2026-10-17
-
-- **PR #8**: docs: ratify gf180mcu target spec and vendor sky130-fpga tile material
-- **PR #9**: feat: pin gf180mcu PDK and add klt flow smoke for both std-cell libraries
-- **PR #7**: feat(verification): add cocotb+Icarus harness, smoke negative control, RTL lint and CI
-- **PR #1**: chore(loom): Install Loom 0.19.1181
-- **Issue #2** (closed): Draft and ratify the target spec
-- **Issue #3** (closed): Pin the gf180mcu PDK and prove the digital flow runs on both standard-cell libraries
-- **Issue #4** (closed): Testbench harness and RTL lint skeleton: cocotb + Icarus runner, negative control, CI (T1 item 9)

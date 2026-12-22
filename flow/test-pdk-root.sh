@@ -64,7 +64,7 @@ mkstore() {
 # resolve [VAR=val ...] -> echoes "<source> <root>" from a clean environment.
 # stderr is dropped: the adoption notice is asserted separately, below.
 resolve() {
-  env -u PDK_ROOT -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" bash -c '
+  env -u PDK_ROOT -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" "$@" bash -c '
     set -euo pipefail
     source "$0"
     pdk_root_select
@@ -83,7 +83,7 @@ resolve_stderr() {
 # verify [VAR=val ...] -> runs the copied setup-pdk.sh --verify, echoes "rc=<n>" plus output
 verify() {
   local out rc=0
-  out="$(env -u PDK_ROOT -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" \
+  out="$(env -u PDK_ROOT -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" "$@" \
          "$work/flow/setup-pdk.sh" --verify 2>&1)" || rc=$?
   printf 'rc=%s\n%s\n' "$rc" "$out"
 }
@@ -129,7 +129,27 @@ notice="$(resolve_stderr)"
 grep -q "adopting the ciel store $work/home/.ciel" <<<"$notice" \
   || fail "adoption was not reported on stderr: $notice"
 
-# --verify adopts it too, and installs nothing (AC: consumers reach the PDK via --verify)
+# Consumer initialization verifies a shared store once, then exports its
+# physical path and the pinned default for tools that run in child processes.
+(
+  cd "$work"
+  unset PDK PDK_ROOT CIEL_PDK_ROOT
+  source flow/pdk-root.sh
+  default="$(jq -er .smoke_variant "$PDK_PIN_FILE")"
+  physical="$(cd "$good" && pwd -P)"
+  # Trace the verifier calls separately from the adoption notice.
+  exec 3> "$work/init.trace"
+  BASH_XTRACEFD=3
+  PS4='+ '
+  set -x
+  HOME="$work/home" pdk_init 2>"$work/init.stderr" || fail "shared store: $(cat "$work/init.stderr")"
+  set +x
+  [[ "$(grep -Ec '^\++ pdk_revision_ok ' "$work/init.trace")" == 1 ]] || fail "shared store verification count"
+  [[ "$(grep -cF "adopting the ciel store $work/home/.ciel" "$work/init.stderr")" == 1 ]] || fail "shared store adoption count"
+  bash -c '[[ "$PDK_ROOT" == "$1" && "$PDK" == "$2" ]]' _ "$physical" "$default" || fail "shared PDK exports"
+)
+
+# --verify adopts it too, and installs nothing
 out="$(verify)"
 grep -q '^rc=0$' <<<"$out" || fail "--verify did not succeed against an adopted store: $out"
 grep -q "setup-pdk: OK: $work/home/.ciel is open_pdks $rev" <<<"$out" \
@@ -160,40 +180,26 @@ grep -q "MISSING $work/flow/.pdk-root/${variants[0]}/SOURCES" <<<"$out" \
 
 # ---------------------------------------------------------------- 5. explicit PDK_ROOT wins
 ln -sfn "$good" "$work/home/.ciel"
-out="$(env -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" PDK_ROOT="$bad" bash -c '
-  set -euo pipefail
-  source "$0"; pdk_root_select; printf "%s %s\n" "$PDK_ROOT_SOURCE" "$PDK_ROOT_RESOLVED"
-' "$work/flow/pdk-root.sh" 2>/dev/null)"
+out="$(resolve "PDK_ROOT=$bad")"
 [[ "$out" == "explicit $bad" ]] || fail "explicit PDK_ROOT did not win over a good store: $out"
 
-rc=0
-out="$(env -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" PDK_ROOT="$work/empty-root" \
-       "$work/flow/setup-pdk.sh" --verify 2>&1)" || rc=$?
-[[ $rc -eq 2 ]] || fail "explicit empty root did not exit 2 (rc=$rc): $out"
+out="$(verify "PDK_ROOT=$work/empty-root")"
+grep -q '^rc=2$' <<<"$out" || fail "explicit empty root did not exit 2: $out"
 grep -q "$work/empty-root" <<<"$out" || fail "exit-2 message did not name the explicit root: $out"
 grep -q "$work/home/.ciel" <<<"$out" && fail "explicit root silently fell back to the ciel store: $out"
 
 # PDK_ROOT set but empty is unset, not a root of ""
-out="$(env -u CIEL_PDK_ROOT "HOME=$work/home" "PATH=$PATH" PDK_ROOT= bash -c '
-  set -euo pipefail
-  source "$0"; pdk_root_select; printf "%s %s\n" "$PDK_ROOT_SOURCE" "$PDK_ROOT_RESOLVED"
-' "$work/flow/pdk-root.sh" 2>/dev/null)"
+out="$(resolve PDK_ROOT=)"
 [[ "$out" == "shared $work/home/.ciel" ]] || fail "PDK_ROOT= was not treated as unset: $out"
 
 # ---------------------------------------------------------------- 6. CIEL_PDK_ROOT
-out="$(env -u PDK_ROOT "HOME=$work/home" "PATH=$PATH" CIEL_PDK_ROOT="$good" bash -c '
-  set -euo pipefail
-  source "$0"; pdk_root_select; printf "%s %s\n" "$PDK_ROOT_SOURCE" "$PDK_ROOT_RESOLVED"
-' "$work/flow/pdk-root.sh" 2>/dev/null)"
+out="$(resolve "CIEL_PDK_ROOT=$good")"
 [[ "$out" == "shared $good" ]] || fail "CIEL_PDK_ROOT was not honoured: $out"
 
 # CIEL_PDK_ROOT names the store this host uses: a bad one is not worked around
 # by trying $HOME/.ciel behind its back.
 ln -sfn "$good" "$work/home/.ciel"
-out="$(env -u PDK_ROOT "HOME=$work/home" "PATH=$PATH" CIEL_PDK_ROOT="$bad" bash -c '
-  set -euo pipefail
-  source "$0"; pdk_root_select; printf "%s %s\n" "$PDK_ROOT_SOURCE" "$PDK_ROOT_RESOLVED"
-' "$work/flow/pdk-root.sh" 2>/dev/null)"
+out="$(resolve "CIEL_PDK_ROOT=$bad")"
 [[ "$out" == "install-target $work/flow/.pdk-root" ]] \
   || fail "a bad CIEL_PDK_ROOT fell through to \$HOME/.ciel: $out"
 
@@ -232,5 +238,39 @@ grep -q '^rc=0$' <<<"$out" && fail "install mode succeeded with no PDK and a fai
 [[ -e "$work/install-attempted" ]] || fail "install mode did not attempt an install: $out"
 grep -q -- "--pdk-root $work/flow/.pdk-root" "$work/install-attempted" \
   || fail "installer was not pointed at flow/.pdk-root: $(cat "$work/install-attempted")"
+
+# ---------------------------------------------------------------- 9. failed initialization leaves caller inputs intact
+(
+  cd "$work"
+  source flow/pdk-root.sh
+  unset PDK PDK_ROOT
+  for PDK_ROOT in bad-store absent; do
+    input="$PDK_ROOT"
+    rc=0
+    pdk_init 2>"$work/init.stderr" || rc=$?
+    [[ $rc == 2 && "$PDK_ROOT" == "$input" && ! -v PDK ]] || fail "invalid root: $input"
+    grep -Eq 'REVISION MISMATCH|MISSING' "$work/init.stderr" || fail "missing diagnostic for $input"
+  done
+
+  # Verification still succeeds with just the default variant field removed.
+  jq 'del(.smoke_variant)' "$PDK_PIN_FILE" > "$work/no-default.json"
+  PDK_PIN_FILE="$work/no-default.json"
+  PDK_ROOT="good-store"
+  rc=0
+  pdk_init || rc=$?
+  [[ $rc == 2 && "$PDK_ROOT" == good-store && ! -v PDK ]] || fail "missing default published partial exports"
+
+  PDK=gf180mcuA
+  physical="$(cd "$good" && pwd -P)"
+  (
+    # A physical lookup can fail even after the store passed verification.
+    pwd() { return 1; }
+    rc=0
+    pdk_init || rc=$?
+    [[ $rc == 2 && "$PDK_ROOT" == good-store && "$PDK" == gf180mcuA ]] || fail "failed physical lookup changed inputs"
+  )
+  pdk_init
+  bash -c '[[ "$PDK_ROOT" == "$1" && "$PDK" == gf180mcuA ]]' _ "$physical" || fail "relative root or override export"
+)
 
 echo "ok"

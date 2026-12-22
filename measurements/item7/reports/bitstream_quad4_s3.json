@@ -1,0 +1,355 @@
+{
+  "schema_version": 2,
+  "engine": "icarus",
+  "hdl_toplevel": "logic_tile_routed",
+  "testbench": "tb_logic_tile_bitstream",
+  "status": "fail",
+  "test_count": 1,
+  "passed_count": 0,
+  "failed_count": 1,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "tb_logic_tile_bitstream",
+      "status": "failed",
+      "sim_time_ns": null,
+      "real_time_s": null,
+      "error_type": "VerilogBenchFailure",
+      "error_message": "fail_marker 'FAIL' found in the transcript"
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": null,
+    "results_xml": {
+      "path": null,
+      "scope": "absent",
+      "sha256": null
+    },
+    "test_log": {
+      "path": null,
+      "scope": "external",
+      "sha256": "sha256:d650c1b2550f4a5b1c30319245dc541b51bf59735f55079d790d64c2ec11f6b6"
+    },
+    "build_log": {
+      "path": null,
+      "scope": "external",
+      "sha256": "sha256:8d9eb984de3f7fe73df2549908a3a4e75e1a8adf6bca7cc7f4c65f4039b8aacc"
+    },
+    "random_seed": null,
+    "source_defines": {},
+    "plusargs": [
+      "+bin=verification/common/bitstream/corpus/quad4_s3.bin",
+      "+map=verification/common/bitstream/logic4_configmem.map",
+      "+wiring=verification/common/bitstream/corpus/quad4_s3.wiring",
+      "+design=quad4",
+      "+mutate"
+    ],
+    "initial_state": null,
+    "sdf": {
+      "file": "logic_tile_routed.ss_125C_1v62.sdf",
+      "corner": "typ",
+      "entries": "all",
+      "annotated": true,
+      "partial": true,
+      "dropped": {
+        "iopath_cond_expression": {
+          "count": 3912,
+          "reason": "Icarus Verilog's SDF parser accepts only a bare signal or a simple equality as a conditional-path condition; an operator expression (e.g. '(COND ~CLK&~D&SETN (IOPATH ...))', OpenSTA's write_sdf shape for state-dependent arcs) is 'Invalid/malformed COND' and aborts the whole annotation. Those COND-wrapped IOPATH entries were removed before annotation and counted here, and 'arcs' names every affected cell arc. The cell's unconditional arcs are kept, but the state-dependent delay detail of the dropped arcs is NOT represented in this run. Simple 'COND D' / 'COND D==1'b1' entries are left in place",
+          "arcs": [
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi211_2",
+              "from": "B",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi211_2",
+              "from": "C",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi21_1",
+              "from": "B",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi21_2",
+              "from": "B",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi22_1",
+              "from": "A1",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi22_1",
+              "from": "A2",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi22_1",
+              "from": "B1",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__aoi22_1",
+              "from": "B2",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_1",
+              "from": "I0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_1",
+              "from": "I1",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_1",
+              "from": "I2",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_1",
+              "from": "I3",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_1",
+              "from": "S0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_1",
+              "from": "S1",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_2",
+              "from": "I0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_2",
+              "from": "I1",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_2",
+              "from": "I2",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_2",
+              "from": "I3",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_2",
+              "from": "S0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux4_2",
+              "from": "S1",
+              "to": "Z"
+            }
+          ]
+        },
+        "iopath_ifnone_edge_modpath": {
+          "count": 40,
+          "reason": "The cell's own Verilog model declares this arc only through 'ifnone' edge-sensitive module paths (e.g. 'ifnone (posedge A1 => (Z:A1))', the shape gf180mcu models give XOR/XNOR inputs and MUX selects), which Icarus Verilog does not support: it discards every such path at elaboration ('sorry: ifnone with an edge-sensitive path is not supported'), so no IOPATH entry -- unqualified or edge-qualified -- can match it ('Unable to match ModPath'). Those IOPATH entries were removed before annotation and counted here, and 'arcs' names every affected cell arc. Removing them cannot change simulated timing relative to annotating them, but the listed arcs simulate with NO module-path delay at all (neither the SDF's nor the model's placeholder): their characterised cell delay is not represented in this run. An IOPATH that fails to match any other arc is left in place and still fails loudly",
+          "arcs": [
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux2_1",
+              "from": "S",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu7t5v0__mux2_2",
+              "from": "S",
+              "to": "Z"
+            }
+          ]
+        },
+        "timingcheck": {
+          "count": 4,
+          "reason": "Icarus Verilog implements SDF delay annotation (IOPATH/INTERCONNECT) but not SDF TIMINGCHECK -- every TIMINGCHECK section in the SDF is dropped, so $setup/$hold/$width checks run against the cell library's own placeholder timing, not the characterised limits in the SDF"
+        },
+        "zero_delay_bus_port_source_interconnect": {
+          "count": 370,
+          "reason": "Icarus Verilog can fail to insert an intermodpath for an INTERCONNECT entry whose source is a bit-selected top-level input port -- such an entry fails with 'Could not find intermodpath!'. Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same source is left in place and still fails loudly"
+        }
+      },
+      "renamed": [
+        {
+          "from": "g_slice[0].u_slice/_08_",
+          "to": "g_slice_0__u_slice__08_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_09_",
+          "to": "g_slice_0__u_slice__09_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_10_",
+          "to": "g_slice_0__u_slice__10_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_11_",
+          "to": "g_slice_0__u_slice__11_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_12_",
+          "to": "g_slice_0__u_slice__12_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_13_",
+          "to": "g_slice_0__u_slice__13_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_14_",
+          "to": "g_slice_0__u_slice__14_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_15_",
+          "to": "g_slice_0__u_slice__15_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_16_",
+          "to": "g_slice_0__u_slice__16_"
+        },
+        {
+          "from": "g_slice[0].u_slice/_17_",
+          "to": "g_slice_0__u_slice__17_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_08_",
+          "to": "g_slice_1__u_slice__08_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_09_",
+          "to": "g_slice_1__u_slice__09_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_10_",
+          "to": "g_slice_1__u_slice__10_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_11_",
+          "to": "g_slice_1__u_slice__11_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_12_",
+          "to": "g_slice_1__u_slice__12_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_13_",
+          "to": "g_slice_1__u_slice__13_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_14_",
+          "to": "g_slice_1__u_slice__14_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_15_",
+          "to": "g_slice_1__u_slice__15_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_16_",
+          "to": "g_slice_1__u_slice__16_"
+        },
+        {
+          "from": "g_slice[1].u_slice/_17_",
+          "to": "g_slice_1__u_slice__17_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_08_",
+          "to": "g_slice_2__u_slice__08_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_09_",
+          "to": "g_slice_2__u_slice__09_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_10_",
+          "to": "g_slice_2__u_slice__10_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_11_",
+          "to": "g_slice_2__u_slice__11_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_12_",
+          "to": "g_slice_2__u_slice__12_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_13_",
+          "to": "g_slice_2__u_slice__13_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_14_",
+          "to": "g_slice_2__u_slice__14_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_15_",
+          "to": "g_slice_2__u_slice__15_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_16_",
+          "to": "g_slice_2__u_slice__16_"
+        },
+        {
+          "from": "g_slice[2].u_slice/_17_",
+          "to": "g_slice_2__u_slice__17_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_08_",
+          "to": "g_slice_3__u_slice__08_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_09_",
+          "to": "g_slice_3__u_slice__09_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_10_",
+          "to": "g_slice_3__u_slice__10_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_11_",
+          "to": "g_slice_3__u_slice__11_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_12_",
+          "to": "g_slice_3__u_slice__12_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_13_",
+          "to": "g_slice_3__u_slice__13_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_14_",
+          "to": "g_slice_3__u_slice__14_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_15_",
+          "to": "g_slice_3__u_slice__15_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_16_",
+          "to": "g_slice_3__u_slice__16_"
+        },
+        {
+          "from": "g_slice[3].u_slice/_17_",
+          "to": "g_slice_3__u_slice__17_"
+        }
+      ]
+    }
+  }
+}

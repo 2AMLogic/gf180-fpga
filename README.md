@@ -5,17 +5,22 @@ A small open-bitstream eFPGA tile on the
 logic tile and a small demonstration fabric — designed by AI agents driving
 [klayout-tools](https://github.com/2AMLogic/klayout-tools), the
 [FABulous](https://github.com/FPGA-Research-Manchester/FABulous) fabric
-description format, and the open-source cocotb + Icarus, Yosys, nextpnr and
+description format, and the open-source Icarus, Yosys, nextpnr and
 OpenROAD flow.
 
-**Status: spec ratified; routed tile DRC-clean, LVS-matched and supply-ERC'd.**
+**The spec is ratified. The routed tile passes curated-deck DRC, LVS and supply ERC.**
 The tile RTL, FABulous description and bitstream-level tests are vendored from
-`sky130-fpga`. Tile DRC is clean on the curated gf180mcu deck
-([#55](../../issues/55) closed it: 46 → 0 violations); the PDK-native deck
-crosscheck ([#23](../../issues/23)), fabric-level DRC
-([#53](../../issues/53)) and timing at the two ss 1.62 V corners
-([#27](../../issues/27)) are open. The graded state of every T1 item is
-in [`manifests/gf180-fpga.signoff.json`](manifests/gf180-fpga.signoff.json).
+`sky130-fpga`. The [tapcell fix](../../issues/55) reduced tile violations on
+the curated gf180mcu deck from 46 to zero, meeting [T1 item 3](../../issues/23).
+The [assembled 2×2 fabric](../../issues/53) also has zero violations
+on that deck. The PDK-native DRC crosscheck remains unrun.
+At the pre-registered 20 ns clock, the [tile timing results](measurements/characterization.md)
+show that hold passes at all 15 corners and setup fails only at the two
+slow-slow (ss) 1.62 V corners. The committed
+[T1 signoff record](manifests/gf180-fpga.signoff.json) grades corner
+verification and post-layout verification as unmet. The committed LVS
+record reports a match, and [#290](../../issues/290) tracks its regeneration
+under the pinned tool version.
 Measured tile area and an estimated shuttle cost per LUT4:
 [`measurements/cost-per-lut.md`](measurements/cost-per-lut.md).
 
@@ -75,17 +80,25 @@ Maturity ladder: framework and port plan → tile spec ratified → tile RTL
 and fabric description passing bitstream-level tests → tile layout
 DRC/LVS-clean → tile timing characterized → demonstration fabric assembled
 and re-verified → shuttle seat → measured silicon.
-**Current position: target spec ratified; routed tile DRC-clean (curated deck), LVS-matched and supply-ERC'd; native-deck DRC crosscheck, fabric-level DRC and ss 1.62 V timing open — see [`manifests/gf180-fpga.signoff.json`](manifests/gf180-fpga.signoff.json).**
+**Current position.** The routed tile and assembled 2×2 fabric pass curated-deck
+DRC. The tile also passes LVS and supply ERC. The PDK-native DRC crosscheck
+remains unrun. At 20 ns, the tile misses setup at the two ss 1.62 V corners
+and passes hold at all 15 corners. [T1 signoff record](manifests/gf180-fpga.signoff.json).
 
 ## Tool flow
 
 - **Fabric description**: FABulous tile/fabric format, as in `sky130-fpga`.
-- **Verification**: cocotb + Icarus, bitstream-level tests on the simulated
+- **Verification**: Icarus Verilog, bitstream-level tests on the simulated
   fabric.
 - **Synthesis and mapping**: Yosys; nextpnr for mapping user designs onto
   the fabric.
 - **Physical design**: OpenROAD place-and-route; layout, DRC, LVS and STA
   through klayout-tools (`klt`).
+- **One-command demo**: `./flow/blinky.sh` takes a blinky from RTL to a
+  bitstream to a simulated blink, open tools only, from a clean clone — the
+  newcomer's path, with the measured wall clock and tool versions in
+  [`flow/README.md`](flow/README.md) (experimental single-tile harness; a
+  functional bitstream-level result, no timing claim).
 
 ## Repo layout
 

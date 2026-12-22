@@ -5,19 +5,30 @@ This block's T1 state is graded by `klt signoff --manifest`, not read by hand.
 - `gf180-fpga.json` — the block manifest: `block: gf180-fpga`, `kind: digital`
   (an eFPGA tile, RTL to GDS), and one evidence citation per T1 item. Items 1,
   2, 9 and 10 (attested), item 4 (`layout/records/lvs.json`, a `klt lvs` report; see `layout/README.md`), item 11 (`layout/records/erc.json` + `lvs.json` + `step0-par.json`, a compound citation; see `layout/README.md`) and item 6 (`not_applicable`: `spec.json` plus
-  `item6-na-statement.json`, no statistical row) are cited today; every other
-  item is `no_evidence` until its
-  evidence lands (tracker: #6). Each evidence PR adds its citation here and
-  regenerates the record in the same diff.
-- `design-evidence-tiers.md` — the checklist the grader parses, vendored
-  byte-identical from `2AMLogic/klayout-tools` at
-  tag `v0.8.0` (`c572046be644e0407f693f2410f3abb799d68a3a`, `docs/design-evidence-tiers.md`,
-  sha256 `a26b90262320d0fbd32b3f549a02b6300832706041797a559d8bf6bdb62efdc7`).
-  To bump it, copy the new revision over this file, update the tag and hash
-  here, and regenerate.
+  `item6-na-statement.json`, no statistical row) are cited in the manifest.
+  Item 7 cites the individual SDF bitstream reports. The run record includes
+  the paired control verdicts. [Item 7 run record](../measurements/item7/run.json)
+  Each evidence PR adds its citation here and regenerates the record in the same diff.
+- `supplemental_evidence` in `gf180-fpga.json` — citations the grader does not
+  read: `klt signoff --manifest` grades `evidence` only, so an entry here is
+  recorded, not graded, and does not change the record. It carries evidence
+  for a spec row that no T1 item grades on its own. `spec_row_8_fabric_drc`
+  cites `layout/drc/fabric.drc.json`, the `klt drc` report on the assembled
+  2×2 fabric (spec row 8 target, #53), with the fabric stream's hash as
+  `content_hash`. Item 3 stays graded on the routed tile alone
+  (`layout/drc/tile.drc.json`). Verify the citation with
+  `klt drc --check layout/drc/fabric.drc.json`. The signoff CI job runs
+  this input and deck hash check on every committed DRC report without a PDK.
+- The T1 checklist is no longer vendored here: it comes from the pinned klt
+  alone (`klt_spec` in `flow/pdk.json`), whose wheel bundles the ladder as
+  package data when `--tiers-doc` is omitted. The document is
+  [`docs/design-evidence-tiers.md` in `2AMLogic/klayout-tools`](https://github.com/2AMLogic/klayout-tools/blob/v0.9.2/docs/design-evidence-tiers.md)
+  at the tag the pin names (v0.9.2 today); the revision actually graded
+  against is identified by `source_doc` / `source_doc_content_hash` in the
+  record. Vendoring it was removed by operator ruling (2026-11-23); see
+  ADR-0006.
 - `gf180-fpga.signoff.json` — the verdict of record: the output of
-  `klt signoff --manifest manifests/gf180-fpga.json --tiers-doc
-  manifests/design-evidence-tiers.md --format json`.
+  `klt signoff --manifest manifests/gf180-fpga.json --format json`.
 - `run-signoff.sh` — regenerates the item 1, 2, 9 and 10 envelopes, the manifest's
   pins and the record; `--check` is what CI runs and fails on any drift.
 
@@ -48,7 +59,7 @@ or record. `--check` (CI) needs no PDK and is unchanged.
 
 ## klt pin
 
-The pin is the PyPI release `klayout-tools==0.9.0` (`klt 0.9.0`, tag `v0.9.0`,
-commit `5dbbad05ff42`), run via `uvx --from` the `klt_spec` in `flow/pdk.json` (see `flow/klt.sh`); `--attest`
+The pin is the PyPI release `klayout-tools==0.9.2` (`klt 0.9.2`, tag `v0.9.2`,
+commit `046ba74652fc`), run via `uvx --from` the `klt_spec` in `flow/pdk.json` (see `flow/klt.sh`); `--attest`
 (items 1, 2, 9, 10) ships in it. The committed record embeds the producing build, so regenerate
 with exactly that pin, and move the pin only together with a regenerated record.
