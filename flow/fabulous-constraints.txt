@@ -1,0 +1,19 @@
+# Pins for what the pinned FABulous (RECORDED_FABULOUS_VERSION, stamped in
+# flow/common/tool_versions.sh) pulls in on top of itself. FABulous's own pin
+# does not reach its dependencies: `fabulous-fpga==2.2.0` requires
+# `librelane>=3.0.0` with no upper bound, so uv gives a fresh venv whatever
+# librelane is newest on PyPI. librelane 3.1.0 (published 2026-12-23T17:29Z)
+# dropped librelane.steps.common_variables, which FABulous 2.2.0 imports, and
+# every fresh FABulous environment failed from then on (issue #336).
+#
+# Read by flow/blinky.sh and flow/tile/run-fabulous.sh, which hand it to uv
+# as UV_CONSTRAINT. Requirements-style, one `name==version` line per
+# dependency a result in this repo depends on. A constraint only narrows what
+# FABulous already requires; it adds nothing to the venv. It lives outside
+# flow/common/ so the stamped flow stays byte-identical to sky130-fpga
+# (ADR-0005).
+#
+# Bump together with the FABulous pin, and only with a re-run of
+# ./flow/blinky.sh and flow/tile/run-fabulous.sh: both print the version the
+# environment resolved next to this pin and refuse a run under another.
+librelane==3.0.20

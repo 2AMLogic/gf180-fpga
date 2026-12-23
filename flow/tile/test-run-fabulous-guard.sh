@@ -7,6 +7,14 @@
 # generator (issue #315) must run once and leave its exit status and the
 # tail of its output on the wrapper's stderr, and no record.
 #
+# The same harness covers the FABulous environment pin (issue #336): the
+# wrapper must run the generator under uv's constraint file for FABulous's
+# dependencies (flow/fabulous-constraints.txt, by absolute path), print the
+# librelane the environment resolved next to the recorded pin, and write no
+# record from an environment whose librelane is not the recorded one; the
+# record it does write names the resolved version and the recorded pin in its
+# header (issue #339).
+#
 #   flow/tile/test-run-fabulous-guard.sh
 #
 # The wrapper is copied into a scratch tree and the copy is the one
@@ -15,10 +23,15 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+fail() { echo "FAIL: $*" >&2; exit 1; }
 
 mkdir -p "$work/flow/tile" "$work/bin" "$work/rtl/common/fabulous/.FABulous" \
   "$work/rtl/common/fabulous/Tile"
 cp "$root/flow/tile/run-fabulous.sh" "$work/flow/tile/"
+cp "$root/flow/fabulous-constraints.txt" "$work/flow/"
+constraints="$work/flow/fabulous-constraints.txt"
+pin="$(sed -n 's/^librelane==//p' "$constraints")"
+[[ -n $pin ]] || fail "flow/fabulous-constraints.txt records no librelane== pin"
 
 # fixture vendored description: nested directories, a dotfile, an empty file
 # and a filename with spaces, so the guard's file walk covers more than the
@@ -37,19 +50,33 @@ EOF
 
 # FABulous stub: the wrapper has already copied the vendored tree to $PWD;
 # FAB_STUB_MODE decides what the "generator" does to it. Every call is
-# counted in FAB_CALL_LOG. `fail` writes 200 lines to stdout and one error
-# to stderr, then exits FAB_STUB_FAIL_RC; `quiet` exits the same way with no
-# output.
+# counted in FAB_CALL_LOG (`generator`, or `probe` for the wrapper's own
+# read-back of the environment's librelane, issue #336) and the
+# UV_CONSTRAINT it ran under is kept in FAB_CONSTRAINT_LOG. The probe answers
+# FAB_STUB_LIBRELANE, or fails with FAB_STUB_PROBE_FAIL on stderr when that
+# is set. `fail` writes 200 lines to stdout and one error to stderr, then
+# exits FAB_STUB_FAIL_RC; `quiet` exits the same way with no output.
 cat > "$work/bin/uvx" <<'EOF'
 #!/usr/bin/env bash
 set -u
 log=""
 prev=""
+what="probe"
 for a in "$@"; do
   [[ "$prev" == "--log" ]] && log="$a"
+  [[ "$prev" == FABulous-FPGA==* ]] && [[ "$a" == FABulous ]] && what="generator"
   prev="$a"
 done
-printf 'call\n' >> "${FAB_CALL_LOG:-/dev/null}"
+printf '%s\n' "$what" >> "${FAB_CALL_LOG:-/dev/null}"
+printf '%s\n' "${UV_CONSTRAINT-unset}" >> "${FAB_CONSTRAINT_LOG:-/dev/null}"
+if [[ "$what" == probe ]]; then
+  if [[ -n "${FAB_STUB_PROBE_FAIL:-}" ]]; then
+    echo "uvx stub: $FAB_STUB_PROBE_FAIL" >&2
+    exit 9
+  fi
+  echo "${FAB_STUB_LIBRELANE-3.0.20}"
+  exit 0
+fi
 printf 'INFO | Running at: %s\n' "$PWD" > "$log"
 printf '%s\n' "${PYTHONHASHSEED-unset}" > "${FAB_SEED_LOG:-/dev/null}"
 case "${FAB_STUB_MODE:-clean}" in
@@ -69,22 +96,24 @@ exit 0
 EOF
 chmod +x "$work/bin/uvx"
 
-fail() { echo "FAIL: $*" >&2; exit 1; }
 record="$work/flow/tile/records/fabulous-gen.txt"
 RUN_RC=0
 
 # run_wrapper <FAB_STUB_MODE> [the generator's exit status in the fail and
-# quiet modes]
+# quiet modes]. FAB_STUB_LIBRELANE and FAB_STUB_PROBE_FAIL reach the stub's
+# probe through the environment.
 run_wrapper() {
   local rc=0
-  rm -rf "$work/flow/tile/records" "$work/klt-calls" "$work/fab-calls"
+  rm -rf "$work/flow/tile/records" "$work/klt-calls" "$work/fab-calls" "$work/fab-constraints"
   ( cd "$work" &&
     FAB_STUB_MODE="$1" FAB_STUB_FAIL_RC="${2:-1}" FAB_CALL_LOG="$work/fab-calls" \
+    FAB_CONSTRAINT_LOG="$work/fab-constraints" \
     KLT_CALL_LOG="$work/klt-calls" \
     PATH="$work/bin:$PATH" timeout 5 bash flow/tile/run-fabulous.sh ) \
     >"$work/stdout" 2>"$work/stderr" || rc=$?
   RUN_RC=$rc
 }
+calls_of() { [[ -f "$work/fab-calls" ]] || { echo 0; return; }; grep -c "^$1\$" "$work/fab-calls" || true; }
 
 # 1. inputs byte-identical: accept, write the record, scan it
 run_wrapper clean
@@ -168,7 +197,7 @@ done
 run_wrapper fail 7
 [[ $RUN_RC -eq 1 ]] || fail "generator failure: expected exit 1, got $RUN_RC"
 [[ ! -e $record ]] || fail "generator failure: record written"
-calls="$(wc -l < "$work/fab-calls")"
+calls="$(calls_of generator)"
 [[ $calls -eq 1 ]] || fail "generator failure: the generator ran $calls times, want 1"
 grep -qx 'run-fabulous: generator failed (FABulous 2.2.0): exit 7; its last 60 output lines:' "$work/stderr" \
   || fail "generator failure: stderr does not report the generator's exit status: $(cat "$work/stderr")"
@@ -183,5 +212,68 @@ run_wrapper quiet 1
 [[ ! -e $record ]] || fail "silent generator failure: record written"
 grep -qx 'run-fabulous: generator failed (FABulous 2.2.0): exit 1; it wrote no output' "$work/stderr" \
   || fail "silent generator failure: stderr does not say the generator was silent: $(cat "$work/stderr")"
+
+# 12. the FABulous environment pin (issue #336): the generator runs under
+#     UV_CONSTRAINT, an absolute path to flow/fabulous-constraints.txt, and the
+#     wrapper prints the librelane the environment resolved next to the
+#     recorded pin; a resolved run still writes its record
+run_wrapper clean
+[[ $RUN_RC -eq 0 ]] || fail "constrained environment: expected exit 0, got $RUN_RC: $(cat "$work/stderr")"
+[[ -f $record ]] || fail "constrained environment: no record written"
+[[ "$(sort -u < "$work/fab-constraints")" == "$constraints" ]] \
+  || fail "constrained environment: uvx did not all run under UV_CONSTRAINT=$constraints: $(sort -u < "$work/fab-constraints")"
+[[ "$(calls_of probe)" -eq 1 ]] || fail "constrained environment: the environment was probed $(calls_of probe) times, want 1"
+grep -qx "run-fabulous: FABulous 2.2.0 resolves librelane $pin (recorded $pin)" "$work/stderr" \
+  || fail "constrained environment: stderr does not print the resolved librelane: $(cat "$work/stderr")"
+grep -qxF "# librelane $pin (recorded $pin, flow/fabulous-constraints.txt)" "$record" \
+  || fail "constrained environment: the record header does not name the resolved librelane and the recorded pin: $(head -n 4 "$record")"
+
+# 13. a generator failure still reports the generator's own exit status after
+#     the librelane line (the fleet keeps both in logs/fabulous.txt)
+run_wrapper fail 7
+[[ $RUN_RC -eq 1 ]] || fail "constrained failure: expected exit 1, got $RUN_RC"
+grep -q "resolves librelane $pin (recorded $pin)" "$work/stderr" || fail "constrained failure: no librelane line"
+grep -q "generator failed (FABulous 2.2.0): exit 7" "$work/stderr" || fail "constrained failure: the generator's failure is not reported"
+
+# 14. a resolved librelane off the record: the generator is not run, no
+#     record, and both versions are named
+FAB_STUB_LIBRELANE=3.1.0 run_wrapper clean
+[[ $RUN_RC -eq 3 ]] || fail "off-record librelane: expected exit 3, got $RUN_RC: $(cat "$work/stderr")"
+[[ ! -e $record ]] || fail "off-record librelane: record written"
+[[ "$(calls_of generator)" -eq 0 ]] || fail "off-record librelane: the generator ran under librelane 3.1.0"
+grep -qx "run-fabulous: FABulous 2.2.0 resolves librelane 3.1.0 (recorded $pin)" "$work/stderr" \
+  || fail "off-record librelane: stderr does not print the resolved librelane: $(cat "$work/stderr")"
+
+# 15. a librelane that cannot be read back does not stop the generator (its
+#     own failure is still the wrapper's report), but certifies no record
+FAB_STUB_PROBE_FAIL="no solution found" run_wrapper fail 7
+[[ $RUN_RC -eq 1 ]] || fail "unreadable librelane, failing generator: expected exit 1, got $RUN_RC"
+grep -qx 'run-fabulous: generator failed (FABulous 2.2.0): exit 7; its last 60 output lines:' "$work/stderr" \
+  || fail "unreadable librelane, failing generator: the generator's failure is not reported: $(cat "$work/stderr")"
+[[ ! -e $record ]] || fail "unreadable librelane, failing generator: record written"
+FAB_STUB_PROBE_FAIL="no solution found" run_wrapper clean
+[[ $RUN_RC -eq 3 ]] || fail "unreadable librelane: expected exit 3, got $RUN_RC: $(cat "$work/stderr")"
+[[ ! -e $record ]] || fail "unreadable librelane: record written"
+grep -qx "run-fabulous: FABulous 2.2.0 resolves librelane unknown (recorded $pin)" "$work/stderr" \
+  || fail "unreadable librelane: stderr does not say the version is unknown: $(cat "$work/stderr")"
+
+# 16. no constraint file, or one without the librelane pin: the generator is
+#     not run (it would run unconstrained) and no record is written
+mv "$constraints" "$constraints.part"
+run_wrapper clean
+[[ $RUN_RC -eq 3 ]] || fail "missing constraint file: expected exit 3, got $RUN_RC"
+[[ "$(calls_of generator)" -eq 0 ]] || fail "missing constraint file: the generator ran unconstrained"
+[[ ! -e $record ]] || fail "missing constraint file: record written"
+grep -q "run-fabulous: $constraints must exist and record one librelane==" "$work/stderr" \
+  || fail "missing constraint file: stderr does not name the constraint file: $(cat "$work/stderr")"
+: > "$constraints"
+run_wrapper clean
+[[ $RUN_RC -eq 3 ]] || fail "constraint file without a pin: expected exit 3, got $RUN_RC"
+[[ "$(calls_of generator)" -eq 0 ]] || fail "constraint file without a pin: the generator ran unconstrained"
+[[ ! -e $record ]] || fail "constraint file without a pin: record written"
+grep -q "run-fabulous: $constraints must exist and record one librelane==" "$work/stderr" \
+  || fail "constraint file without a pin: stderr does not name the constraint file: $(cat "$work/stderr")"
+mv -f "$constraints.part" "$constraints"
+[[ "$(sed -n 's/^librelane==//p' "$constraints")" == "$pin" ]] || fail "constraint file not restored"
 
 echo "ok"

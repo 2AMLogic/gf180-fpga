@@ -48,7 +48,12 @@ Machine class: shared dispatch worker, 16 vCPU Intel Xeon Platinum 8488C,
 Ubuntu 24.04, Python 3.12.3, fast network. The machine-readable record behind these
 figures — written by the command itself on every successful run — is
 [`records/blinky.json`](records/blinky.json); the committed copy is
-the 2026-11-20 cold run. CI
+the 2026-12-23 cold run (39 s, tools `fetched-this-run`, on the machine class
+above). Its `tools` block carries the versions in the table below and, under
+`tools.librelane`, the librelane the FABulous venv resolved (`resolved`), the
+pin it had to match (`recorded_pin`) and the file that pin lives in
+(`pin_file`), so the committed evidence names the dependency set that produced
+it without the run's log (issue #339). CI
 (`.github/workflows/verification.yml`, `blinky` job) runs the same command
 so a stale figure fails a check rather than silently drifting.
 
@@ -61,16 +66,64 @@ loaded figure was observed at load average well above the core count):
 | Cold (first run, empty `flow/build/`) | 54–64 s quiet, 133 s loaded | ~750 MB OSS CAD Suite + FABulous venv (download + network-dependent) |
 | Warm (tools cached) | 16 s quiet, 67–80 s loaded | none |
 
+The 2026-12-23 cold run behind the committed record took 39 s, below the
+quiet range above; its co-tenant load was not recorded.
+
 | Tool | Version (pinned by the stamped `flow/common/tool_versions.sh`) |
 |---|---|
 | yosys | 0.69+260 (OSS CAD Suite 2026-10-08, sha256-pinned) |
 | nextpnr-generic | nextpnr-0.11.1-54-g861c57be |
 | FABulous | 2.2.0 |
+| librelane (what FABulous 2.2.0 imports) | 3.0.20 ([`fabulous-constraints.txt`](fabulous-constraints.txt), this repo's own file; `tools.librelane` in `records/blinky.json` records the resolved version next to this pin) |
 | Icarus Verilog | 14.0 (devel) — the OSS CAD Suite build the flow unpacks and runs the benches with; the host Icarus (13.0 here) only satisfies the pre-unpack PATH check |
-| uv / python3 | 0.13.5 / 3.12.3 (host, recorded in `records/blinky.json`) |
+| uv / python3 | 0.13.9 / 3.12.3 (host, recorded in `records/blinky.json`) |
 
 The pins are verified at run time: `flow/blinky.sh` fails if the yosys or
-nextpnr it unpacks does not match the recorded version strings.
+nextpnr it unpacks does not match the recorded version strings, and it
+prints the librelane the FABulous venv resolved next to the recorded pin
+and records both in `records/blinky.json` (`tools.librelane`).
+
+### FABulous's dependencies are pinned too (issue #336)
+
+The stamped `flow/common/fabulous.sh` pins FABulous itself
+(`fabulous-fpga==2.2.0`) and nothing under it: that package requires
+`librelane>=3.0.0` with no upper bound, so uv gives a fresh venv whatever
+librelane is newest on PyPI. librelane 3.1.0 (published
+2026-12-23T17:29:51Z) dropped `librelane.steps.common_variables`, which
+FABulous 2.2.0 imports at load. Twenty minutes later the `blinky` job was
+red on PR #335 (run 51398974988, a docs-only diff); the last green run on
+`main` (`ee475da5`, 08:52Z the same day) had resolved an earlier librelane.
+Nothing tracked had changed, and a venv built by hand reproduced it.
+
+The pin now lives outside the vendored tree, in
+[`fabulous-constraints.txt`](fabulous-constraints.txt) (`librelane==3.0.20`,
+the last release that carries the module), and each wrapper that builds a
+FABulous environment hands it to uv as `UV_CONSTRAINT`:
+`flow/blinky.sh` exports it for the staged `uv pip install`, and
+`flow/tile/run-fabulous.sh` passes it to each of its `uvx` calls by absolute
+path (it runs from a scratch directory). `flow/common/` stays
+byte-identical to the sibling (ADR-0005).
+
+Each wrapper prints the librelane its environment resolved next to the
+recorded pin — `flow/blinky.sh` after the staged run, on a failure too, with
+the run's exit status kept; `flow/tile/run-fabulous.sh` on stderr before
+the generator runs, which the fleet harness keeps in `logs/fabulous.txt` —
+and neither passes a run under another: `flow/blinky.sh` drops a
+`fab-venv` kept from an earlier run whose librelane is off the record, so the
+staged flow rebuilds it (on its own it reuses a venv while only FABulous's
+own version matches its pin); `run-fabulous.sh` does not start a generator
+whose environment is known to be off it; and neither writes its record from
+one. Both records carry the librelane too (issue #339), because the log line
+expires and the committed record is the evidence: `records/blinky.json` under
+`tools.librelane` (`resolved`, `recorded_pin`, `pin_file`) and
+`records/fabulous-gen.txt` in a header line, `# librelane 3.0.20 (recorded
+3.0.20, flow/fabulous-constraints.txt)`. Bump the pin together with
+the FABulous pin and a re-run of both wrappers. Both are regression-tested
+without FABulous, in `flow/test-blinky.sh` and
+`flow/tile/test-run-fabulous-guard.sh` (CI `flow-scripts` job).
+`sky130-fpga`'s own bootstrap has the same gap (`install_fabulous_venv` in
+its `flow/install_oss_cad_suite.sh` installs the same unconstrained pin); it
+is filed there as `sky130-fpga` #471.
 
 ## Cold start (one command)
 
@@ -187,7 +240,13 @@ summary listed the tiles in that order with each tile's log block moving
 with it. The wrapper now pins `PYTHONHASHSEED=0` for the generator run
 (overriding any value exported by the caller) and records the value in the
 record header (`# PYTHONHASHSEED=0 ...`), so the tile order, and with it
-the record, is reproducible run to run.
+the record, is reproducible run to run. Since issue #339 the header also
+names the librelane the environment resolved next to the recorded pin
+(`# librelane 3.0.20 (recorded 3.0.20, flow/fabulous-constraints.txt)`), so
+the committed record names the dependency set that produced it. The
+2026-12-23 run on the pin exited 0, `klt env-provenance scan` printed
+`clean: 0 leak(s) in 1 file(s)` again, and the committed record changed by
+that one header line and nothing else.
 
 `flow/tile/attest/item1.json` is the item-1 inventory; the passing envelope is
 `flow/tile/records/item1-attest.json` (`klt signoff --attest 1 --inventory
