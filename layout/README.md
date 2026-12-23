@@ -644,7 +644,7 @@ pins reach the same net on all 654 instances. It is not a rail or PDN
 continuity check; the PDN result is the place-and-route response above.
 
 The report was made with the PDK at `$PDK_ROOT` (open_pdks `f6eeac7`, pinned in
-`flow/pdk.json`) and klt `0.9.0`. `--check` re-hashes the stream, the reference
+`flow/pdk.json`) and klt `0.9.2`. `--check` re-hashes the stream, the reference
 and the extraction deck; it does not re-run the compare.
 
 ## Supply ERC and power delivery (T1 item 11, issue #30)

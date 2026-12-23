@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "engine": "klayout",
   "layout": {
     "path": "layout/logic_tile_routed.gds",
@@ -172,7 +172,10 @@
       "lef_path": null
     }
   ],
-  "reference": "layout/logic_tile_routed_routed.v",
+  "reference": {
+    "path": "layout/logic_tile_routed_routed.v",
+    "scope": "repo"
+  },
   "top": "logic_tile_routed",
   "reference_top": "LOGIC_TILE_ROUTED",
   "reference_conversion": {
@@ -196,6 +199,7 @@
     "anchor_top_level_pins": null,
     "strict_top_level_pin_count": false,
     "compare_mos_flavour": false,
+    "ignore_mos_bulk": false,
     "supply_nets": [
       "GND",
       "VCC",
@@ -310,21 +314,18 @@
     "extracted_netlist": null
   },
   "provenance": {
-    "klt_version": "0.9.0",
-    "klt_git_commit": "5dbbad05ff42265c92a6f3d2f20d1bbcd2957d49",
-    "klt_reinstall_spec": "klayout-tools==0.9.0",
+    "klt_version": "0.9.2",
+    "klt_git_commit": "046ba74652fc096bd97071fc3237f7159dd40183",
+    "klt_reinstall_spec": "klayout-tools==0.9.2",
     "klayout_version": "0.30.12",
     "pdk": {
       "name": "gf180mcuD",
       "source": "PDK_ROOT environment variable",
-      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-      "ambiguous_sources": [
-        "search root: ~/.volare"
-      ]
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7"
     },
     "deck": {
       "name": "gf180mcu",
-      "content_hash": "sha256:cf44de63f0a5b01c1d09c4d58e0535e990aa4b070bcaae17fd3a94a67a1d97e1",
+      "content_hash": "sha256:c3f2cce49000857a3a71cb65203aabf0eb27cd0ee6b1c60e29792355c455c4b1",
       "released": true,
       "options": {
         "metal_top": "9K",
@@ -448,7 +449,31 @@
           "CFG[117]"
         ],
         "pin_count": 191,
-        "pins_truncated": true
+        "pins_truncated": true,
+        "layout_only_pins": [
+          "BEL_EN[0]",
+          "BEL_EN[1]",
+          "BEL_EN[2]",
+          "BEL_EN[3]",
+          "BEL_O[0]",
+          "BEL_O[1]",
+          "BEL_O[2]",
+          "BEL_O[3]",
+          "BEL_SR[0]",
+          "CLKNET_0_CLK",
+          "CLKNET_1_0__LEAF_CLK",
+          "CLKNET_1_1__LEAF_CLK",
+          "G_SLICE[0]_U_SLICE/FF_Q",
+          "G_SLICE[0]_U_SLICE/_00_",
+          "G_SLICE[0]_U_SLICE/_01_",
+          "G_SLICE[0]_U_SLICE/_02_",
+          "G_SLICE[0]_U_SLICE/_03_",
+          "G_SLICE[0]_U_SLICE/_04_",
+          "G_SLICE[0]_U_SLICE/_05_",
+          "G_SLICE[0]_U_SLICE/_06_"
+        ],
+        "layout_only_pin_count": 178,
+        "layout_only_pins_truncated": true
       },
       "circuit": null,
       "instance": null,
