@@ -8,8 +8,15 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-23
+
+- **PR #334**: refactor: drop unused pdk_root_resolve; README commands use pdk_init
+- **Issue #333** (closed): Remove pdk_root_resolve from flow/pdk-root.sh: no script calls it since #262, and pdk_init covers its two remaining README uses
+
 ### 2026-12-22
 
+- **PR #332**: docs: apply the extract-record convention with klt's slim flag
+- **Issue #330** (closed): Extract-record convention: apply it with klt's own `--report-parasitics slim` (in 0.10.0, absent at the 0.9.2 pin) and retire the README's hand-written shape and post-filter alternative
 - **Issue #328** (closed): No CI job runs the cost-per-LUT4 drift gate or its regression test
 - **PR #329**: test: run cost-per-LUT4 and timing summary checks in CI
 - **Issue #143** (closed): Publish a cost-per-LUT estimate for the fabric
