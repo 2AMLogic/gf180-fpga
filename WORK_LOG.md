@@ -10,6 +10,11 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-23
 
+- **PR #337**: test(lvs): regenerate the LVS record under pinned klt 0.9.2
+- **PR #340**: feat: record the resolved librelane and pin in flow records
+- **PR #338**: fix: pin FABulous's librelane in the blinky and generator wrappers
+- **Issue #290** (closed): layout/records/lvs.json is stale under the pinned klt 0.9.2 (layout/run-lvs.sh --check exits 3)
+- **Issue #336** (closed): CI: blinky job fails — FABulous 2.2.0 breaks against unpinned librelane 3.1.0 (ModuleNotFoundError: librelane.steps.common_variables)
 - **PR #334**: refactor: drop unused pdk_root_resolve; README commands use pdk_init
 - **Issue #333** (closed): Remove pdk_root_resolve from flow/pdk-root.sh: no script calls it since #262, and pdk_init covers its two remaining README uses
 
