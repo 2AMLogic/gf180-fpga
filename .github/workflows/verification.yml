@@ -120,9 +120,19 @@ jobs:
         # Regression for issue #196: run-fabulous.sh must refuse to write the
         # generator record when the (stubbed) generator edits, removes or
         # replaces a vendored input, and must accept an unchanged tree plus
-        # generated outputs. FABulous (uvx) and klt are stubbed: no network,
-        # no PDK.
+        # generated outputs. Also covers the FABulous environment pin (issue
+        # #336): the generator runs under the recorded librelane constraint or
+        # not at all. FABulous (uvx) and klt are stubbed: no network, no PDK.
         run: flow/tile/test-run-fabulous-guard.sh
+      - name: Blinky wrapper FABulous environment pin
+        # Regression for issue #336: flow/blinky.sh must hand the staged flow
+        # uv's constraint file for FABulous's dependencies, have the staged
+        # flow rebuild a fab-venv kept from an earlier run whose librelane is
+        # off the record, print the resolved librelane next to the recorded
+        # pin (after a failed staged run too), and write no record from a run
+        # under another librelane. The staged flow and every tool but python3
+        # are stubbed: no network, no download.
+        run: flow/test-blinky.sh
       - name: Check record path rewriting
         # Regression for issue #205: the record writers share one path rewrite
         # (flow/report-paths.sh) that must emit a symbolic $PDK_ROOT for a PDK
