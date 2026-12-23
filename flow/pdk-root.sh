@@ -91,7 +91,7 @@ pdk_revision_ok() {
 #   setup-pdk.sh reads PDK_ROOT_SOURCE to decide whether `ciel enable` is
 #   needed at all, which a command substitution would hide.
 # shellcheck disable=SC2034  # both globals are the cross-file contract: read by
-# flow/setup-pdk.sh (PDK_ROOT_SOURCE gates `ciel enable`) and by pdk_root_resolve.
+# flow/setup-pdk.sh (PDK_ROOT_SOURCE gates `ciel enable`) and by pdk_init.
 pdk_root_select() {
   PDK_ROOT_RESOLVED=""
   PDK_ROOT_SOURCE=""
@@ -140,16 +140,6 @@ pdk_root_select() {
   PDK_ROOT_RESOLVED="$PDK_ROOT_INSTALL_TARGET"
   PDK_ROOT_SOURCE="install-target"
   return 0
-}
-
-# pdk_root_resolve
-#   The same resolution, echoing the chosen root on stdout (any adoption notice
-#   goes to stderr). For callers that only need the path:
-#     PDK_ROOT="$(pdk_root_resolve)" || exit 2
-#     export PDK_ROOT
-pdk_root_resolve() {
-  pdk_root_select || return $?
-  printf '%s\n' "$PDK_ROOT_RESOLVED"
 }
 
 # Verify the selected store and export the physical root and variant to tools.

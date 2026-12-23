@@ -382,8 +382,7 @@ host with the pinned PDK:
 
 ```bash
 layout/assemble-fabric.sh --check            # must print match first
-source flow/pdk-root.sh; PDK_ROOT="$(pdk_root_resolve)"; export PDK_ROOT
-flow/setup-pdk.sh --verify
+source flow/pdk-root.sh && pdk_init
 source flow/klt.sh
 klt drc layout/fabric_2x2.gds --top fabric_2x2 --engine curated \
   --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json \
