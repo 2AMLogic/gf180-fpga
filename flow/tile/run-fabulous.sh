@@ -26,7 +26,9 @@
 # resolved is read back before the run, so it reaches this wrapper's stderr
 # even when the generator fails, next to the recorded pin. An environment
 # known to be off the record does not run the generator; a run whose librelane
-# is not the recorded one writes no record.
+# is not the recorded one writes no record. A record that is written carries
+# both in its header (issue #339), so the committed evidence names the
+# dependency set that produced it after the log line is gone.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -110,6 +112,7 @@ if [[ "$librelane" != "$librelane_pin" ]]; then
 fi
 mkdir -p "$here/records"
 { echo "# FABulous $ver generator run on rtl/common/fabulous (flow/tile/run-fabulous.sh)"
+  echo "# librelane $librelane (recorded $librelane_pin, flow/fabulous-constraints.txt)"
   echo "# exit 0; no vendored file differs after the run"
   echo "# PYTHONHASHSEED=$hashseed (pinned by the wrapper so the tile order in this log is reproducible)"
   sed -e "s#$scratch#<scratch>#g" -e 's#path: /[^ ]*/#path: <host>/#' "$scratch/gen.log"; } > "$here/records/fabulous-gen.txt"

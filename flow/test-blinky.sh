@@ -7,7 +7,9 @@
 #     librelane is off the record, and leave one that is on it alone,
 #   * print the librelane the staged flow resolved next to the recorded pin --
 #     after a failed staged run too, keeping that run's exit status -- and
-#   * write no record from a staged run that used another librelane.
+#   * write no record from a staged run that used another librelane, and name
+#     the resolved version and the recorded pin in the record it does write
+#     (issue #339).
 #
 #   flow/test-blinky.sh
 #
@@ -105,6 +107,11 @@ grep -qx 'constraint file: present' "$work/seen" || fail "clean stage: the const
 grep -qx "=== librelane $pin (recorded $pin, flow/fabulous-constraints.txt) ===" "$work/stdout" \
   || fail "clean stage: stdout does not print the resolved librelane: $(cat "$work/stdout")"
 [[ -f $record ]] || fail "clean stage: no record written"
+# the record names the librelane the venv resolved, the recorded pin and
+# where that pin lives, next to the other tool versions (issue #339)
+[[ "$(python3 -c 'import json,sys; l=json.load(open(sys.argv[1]))["tools"]["librelane"]; print(l["resolved"], l["recorded_pin"], l["pin_file"])' "$record")" \
+   == "$pin $pin flow/fabulous-constraints.txt" ]] \
+  || fail "clean stage: the record does not name the resolved librelane and the recorded pin: $(cat "$record")"
 
 # 2. a fab-venv kept from an earlier run whose librelane is off the record is
 #    removed before the staged flow runs, which rebuilds it

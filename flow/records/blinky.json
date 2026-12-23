@@ -1,7 +1,7 @@
 {
-  "_comment": "Written by ./flow/blinky.sh on every successful run (issue #144). The staged flow verified yosys/nextpnr against the pins at run time; the benches run under the OSS CAD Suite's iverilog (tools.iverilog; the host iverilog recorded as iverilog_host_prereq only satisfies the staged script's PATH check before the suite is unpacked). Wall clock is tool wall-clock on this machine, not a fabric timing claim.",
+  "_comment": "Written by ./flow/blinky.sh on every successful run (issue #144). The staged flow verified yosys/nextpnr against the pins at run time; tools.librelane is the version read back from the FABulous venv after the run next to the pin it was required to match (pin_file, issue #336); no record is written from a run under another (issue #339). The benches run under the OSS CAD Suite's iverilog (tools.iverilog; the host iverilog recorded as iverilog_host_prereq only satisfies the staged script's PATH check before the suite is unpacked). Wall clock is tool wall-clock on this machine, not a fabric timing claim.",
   "schema": "blinky-record/1",
-  "date_utc": "2026-11-20T08:20:23+00:00",
+  "date_utc": "2026-12-23T19:47:50+00:00",
   "command": "./flow/blinky.sh",
   "source": {
     "repo": "2AMLogic/sky130-fpga",
@@ -18,16 +18,21 @@
       "sha256": "8fa59d93d6cadbbee352077c059f2c5b72cda301e4508d9064a23d1ec11579c7"
     },
     "FABulous": "2.2.0",
+    "librelane": {
+      "resolved": "3.0.20",
+      "recorded_pin": "3.0.20",
+      "pin_file": "flow/fabulous-constraints.txt"
+    },
     "iverilog": "14.0",
     "iverilog_host_prereq": "13.0",
-    "uv": "0.13.5",
+    "uv": "0.13.9",
     "python3": "3.12.3"
   },
-  "wall_clock_s": 133,
+  "wall_clock_s": 39,
   "tool_fetch": "fetched-this-run",
   "bitstream_sha256": "bb8ce321852018754b9e81511ee891bbe28efef8734e718cc04a8aaee8bf6a98",
   "machine": {
-    "os": "Linux-7.0.0-1014-aws-x86_64-with-glibc2.39",
+    "os": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
     "cpu": "x86_64",
     "nproc": 16
   }
