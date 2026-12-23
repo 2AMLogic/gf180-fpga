@@ -11,7 +11,9 @@
 # wrapper must run the generator under uv's constraint file for FABulous's
 # dependencies (flow/fabulous-constraints.txt, by absolute path), print the
 # librelane the environment resolved next to the recorded pin, and write no
-# record from an environment whose librelane is not the recorded one.
+# record from an environment whose librelane is not the recorded one; the
+# record it does write names the resolved version and the recorded pin in its
+# header (issue #339).
 #
 #   flow/tile/test-run-fabulous-guard.sh
 #
@@ -223,6 +225,8 @@ run_wrapper clean
 [[ "$(calls_of probe)" -eq 1 ]] || fail "constrained environment: the environment was probed $(calls_of probe) times, want 1"
 grep -qx "run-fabulous: FABulous 2.2.0 resolves librelane $pin (recorded $pin)" "$work/stderr" \
   || fail "constrained environment: stderr does not print the resolved librelane: $(cat "$work/stderr")"
+grep -qxF "# librelane $pin (recorded $pin, flow/fabulous-constraints.txt)" "$record" \
+  || fail "constrained environment: the record header does not name the resolved librelane and the recorded pin: $(head -n 4 "$record")"
 
 # 13. a generator failure still reports the generator's own exit status after
 #     the librelane line (the fleet keeps both in logs/fabulous.txt)
