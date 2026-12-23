@@ -31,6 +31,16 @@
 # bitstream sha256 -- the machine-readable record behind flow/README.md's
 # figures.
 #
+# FABulous's own dependencies are pinned here, not in the stamped flow
+# (issue #336): flow/common/fabulous.sh pins FABulous alone and lets uv
+# resolve the rest at install time, so a fresh venv took whatever librelane
+# was newest on PyPI -- 3.1.0 (2026-12-23) dropped a module FABulous 2.2.0
+# imports, and this demo went red on every fresh environment. The pins live
+# in flow/fabulous-constraints.txt and reach the staged install as uv's
+# constraint file (UV_CONSTRAINT); nothing vendored changes. This wrapper
+# prints the librelane the staged flow resolved next to the recorded pin --
+# after a failure too -- and writes no record from a run under another.
+#
 # Prerequisites on PATH (checked, never skipped): bash, python3 (with
 # tkinter: FABulous imports it at load), uv, curl, tar, sha256sum, timeout,
 # iverilog, vvp. Nothing is installed host-wide.
@@ -48,6 +58,14 @@ for t in python3 uv curl tar sha256sum timeout iverilog vvp; do
         exit 2
     }
 done
+# The FABulous environment pins (issue #336) are a prerequisite like the
+# tools: without them the staged flow would build an unconstrained venv.
+FAB_CONSTRAINTS="$ROOT/flow/fabulous-constraints.txt"
+librelane_pin="$(sed -n 's/^librelane==//p' "$FAB_CONSTRAINTS" 2>/dev/null)" || librelane_pin=""
+if [[ -z "$librelane_pin" ]]; then
+    echo "error: $FAB_CONSTRAINTS must exist and record librelane==<version>; blinky NOT RUN" >&2
+    exit 2
+fi
 
 # --- staging tree: the sibling layout over this repo's stamped files -------
 # design/rtl and design/fabulous map whole-directory; sim/ splits across
@@ -79,8 +97,41 @@ ln -sfn "$DL" "$STAGE/flow/build/dl"
 source "$ROOT/flow/common/tool_versions.sh"   # pins only; prints nothing
 FETCHED=0
 [[ -f "$DL/$RECORDED_OSS_CAD_TARBALL" ]] || FETCHED=1
+
+# --- FABulous environment pins (issue #336) ----------------------------------
+# The staged flow installs FABulous with `uv pip install` but pins FABulous
+# alone; the constraint file pins the dependencies a result here depends on.
+# Absolute path: the staged scripts change directory.
+export UV_CONSTRAINT="$FAB_CONSTRAINTS"
+FAB_VENV="$STAGE/flow/build/fab-venv"
+librelane_of() {  # $1 = a venv: the librelane in it, or "unknown"
+    [[ -x "$1/bin/python" ]] || { echo unknown; return; }
+    "$1/bin/python" -c 'import importlib.metadata as m; print(m.version("librelane"))' 2>/dev/null || echo unknown
+}
+# The staged flow reuses a venv while FABulous's own version matches its pin,
+# so one kept from an earlier run would keep the librelane it was built with:
+# drop it, and the staged flow rebuilds it under the constraint.
+earlier="$(librelane_of "$FAB_VENV")"
+if [[ -d "$FAB_VENV" && "$earlier" != "$librelane_pin" ]]; then
+    echo "rebuilding flow/build/stage/flow/build/fab-venv: it kept librelane $earlier, recorded $librelane_pin"
+    rm -rf "$FAB_VENV"
+fi
+
 SECONDS=0
-"$STAGE/flow/blinky.sh"
+blinky_rc=0
+"$STAGE/flow/blinky.sh" || blinky_rc=$?
+# The staged flow keeps flow/fabulous.sh's own banner (the FABulous pin) in
+# flow/build/, so the resolved librelane is reported here -- after a failure
+# too: this line is what explains a broken FABulous.
+librelane="$(librelane_of "$FAB_VENV")"
+echo "=== librelane $librelane (recorded $librelane_pin, flow/fabulous-constraints.txt) ==="
+if [[ "$blinky_rc" -ne 0 ]]; then
+    exit "$blinky_rc"
+fi
+if [[ "$librelane" != "$librelane_pin" ]]; then
+    echo "error: the staged flow ran with librelane $librelane, not the recorded $librelane_pin (flow/fabulous-constraints.txt); no record written" >&2
+    exit 1
+fi
 
 # --- record (committed evidence: flow/records/blinky.json) -----------------
 python3 - "$ROOT" "$STAGE" "$SECONDS" "$FETCHED" "$RECORDED_YOSYS_VERSION" \
