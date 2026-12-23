@@ -329,8 +329,7 @@ To re-emit the SDF, use the same OpenROAD build and run the following in Bash.
 
 ```bash
 source flow/klt.sh
-source flow/pdk-root.sh
-export PDK_ROOT="$(pdk_root_resolve)"
+source flow/pdk-root.sh && pdk_init
 klt sta measurements/item7/sta.request.json --pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json > "$scratch/sta.json"
 sdf=$(jq -er '.corners[0].sdf.path' "$scratch/sta.json")
 sha256sum "$sdf"
