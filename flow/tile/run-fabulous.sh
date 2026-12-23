@@ -17,12 +17,39 @@
 # (the fleet harness: logs/fabulous.txt) holds the original failure without
 # a second run outside this guard (issue #315). On success they are
 # discarded; the record is written from the generator's own log.
+#
+# FABulous's own dependencies are pinned too (issue #336): `uvx --from`
+# resolves them to whatever is newest on PyPI, and librelane 3.1.0 dropped a
+# module FABulous 2.2.0 imports. flow/fabulous-constraints.txt is handed to
+# both uvx calls as uv's constraint file, by absolute path because the
+# generator runs from a scratch directory. The librelane the environment
+# resolved is read back before the run, so it reaches this wrapper's stderr
+# even when the generator fails, next to the recorded pin. An environment
+# known to be off the record does not run the generator; a run whose librelane
+# is not the recorded one writes no record. A record that is written carries
+# both in its header (issue #339), so the committed evidence names the
+# dependency set that produced it after the log line is gone.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/../klt.sh" || exit 2
 src="$here/../../rtl/common/fabulous"
 ver="$(sed -n "s/^FAB_PROJ_VERSION='\(.*\)'/\1/p" "$src/.FABulous/.env")"
+constraints="$(cd "$here/.." && pwd)/fabulous-constraints.txt"
+librelane_pin="$(sed -n 's/^librelane==//p' "$constraints" 2>/dev/null)"
+if [[ -z "$librelane_pin" ]]; then
+  echo "run-fabulous: $constraints must exist and record one librelane==<version> pin (issue #336)" >&2
+  exit 3
+fi
+# The probe and the generator are the same `--from` request under the same
+# constraint, so uv hands both one environment.
+librelane="$(env UV_CONSTRAINT="$constraints" uvx --quiet --from "FABulous-FPGA==$ver" \
+  python -I -c 'import importlib.metadata as m; print(m.version("librelane"))')" || librelane=""
+echo "run-fabulous: FABulous $ver resolves librelane ${librelane:-unknown} (recorded $librelane_pin)" >&2
+if [[ -n "$librelane" && "$librelane" != "$librelane_pin" ]]; then
+  echo "run-fabulous: generator NOT RUN under librelane $librelane, which is not the recorded $librelane_pin ($constraints)" >&2
+  exit 3
+fi
 scratch="$(mktemp -d)" || exit 3
 trap 'rm -rf "$scratch"' EXIT
 hashseed=0
@@ -33,7 +60,7 @@ if ! cp -r "$src" "$scratch/proj"; then
   exit 3
 fi
 ( cd "$scratch/proj" &&
-  env PYTHONHASHSEED="$hashseed" uvx --from "FABulous-FPGA==$ver" FABulous --log "$scratch/gen.log" script FABulous.tcl > "$scratch/gen.out" 2>&1 )
+  env PYTHONHASHSEED="$hashseed" UV_CONSTRAINT="$constraints" uvx --from "FABulous-FPGA==$ver" FABulous --log "$scratch/gen.log" script FABulous.tcl > "$scratch/gen.out" 2>&1 )
 gen_rc=$?
 if [[ $gen_rc -ne 0 ]]; then
   if [[ -s "$scratch/gen.out" ]]; then
@@ -79,8 +106,13 @@ if [[ $changed -ne 0 ]]; then
   echo "run-fabulous: vendored description changed under FABulous $ver" >&2
   exit 3
 fi
+if [[ "$librelane" != "$librelane_pin" ]]; then
+  echo "run-fabulous: generator ran with librelane ${librelane:-unknown}, not the recorded $librelane_pin: no record written" >&2
+  exit 3
+fi
 mkdir -p "$here/records"
 { echo "# FABulous $ver generator run on rtl/common/fabulous (flow/tile/run-fabulous.sh)"
+  echo "# librelane $librelane (recorded $librelane_pin, flow/fabulous-constraints.txt)"
   echo "# exit 0; no vendored file differs after the run"
   echo "# PYTHONHASHSEED=$hashseed (pinned by the wrapper so the tile order in this log is reproducible)"
   sed -e "s#$scratch#<scratch>#g" -e 's#path: /[^ ]*/#path: <host>/#' "$scratch/gen.log"; } > "$here/records/fabulous-gen.txt"
