@@ -508,7 +508,10 @@ the limits.
 `logic_tile_routed.gds` (stream hash pinned, generator `layout/run-par.sh`,
 regenerated hash taken after `run-par.sh --check` returned `match`). It is
 cited from `manifests/gf180-fpga.json`; `manifests/run-signoff.sh --check`
-reports item 2 `met` (klt pin `klayout-tools==0.9.0`).
+reports item 2 `met`. The klt that produced the envelope is the one the
+envelope records, `provenance.klt_version`; that version is deliberately not
+restated here, because a pin bump rewrites the envelope and not the prose
+beside it.
 
 Where the claim is checked: the `signoff` CI job re-attests from the committed
 stream only (it has no PDK checkout or OpenROAD), so it proves the envelope
