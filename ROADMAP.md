@@ -15,9 +15,14 @@ define the T1 criteria.
   the 20 ns target across all 15 library corners. For a revised tile, run the
   SDF-annotated gate-level benches at the binding corner before updating the
   characterization report.
-- **Full SPEF annotation.** Trace the slice-internal net names from extraction
-  through the timing reader to find where annotation is lost before relying on
-  extracted delays for those nets.
+- **Full SPEF annotation.** Traced (#347): the extract ran without klt's
+  `--def-pins`, so 36 slice nets were renamed in the SPEF and 333 of 369 nets
+  annotated. With the flag all 369 annotate and the typical corner
+  `tt_025C_1v80` fails at `-0.56 ns` (`measurements/item5-24um-fullspef/`).
+  Extracts now pass the flag and `measurements/check_spef_annotation.py`
+  gates every record. Still sequenced: re-emit the item 7 SDF from a fully
+  annotated STA before relying on its timed benches, and time any revised
+  tile with the flag.
 - **Utilization and metal stack.** Use the step-0 route with compliant tapcell
   spacing as the baseline for a utilization sweep. Claim the four-metal
   `gf180mcuB` stretch only after the tile closes on that stack.
