@@ -8,6 +8,14 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-24
+
+- **PR #349**: feat(stepa): build and time the ADR-0007 Step A two-stage tile
+- **PR #348**: fix(measurements): extract SPEF with --def-pins so all 369 nets annotate
+- **PR #345**: chore(loom): resync installed Loom to v0.20.176
+- **Issue #346** (closed): Build and time the two-stage pipelined tile from ADR-0007 Step A
+- **Issue #347** (closed): Find why 36 slice nets lose their extracted parasitics in the timing run
+
 ### 2026-12-23
 
 - **PR #343**: docs(layout): cite the item 2 envelope instead of a klt pin
