@@ -178,6 +178,31 @@ jobs:
       - name: Check item 5 setup-path summary for the 24 µm layout
         run: python3 -I measurements/item5/summarize_sta.py --check --reports-dir measurements/item5-24um
 
+  stepa-tile:
+    # ADR-0007 Step A two-stage tile (issue #346): the stamped bitstream
+    # streams run on rtl/stepa/logic_tile_routed_2stage.v through the adapted bench
+    # verification/stepa/tb_logic_tile_2stage_bitstream.v, with its negative
+    # controls (the unpipelined stamped tile on every run; bel_en left one cycle
+    # early on the regbel runs). Exits 0 only if every adapted test passes AND
+    # each control fails at simulation. Also checks that the Step A timing
+    # summary is regenerated from the committed records it restates.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-icarus
+      - name: Two-stage tile bitstream bench (ADR-0007 Step A) with negative controls
+        run: python3 -I verification/runner.py --vvp verification/stepa/benches.json
+      - name: Assert two-stage tile results and negative controls
+        run: python3 -I verification/check_result.py verification/stepa/sim_build/result.json
+      - name: ADR-0007 Step A summary matches its records
+        run: python3 -I measurements/item5-stepa/summarize.py --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-result
+          path: verification/**/sim_build/result.json
+
   blinky:
     # Issue #144: the documented one-command blinky demo (./flow/blinky.sh,
     # the same command flow/README.md documents): RTL -> bitstream ->

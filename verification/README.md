@@ -134,6 +134,39 @@ assembly configurations are hand-composed, not nextpnr-mapped (see
 `layout/README.md`, "Bitstream evidence on the assembly", for what that
 leaves unverified).
 
+## Two-stage tile bench (ADR-0007 Step A, issue #346)
+
+```sh
+verification/stepa/run.sh                                                  # bench + negative controls, refreshes stepa/records/
+python3 -I verification/runner.py --vvp verification/stepa/benches.json
+```
+
+`stepa/tb_logic_tile_2stage_bitstream.v` is the stamped
+`common/tb_logic_tile_bitstream.v` adapted to `rtl/stepa/logic_tile_routed_2stage.v`
+and run on the stamped streams, config map and wiring manifests, which are
+not edited. Its header lists every change against the stamped bench: the
+latency (each vector is settled 2 clocks per BEL of the longest pad-to-pad
+path, and the outputs are checked to still be the previous vector's after the
+first clock), the control ties the mandatory register forces on BELs the
+stamped mapping programs as combinational (EN held at 1, SR at 0 when no BEL
+is registered: harness constants, printed per tie, with any re-targeted EN or
+SR select reported in `CFG_TIED=`), a back-to-back enable check whose model is
+cycle-accurate, and the `reg_sel` flip of the stamped mutation rule, dropped
+and named because the bit has no effect on this tile. A BEL whose unused LUT
+input is the loopback of its own output makes the two-register tile index its
+truth table with an X indefinitely, so the harness settles once with the
+loopbacks at 0 before any check and between perturbations.
+
+`stepa/benches.json` is its table: the 15 corpus cases, `top_io` and
+`top_reg`, and the four `regbel` cases a second time under the second control.
+Every run's negative control is the stamped unpipelined composition under the
+two-stage module name (`stepa/negative_control/unpipelined_as_2stage.v`); the
+`regbel` runs repeat with the tile whose `bel_en` reaches the output register
+one cycle early (`stepa/negative_control/logic_tile_routed_2stage_en_early.v`),
+which the back-to-back check catches. All of them must fail at simulation.
+`stepa/records/` holds the committed evidence (runner verdict and transcript);
+CI runs the table in the `stepa-tile` job of `verification.yml`. No PDK.
+
 ## RTL lint
 
 `lint_rtl.sh [dir]` runs `verilator --lint-only -Wall` over every `.v`/`.sv`
