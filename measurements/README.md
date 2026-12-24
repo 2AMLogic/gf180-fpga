@@ -255,6 +255,82 @@ any other exclusion.
 
 `manifests/gf180-fpga.json` entry `"5"` cites these two graded reports.
 
+**The SPEF annotation here is partial — 333 of 369 nets — because this
+directory's extract ran without `--def-pins`.** The cause, the fix and the
+fully annotated re-run are in `item5-24um-fullspef/` (next section, issue
+#347). These records stay as recorded: the manifest pins the two graded
+reports and `item7/inputs.sha256` pins the SPEF. `run-fleet.sh` now passes
+`--def-pins`, so a re-run of it would **not** reproduce them byte for byte.
+
+## item5-24um-fullspef/ — item 5 with every net annotated (issue #347)
+
+Same stream, same pre-registered constraints, same 15 corners as
+`item5-24um/`; the only change is `--def-pins layout/logic_tile_routed.def`
+on the extract, which keeps every net under its DEF name. klt `0.9.2`,
+OpenROAD `26Q3-1510-g6cb3f2b704`, 2026-12-24, by `run.sh` in that directory
+(three minutes on a dispatch host; unchanged on the fleet's heavy image).
+The narrative record is [`item5-24um-fullspef/findings.md`](item5-24um-fullspef/findings.md).
+
+| File | What |
+| --- | --- |
+| `item5-24um-fullspef/extract.report.json`, `item5-24um-fullspef/logic_tile_routed.spef` | `klt extract --deck gf180mcu --parasitics --spef --def-net-names --def-net-connections --def-pins`, full-shape record (convention below) |
+| `item5-24um-fullspef/sta-control-spef.{request,report}.json` | `klt sta`, 15 corners, reading the **committed** `item5-24um` SPEF on this engine: reproduces the committed report bit for bit on slack, TNS and hold at all 15 corners, so the deltas are the SPEF's alone |
+| `item5-24um-fullspef/sta-spef.{request,report}.json` | `klt sta`, 15 corners, the re-extracted SPEF: **369 of 369 nets, 0 reader warnings, 0 unannotated, 0 partially unannotated drivers** at every corner |
+| `item5-24um-fullspef/sta-noncfg-spef.{request,report}.json` | diagnostic as in `item5-24um/`: the three failing corners with every `cfg[*]` input false-pathed |
+| `item5-24um-fullspef/lost-nets.json` | the 36 nets with their spelling in the DEF, the routed netlist, the committed SPEF, the committed report's missing sample and the re-extracted SPEF |
+| `item5-24um-fullspef/reader-warnings.json` | per corner, both runs: `read_spef` warnings by OpenSTA code and message shape, read from the retained OpenROAD log |
+| `item5-24um-fullspef/comparison.json` | per corner: committed LEF-only, committed partial SPEF, control, full SPEF, deltas |
+| `item5-24um-fullspef/annotation-check.json` | `measurements/check_spef_annotation.py` on both pairs: the committed pair fails, this pair passes |
+
+### Result (2026-12-24)
+
+- **Item 5 is still not met, at one more corner.** Setup passes at 12 of 15
+  corners, not 13: `tt_025C_1v80` was the tightest passing corner at
+  `+2.11697 ns` and is `-0.56155 ns` (16 endpoints) fully annotated.
+  `ss_125C_1v62` is `-31.7431 ns` (was `-25.9176`), `ss_n40C_1v62`
+  `-30.7217 ns` (was `-24.5025`). Hold is unchanged (min `+0.03971 ns`).
+- **The partial-annotation numbers were optimistic at every corner**, by
+  `0.5795` to `6.2192` ns of worst setup slack. That is the measured effect
+  of the parasitics the committed run dropped, not a bound.
+- **Cause:** without `--def-pins`, klt writes every labelled net as a
+  top-level `*PORTS` entry (369 against the DEF's 193 pins) and gives the
+  36 nets whose DEF name contains a `.` their SPICE-safe name (`.` → `_`)
+  in the SPEF; OpenSTA discards those 36 `*D_NET` blocks (36 × `STA-1650`)
+  and every `*CAP` row naming a promoted net by its bare port name (1,000 ×
+  `STA-1656` printed, then the 1,000-message limit; 3,344 such rows exist),
+  leaving 140 drivers partially annotated. The committed extract report
+  carried klt's own warning naming the missing flag. The 1,037 reader
+  warnings are 36 + 1,000 + 1 limit notice.
+- The manifest still grades item 5 from `item5-24um/`'s partial-annotation
+  reports; the grade (`unmet`) does not move. `item7/`'s SDF and
+  `item5-timing-iteration/`'s `v6` and anatomy SPEF reports carry the same
+  partial annotation and are not re-run here (findings.md, "What still
+  carries the partial annotation").
+
+### The gate
+
+`measurements/check_spef_annotation.py` fails when any net lacks parasitics:
+statically, when a DEF net has no `*D_NET` block with a `*CAP` row, or
+`*PORTS` is not the DEF's `PINS`; per report, when any corner is short of
+full annotation, has an unannotated, partially unannotated or floating
+driver, a `read_spef` reader warning, or is not bound to the DEF's sha256.
+It names the net. `measurements/test-check-spef-annotation.sh` is its
+hermetic regression net (a removed block, an emptied block, a doctored
+report, the committed partial record, a mis-bound report), and CI's
+`flow-scripts` job runs both the net and the check on this directory.
+
+```bash
+python3 -I measurements/check_spef_annotation.py --def layout/logic_tile_routed.def \
+  --spef measurements/item5-24um-fullspef/logic_tile_routed.spef \
+  --report measurements/item5-24um-fullspef/sta-spef.report.json
+```
+
+**Every SPEF-producing extract in this repo now passes `--def-pins`**
+(`item5-24um/run-fleet.sh`, `item5-timing-iteration/run-all.sh`, and this
+directory's `run.sh`), and every SPEF-annotated STA record should be run
+through the check before it is cited: a SPEF that reads cleanly can still
+annotate a fraction of the design.
+
 ## item5-timing-iteration/ — bounded timing iteration (issue #161)
 
 The design iteration #27's item-5 decision waits on, run 2026-11-21 at
@@ -483,3 +559,18 @@ populates and the 369-net tile did not; see the correction under
   `--spef`, but it cannot know whether that SPEF is then committed. Both
   were probed at 0.10.0 only; re-run them at the release the pin moves to
   before relying on either.
+- **Every extract that writes a committed SPEF passes `--def-pins <routed.def>`
+  beside `--def-net-names --def-net-connections` (issue #347, settled
+  2026-12-24).** Without it klt promotes every labelled net to a top-level
+  `*PORTS` entry and writes the 36 dotted slice nets under their SPICE-safe
+  name, and OpenSTA discards their `*D_NET` blocks and every `*CAP` row that
+  names a promoted net by its bare port name: 333 of 369 nets annotated, 140
+  drivers partially annotated, 1,037 reader warnings, and worst setup slack
+  optimistic by 0.58 to 6.22 ns per corner (`item5-24um-fullspef/`). The
+  record shape is not affected — the same RC network is written either way —
+  so this is a flow obligation, not a shape rule: `item5-24um/run-fleet.sh`
+  and `item5-timing-iteration/run-all.sh` now pass the flag although their
+  committed records were produced without it. The two records above
+  (`item5/`, `item5-24um/`) are the ones that carry the omission and stay as
+  recorded. Gate every SPEF-annotated STA record with
+  `measurements/check_spef_annotation.py` before citing it.
