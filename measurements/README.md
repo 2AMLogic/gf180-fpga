@@ -277,6 +277,43 @@ reports (synth/P&R/15-corner STA), the v6 SPEF phase and the reproducing
 `run-all.sh` live in that directory. No committed record, layout, spec row
 or pin is changed by it; the #27 decision is not taken there.
 
+## item5-stepa/ — ADR-0007 Step A: the two-stage tile built and timed (issue #346)
+
+The Step A tile revision ADR-0007 proposes — `rtl/stepa/logic_tile_routed_2stage.v`,
+an input register between the switch matrix and the BELs and a mandatory BEL
+output register — synthesized at `ss_125C_1v62` for 20 ns, placed and routed at
+that corner with I/O delays 0, extracted and timed over all 15 corners with the
+pre-registered constraints (no exclusion). klt 0.9.2 (the pin), OpenROAD
+`26Q3-1510-g6cb3f2b704`, gf180mcuD at open_pdks `f6eeac7…`, 2026-12-24; one
+local serial run per step, nothing ran on the batch fleet. One record:
+[`item5-stepa/findings.md`](item5-stepa/findings.md).
+
+| File | What |
+| --- | --- |
+| `item5-stepa/findings.md` | the record: tile, physical results, per-corner and per-stage timing, functional verification, outcome |
+| `item5-stepa/summary.md` | every table of the record, generated from the reports by `summarize.py` (`--check` fails when stale; CI runs it) |
+| `item5-stepa/requests/` | the synthesis, P&R and STA requests (the STA ones byte-identical to `item5-24um`'s except for `def` and library) |
+| `item5-stepa/reports/<lib>/synth.json`, `item5-stepa/work/<lib>/*_synth.v` | synthesis records and the netlists the P&R requests name |
+| `item5-stepa/reports/<run>/{par.json,sta-lef-only.report.json,extract.report.json,*.spef,sta-spef.report.json}` | P&R, 15-corner STA without and with parasitics, extraction |
+| `item5-stepa/reports/<run>/anatomy/` | single-corner runs at `ss_125C_1v62`, `ss_n40C_1v62` and `ff_n40C_5v50`: klt's worst-path blocks and the per-stage split of `anatomy.tcl` |
+| `item5-stepa/reports/9t-190x21/par.json` | the 9-track run on the committed core, which did not complete |
+| `item5-stepa/{run.sh,make-par-request.py,anatomy.tcl}` | the reproducing script and its request generator and per-stage report |
+
+**Result: Step A does not close 20 ns; T1 item 5 stays `unmet`.** On the target
+7-track library, in the committed core, it **fails only in the LUT stage**
+(−5.207 ns at `ss_125C_1v62`, −3.463 ns at `ss_n40C_1v62`; 13 of 15 corners
+pass, hold ≥ +0.0312 ns LEF / +0.0398 ns SPEF) — ADR-0007's condition for
+Step B. On the 9-track library, in a 28 % larger core, it **fails elsewhere as
+well**: the LUT stage (−1.017 ns) and the input stage (−0.999 ns on 20
+input-register endpoints, through `dlyc_1` hold-fix cells inserted for the
+fast corners). Utilization 78.64 % (7-track) and 82.87 % (9-track), 0 route
+DRC, 0 antenna, 0 unrouted nets in both. SPEF annotation is 361 of 429 and
+377 of 445 design nets (68 without in each, the BEL-internal nets of #347), so
+the SPEF figures are lower bounds. The adapted bitstream bench of the revised
+tile is `verification/stepa/` (21 of 21 runs pass, 21 of 21 negative controls
+fail). Nothing under `item5/`, `item5-24um/`, `item5-timing-iteration/`,
+`layout/` or `manifests/` is changed.
+
 ## item7/ — post-route bitstream verification at the binding corner
 
 The 2026-12-02 run uses the 24 µm-pitch routed tile and its item 5 SPEF at

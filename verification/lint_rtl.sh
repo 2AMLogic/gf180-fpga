@@ -24,5 +24,12 @@ fi
 
 echo "lint_rtl: $(verilator --version)"
 echo "lint_rtl: linting ${#files[@]} file(s)"
-verilator --lint-only -Wall -y "$rtl/common/rtl" "${files[@]}"
+# One invocation per file, so each repo-owned module is its own top (two
+# modules in one invocation would be a MULTITOP warning). Siblings of the
+# file resolve from its own directory by module name, the same way the
+# stamped tile modules resolve from rtl/common/rtl.
+for f in "${files[@]}"; do
+  echo "lint_rtl: $f"
+  verilator --lint-only -Wall -y "$rtl/common/rtl" -y "$(dirname "$f")" "$f"
+done
 echo "lint_rtl: clean"

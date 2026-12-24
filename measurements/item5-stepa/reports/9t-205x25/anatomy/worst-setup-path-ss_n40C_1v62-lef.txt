@@ -1,0 +1,58 @@
+===KLT_STA_DELAY_PRE_BEGIN===
+Startpoint: cfg[81] (input port clocked by clk)
+Endpoint: e_out[0] (output port clocked by clk)
+Path Group: clk
+Path Type: min
+
+      Delay        Time   Description
+-----------------------------------------------------------------
+   0.000000    0.000000   clock clk (rise edge)
+   0.000000    0.000000   clock network delay (ideal)
+   0.000000    0.000000 ^ input external delay
+   0.000000    0.000000 ^ cfg[81] (in)
+   0.227731    0.227731 v u_sm/_143_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
+   0.000000    0.227731 v e_out[0] (out)
+               0.227731   data arrival time
+
+   0.000000    0.000000   clock clk (rise edge)
+   0.000000    0.000000   clock network delay (ideal)
+   0.000000    0.000000   clock reconvergence pessimism
+   0.000000    0.000000   output external delay
+               0.000000   data required time
+-----------------------------------------------------------------
+               0.000000   data required time
+              -0.227731   data arrival time
+-----------------------------------------------------------------
+               0.227731   slack (MET)
+
+
+Startpoint: cfg[123] (input port clocked by clk)
+Endpoint: _03_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+      Delay        Time   Description
+-----------------------------------------------------------------
+   0.000000    0.000000   clock clk (rise edge)
+   0.000000    0.000000   clock network delay (ideal)
+   0.000000    0.000000 v input external delay
+   0.000000    0.000000 v cfg[123] (in)
+  13.732245   13.732245 v u_sm/hold13/Z (gf180mcu_fd_sc_mcu9t5v0__dlyc_1)
+   4.159911   17.892157 v u_sm/_235_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
+   0.000000   17.892157 v _03_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+              17.892157   data arrival time
+
+  20.000000   20.000000   clock clk (rise edge)
+   0.000000   20.000000   clock network delay (ideal)
+   0.000000   20.000000   clock reconvergence pessimism
+              20.000000 ^ _03_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+  -1.880522   18.119478   library setup time
+              18.119478   data required time
+-----------------------------------------------------------------
+              18.119478   data required time
+             -17.892157   data arrival time
+-----------------------------------------------------------------
+               0.227322   slack (MET)
+
+
+===KLT_STA_DELAY_PRE_END===

@@ -14,3 +14,16 @@ same direction at both endpoints for west, north and south as well. Mapping
 FABulous routes onto this layout requires translating the receiving endpoints.
 RTL lint and the assembly bench exercise this physical model
 (`../verification/lint_rtl.sh`, `../verification/fabric/tb_fabric_2x2_bitstream.v`).
+
+`stepa/` is the two-stage tile that ADR-0007 Step A proposes for evaluation
+(issue #346), authored here and outside the stamp. `lut4_slice_reg.v` is the
+stamped slice with its `reg_sel` combinational bypass removed, so the output
+register is mandatory; `logic_tile_routed_2stage.v` instantiates the stamped
+`logic_tile_switch_matrix` and puts one register stage between it and the four
+BELs, on `lut_in[15:0]` with `bel_en[3:0]` and `bel_sr[3:0]` registered in the
+same stage. Ports and the 158-bit `cfg` layout are the stamped tile's, so the
+same bitstream configures it; `cfg[17*i+16]` (`reg_sel`) has no effect. A BEL
+output reflects the tile inputs of two clocks earlier. It is not adopted:
+`layout/`, the fabric model and the signoff record use the stamped tile. The
+measurements are in `../measurements/item5-stepa/`, the bitstream bench in
+`../verification/stepa/`.
