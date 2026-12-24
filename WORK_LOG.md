@@ -10,6 +10,8 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-23
 
+- **PR #343**: docs(layout): cite the item 2 envelope instead of a klt pin
+- **Issue #341** (closed): layout/README.md misstates item 2's klt pin as 0.9.0 (the envelope records 0.9.2)
 - **PR #337**: test(lvs): regenerate the LVS record under pinned klt 0.9.2
 - **PR #340**: feat: record the resolved librelane and pin in flow records
 - **PR #338**: fix: pin FABulous's librelane in the blinky and generator wrappers
