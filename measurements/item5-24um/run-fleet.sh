@@ -5,7 +5,8 @@
 #   extract.report.json + logic_tile_routed.spef   klt extract --parasitics
 #                                                   --spef --def-net-names
 #                                                   --def-net-connections
-#                                                   (the 2026-11-05 options)
+#                                                   --def-pins (added by
+#                                                   #347; see below)
 #   sta-lef-only.report.json                        klt sta, 15 corners,
 #                                                   from the committed request
 #   sta-spef.report.json                            klt sta, 15 corners, SPEF,
@@ -23,6 +24,17 @@
 #                                                   false_path_from field --
 #                                                   klt#2968; the graded runs
 #                                                   carry no exclusion).
+#
+# The committed records in this directory were produced by this script WITHOUT
+# --def-pins (klt 0.9.0, checkout 674e448): that extract wrote every labelled
+# net as a top-level *PORTS entry and gave the 36 slice nets whose DEF name
+# contains a '.' their SPICE-safe name, so OpenSTA annotated 333 of 369 nets
+# (issue #347). The script now passes --def-pins, which annotates all 369; a
+# re-run here would therefore NOT reproduce the committed SPEF or sta-spef
+# report byte for byte. The record produced with the flag is
+# measurements/item5-24um-fullspef/ (its own run.sh); these records stay as
+# recorded (manifests/gf180-fpga.json cites the two graded reports, and
+# measurements/item7/inputs.sha256 pins the SPEF).
 #
 # The pre-registered constraints (comment on #27, 2026-11-05) are copied
 # byte-identically by the two committed sta-*.request.json records: 20 ns
@@ -106,13 +118,17 @@ else
   echo "PDK: $PDK_ROOT/gf180mcuD at open_pdks $rev (ciel bootstrapped)"
 fi
 
-# --- 1. extract: committed GDS -> SPEF (2026-11-05 options) -------------------
+# --- 1. extract: committed GDS -> SPEF (2026-11-05 options + --def-pins) ----
+# --def-pins (issue #347): without it klt promotes every labelled net to a
+# top-level port and renames the 36 dotted slice nets, and OpenSTA discards
+# their *D_NET blocks and every *CAP row that names a promoted port.
 scratch="$(mktemp -d)"
 klt extract layout/logic_tile_routed.gds \
   --deck gf180mcu \
   --pdk gf180mcuD --pdk-root "$PDK_ROOT" \
   --parasitics --spef measurements/item5-24um/logic_tile_routed.spef \
   --def-net-names --def-net-connections layout/logic_tile_routed.def \
+  --def-pins layout/logic_tile_routed.def \
   -o "$scratch/logic_tile_routed.sp" \
   --format json > measurements/item5-24um/extract.report.json
 rm -rf "$scratch"
@@ -221,6 +237,16 @@ for name in ("sta-noncfg-lef-only.report.json", "sta-noncfg-spef.report.json"):
               f"{c['worst_setup_path']['startpoint']} -> {c['worst_setup_path']['endpoint']}"
               f" slack {c['worst_setup_path']['slack_ns']}")
 PY
+
+# --- 4b. no net without parasitics: the record cannot be partial (issue #347) --
+annotation_reports=()
+for r in measurements/item5-24um/sta-spef.report.json \
+         measurements/item5-24um/sta-noncfg-spef.report.json; do
+  if [[ -f "$r" ]]; then annotation_reports+=(--report "$r"); fi
+done
+python3 -I measurements/check_spef_annotation.py \
+  --def layout/logic_tile_routed.def \
+  --spef measurements/item5-24um/logic_tile_routed.spef "${annotation_reports[@]}"
 
 # --- 5. drop the per-request klt scratch so the record dir collects clean -----
 rm -rf measurements/item5-24um/.klt

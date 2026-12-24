@@ -232,6 +232,7 @@ case "$PHASE" in
       --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" \
       --parasitics --spef "$here_rel/reports/$RUN/$top.spef" \
       --def-net-names --def-net-connections "$here_rel/work/$RUN/$top.def" \
+      --def-pins "$here_rel/work/$RUN/$top.def" \
       -o "$scratch_sp" --format json > "$here_rel/reports/$RUN/extract.report.json"
     rm -rf "$(dirname "$scratch_sp")"
     jq -er '.status' "$here_rel/reports/$RUN/extract.report.json" >/dev/null
@@ -258,7 +259,7 @@ case "$PHASE" in
       > "$here_rel/reports/$RUN/anatomy/worst-setup-path-$corner-lef.txt"
     awk '/KLT_STA_DELAY_POST_BEGIN/,/KLT_STA_DELAY_POST_END/{print}' "$so" \
       > "$here_rel/reports/$RUN/anatomy/worst-setup-path-$corner-spef.txt"
-    grep -q "$top" "$here_rel/reports/$RUN/anatomy/worst-setup-path-$corner-spef.txt"
+    grep -q '^Startpoint:' "$here_rel/reports/$RUN/anatomy/worst-setup-path-$corner-spef.txt"
     echo "anatomy blocks: $(grep -c 'Startpoint:' "$here_rel/reports/$RUN/anatomy/worst-setup-path-$corner-spef.txt") paths (spef)"
     ;;
   stages)

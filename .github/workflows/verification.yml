@@ -116,6 +116,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: PDK root resolution order
         run: flow/test-pdk-root.sh
+      - name: SPEF annotation gate regression net
+        # Regression for issue #347: check_spef_annotation.py must fail when
+        # any net lacks parasitics -- in the SPEF (a *D_NET block removed, or
+        # emptied) or in the klt sta report that read it (a corner at 368 of
+        # 369, a partially unannotated driver, a report bound to another DEF)
+        # -- and name the net. The committed partial item5-24um record must
+        # fail it; the fully annotated item5-24um-fullspef record must pass.
+        # Hermetic: python3 and the committed records only; no PDK, no klt.
+        run: measurements/test-check-spef-annotation.sh
+      - name: Check item 5 SPEF annotation (fully annotated record)
+        # The item5-24um-fullspef record's gate: every DEF net carries
+        # parasitics in its SPEF and every corner of its STA reports is fully
+        # annotated, so a partial run cannot be committed unnoticed (#347).
+        run: |
+          python3 -I measurements/check_spef_annotation.py \
+            --def layout/logic_tile_routed.def \
+            --spef measurements/item5-24um-fullspef/logic_tile_routed.spef \
+            --report measurements/item5-24um-fullspef/sta-spef.report.json \
+            --report measurements/item5-24um-fullspef/sta-noncfg-spef.report.json
       - name: FABulous vendored-input guard
         # Regression for issue #196: run-fabulous.sh must refuse to write the
         # generator record when the (stubbed) generator edits, removes or

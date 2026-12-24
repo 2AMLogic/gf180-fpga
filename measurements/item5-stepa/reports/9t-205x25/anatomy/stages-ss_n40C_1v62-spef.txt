@@ -1,4 +1,4 @@
-KLT_STAGES_SPEF_READER_WARNINGS 1069
+KLT_STAGES_SPEF_READER_WARNINGS 0
 OpenROAD 26Q3-1510-g6cb3f2b704 
 Features included (+) or not (-): +GPU +GUI +Python
 This program is licensed under the BSD-3 license. See the LICENSE file for details.
@@ -20,11 +20,10 @@ The NOWIREEXTENSIONATPIN statement will be ignored. See file $PDK_ROOT/gf180mcuD
 [INFO ODB-0132]     Created 2 special nets and 2320 connections.
 [INFO ODB-0133]     Created 443 nets and 1038 connections.
 [INFO ODB-0134] Finished DEF file: measurements/item5-stepa/work/9t-205x25/logic_tile_routed_2stage.def
-[WARNING STA-1656] message limit (1000) reached. This message will no longer print.
 KLT_STAGES input_register_flops 24 bel_output_register_flops 4
 ===KLT_STAGE_BEGIN stage1-port===
-Startpoint: cfg[123] (input port clocked by clk)
-Endpoint: _03_ (rising edge-triggered flip-flop clocked by clk)
+Startpoint: cfg[137] (input port clocked by clk)
+Endpoint: _10_ (rising edge-triggered flip-flop clocked by clk)
 Path Group: clk
 Path Type: max
 
@@ -33,31 +32,55 @@ Path Type: max
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000 v input external delay
-   0.000000    0.000000 v cfg[123] (in)
-  13.732245   13.732245 v u_sm/hold13/Z (gf180mcu_fd_sc_mcu9t5v0__dlyc_1)
-   4.159911   17.892157 v u_sm/_235_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
-   0.000000   17.892157 v _03_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-              17.892157   data arrival time
+   0.000000    0.000000 v cfg[137] (in)
+  14.029610   14.029610 v u_sm/hold3/Z (gf180mcu_fd_sc_mcu9t5v0__dlyc_1)
+   4.689511   18.719122 v u_sm/_250_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
+   0.000000   18.719122 v _10_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
+              18.719122   data arrival time
 
   20.000000   20.000000   clock clk (rise edge)
    0.000000   20.000000   clock network delay (ideal)
    0.000000   20.000000   clock reconvergence pessimism
-              20.000000 ^ _03_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-  -1.880522   18.119478   library setup time
-              18.119478   data required time
+              20.000000 ^ _10_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
+  -2.017685   17.982317   library setup time
+              17.982317   data required time
 -----------------------------------------------------------------
-              18.119478   data required time
-             -17.892157   data arrival time
+              17.982317   data required time
+             -18.719122   data arrival time
 -----------------------------------------------------------------
-               0.227322   slack (MET)
+              -0.736804   slack (VIOLATED)
 
 
 --- stage1-port: endpoints with setup slack <= 0 ---
-No paths found.
+max_delay/setup group clk
+
+                                     Required  Actual
+Endpoint                               Delay   Delay   Slack
+------------------------------------------------------------
+_10_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   17.98   18.72   -0.74 (VIOLATED)
+_16_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   17.97   18.54   -0.56 (VIOLATED)
+_02_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.00   18.53   -0.53 (VIOLATED)
+_15_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   17.97   18.51   -0.53 (VIOLATED)
+_19_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   17.98   18.46   -0.47 (VIOLATED)
+_04_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.03   18.46   -0.43 (VIOLATED)
+_11_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   17.98   18.39   -0.42 (VIOLATED)
+_00_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.03   18.41   -0.38 (VIOLATED)
+_03_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   18.01   18.36   -0.35 (VIOLATED)
+_17_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   18.05   18.40   -0.35 (VIOLATED)
+_01_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.03   18.37   -0.34 (VIOLATED)
+_18_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   18.06   18.35   -0.29 (VIOLATED)
+_07_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   18.05   18.31   -0.26 (VIOLATED)
+_08_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.05   18.29   -0.25 (VIOLATED)
+_05_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.06   18.31   -0.24 (VIOLATED)
+_09_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.06   18.30   -0.24 (VIOLATED)
+_14_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.09   18.30   -0.21 (VIOLATED)
+_12_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.10   18.31   -0.21 (VIOLATED)
+_06_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.10   18.26   -0.16 (VIOLATED)
+_13_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)   18.08   18.22   -0.14 (VIOLATED)
 
 --- stage1-port: worst hold path ---
-Startpoint: cfg[116] (input port clocked by clk)
-Endpoint: _00_ (rising edge-triggered flip-flop clocked by clk)
+Startpoint: cfg[128] (input port clocked by clk)
+Endpoint: _06_ (rising edge-triggered flip-flop clocked by clk)
 Path Group: clk
 Path Type: min
 
@@ -66,22 +89,22 @@ Path Type: min
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000 ^ input external delay
-   0.000000    0.000000 ^ cfg[116] (in)
-   2.496179    2.496179 ^ u_sm/_232_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
-   0.000000    2.496179 ^ _00_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
-               2.496179   data arrival time
+   0.000000    0.000000 ^ cfg[128] (in)
+   2.638124    2.638124 ^ u_sm/_246_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
+   0.000000    2.638124 ^ _06_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
+               2.638124   data arrival time
 
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000   clock reconvergence pessimism
-               0.000000 ^ _00_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
-  -0.542171   -0.542171   library hold time
-              -0.542171   data required time
+               0.000000 ^ _06_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
+  -0.616302   -0.616302   library hold time
+              -0.616302   data required time
 -----------------------------------------------------------------
-              -0.542171   data required time
-              -2.496179   data arrival time
+              -0.616302   data required time
+              -2.638124   data arrival time
 -----------------------------------------------------------------
-               3.038350   slack (MET)
+               3.254426   slack (MET)
 
 
 ===KLT_STAGE_END stage1-port===
@@ -105,34 +128,42 @@ Path Type: max
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000 ^ _06_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
-   4.659816    4.659816 v _06_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
-   4.466973    9.126788 ^ g_slice[1].u_slice/_27_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_2)
-   0.703231    9.830020 v g_slice[1].u_slice/_28_/ZN (gf180mcu_fd_sc_mcu9t5v0__nand2_1)
-   1.810386   11.640406 ^ g_slice[1].u_slice/_31_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
-   1.053224   12.693629 v g_slice[1].u_slice/_32_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
-   3.299933   15.993563 ^ g_slice[1].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
-   0.000000   15.993563 ^ g_slice[1].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-              15.993563   data arrival time
+   4.803093    4.803093 v _06_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_2)
+   4.884157    9.687250 ^ g_slice[1].u_slice/_27_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_2)
+   0.954011   10.641261 v g_slice[1].u_slice/_28_/ZN (gf180mcu_fd_sc_mcu9t5v0__nand2_1)
+   2.096591   12.737853 ^ g_slice[1].u_slice/_31_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
+   1.216961   13.954814 v g_slice[1].u_slice/_32_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
+   3.817529   17.772343 ^ g_slice[1].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
+   0.000000   17.772343 ^ g_slice[1].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+              17.772343   data arrival time
 
   20.000000   20.000000   clock clk (rise edge)
    0.000000   20.000000   clock network delay (ideal)
    0.000000   20.000000   clock reconvergence pessimism
               20.000000 ^ g_slice[1].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-  -2.751223   17.248777   library setup time
-              17.248777   data required time
+  -3.019247   16.980753   library setup time
+              16.980753   data required time
 -----------------------------------------------------------------
-              17.248777   data required time
-             -15.993563   data arrival time
+              16.980753   data required time
+             -17.772343   data arrival time
 -----------------------------------------------------------------
-               1.255215   slack (MET)
+              -0.791589   slack (VIOLATED)
 
 
 --- lut: endpoints with setup slack <= 0 ---
-No paths found.
+max_delay/setup group clk
+
+                                     Required  Actual
+Endpoint                               Delay   Delay   Slack
+------------------------------------------------------------
+g_slice[1].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   16.98   17.77   -0.79 (VIOLATED)
+g_slice[2].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   16.99   17.63   -0.63 (VIOLATED)
+g_slice[0].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   16.91   17.39   -0.48 (VIOLATED)
+g_slice[3].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)   16.99   17.38   -0.39 (VIOLATED)
 
 --- lut: worst hold path ---
-Startpoint: _20_ (rising edge-triggered flip-flop clocked by clk)
-Endpoint: g_slice[0].u_slice/_34_
+Startpoint: _23_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: g_slice[3].u_slice/_34_
           (rising edge-triggered flip-flop clocked by clk)
 Path Group: clk
 Path Type: min
@@ -141,29 +172,29 @@ Path Type: min
 -----------------------------------------------------------------
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
-   0.000000    0.000000 ^ _20_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   4.046007    4.046007 ^ _20_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   0.721689    4.767695 v g_slice[0].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
-   0.000000    4.767695 v g_slice[0].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-               4.767695   data arrival time
+   0.000000    0.000000 ^ _23_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+   4.156249    4.156249 ^ _23_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+   0.878438    5.034687 v g_slice[3].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
+   0.000000    5.034687 v g_slice[3].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+               5.034687   data arrival time
 
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000   clock reconvergence pessimism
-               0.000000 ^ g_slice[0].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   0.445901    0.445901   library hold time
-               0.445901   data required time
+               0.000000 ^ g_slice[3].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+   0.408599    0.408599   library hold time
+               0.408599   data required time
 -----------------------------------------------------------------
-               0.445901   data required time
-              -4.767695   data arrival time
+               0.408599   data required time
+              -5.034687   data arrival time
 -----------------------------------------------------------------
-               4.321794   slack (MET)
+               4.626089   slack (MET)
 
 
 ===KLT_STAGE_END lut===
 ===KLT_STAGE_BEGIN lut-cfg===
-Startpoint: cfg[3] (input port clocked by clk)
-Endpoint: g_slice[0].u_slice/_34_
+Startpoint: cfg[20] (input port clocked by clk)
+Endpoint: g_slice[1].u_slice/_34_
           (rising edge-triggered flip-flop clocked by clk)
 Path Group: clk
 Path Type: max
@@ -172,27 +203,27 @@ Path Type: max
 -----------------------------------------------------------------
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
-   0.000000    0.000000 v input external delay
-   0.000000    0.000000 v cfg[3] (in)
-   6.103698    6.103698 v g_slice[0].u_slice/_27_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_2)
-   1.304753    7.408451 ^ g_slice[0].u_slice/_28_/ZN (gf180mcu_fd_sc_mcu9t5v0__nand2_1)
-   0.819354    8.227804 v g_slice[0].u_slice/_31_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
-   1.424904    9.652708 ^ g_slice[0].u_slice/_32_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
-   1.318662   10.971370 v g_slice[0].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
-   0.000000   10.971370 v g_slice[0].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-              10.971370   data arrival time
+   0.000000    0.000000 ^ input external delay
+   0.000000    0.000000 ^ cfg[20] (in)
+   3.336251    3.336251 ^ g_slice[1].u_slice/_27_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_2)
+   0.954011    4.290262 v g_slice[1].u_slice/_28_/ZN (gf180mcu_fd_sc_mcu9t5v0__nand2_1)
+   2.096591    6.386853 ^ g_slice[1].u_slice/_31_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
+   1.216961    7.603814 v g_slice[1].u_slice/_32_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
+   3.817529   11.421343 ^ g_slice[1].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
+   0.000000   11.421343 ^ g_slice[1].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+              11.421343   data arrival time
 
   20.000000   20.000000   clock clk (rise edge)
    0.000000   20.000000   clock network delay (ideal)
    0.000000   20.000000   clock reconvergence pessimism
-              20.000000 ^ g_slice[0].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-  -1.815996   18.184004   library setup time
-              18.184004   data required time
+              20.000000 ^ g_slice[1].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+  -3.019247   16.980753   library setup time
+              16.980753   data required time
 -----------------------------------------------------------------
-              18.184004   data required time
-             -10.971370   data arrival time
+              16.980753   data required time
+             -11.421343   data arrival time
 -----------------------------------------------------------------
-               7.212634   slack (MET)
+               5.559411   slack (MET)
 
 
 --- lut-cfg: endpoints with setup slack <= 0 ---
@@ -211,24 +242,24 @@ Path Type: min
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000 v input external delay
    0.000000    0.000000 v cfg[15] (in)
-   1.450619    1.450619 ^ g_slice[0].u_slice/_24_/ZN (gf180mcu_fd_sc_mcu9t5v0__oai21_1)
-   1.270777    2.721396 v g_slice[0].u_slice/_25_/ZN (gf180mcu_fd_sc_mcu9t5v0__oai221_1)
-   1.659593    4.380988 ^ g_slice[0].u_slice/_26_/ZN (gf180mcu_fd_sc_mcu9t5v0__oai211_1)
-   1.147685    5.528673 v g_slice[0].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
-   0.000000    5.528673 v g_slice[0].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-               5.528673   data arrival time
+   1.652151    1.652151 ^ g_slice[0].u_slice/_24_/ZN (gf180mcu_fd_sc_mcu9t5v0__oai21_1)
+   1.430334    3.082485 v g_slice[0].u_slice/_25_/ZN (gf180mcu_fd_sc_mcu9t5v0__oai221_1)
+   1.895192    4.977677 ^ g_slice[0].u_slice/_26_/ZN (gf180mcu_fd_sc_mcu9t5v0__oai211_1)
+   1.365616    6.343293 v g_slice[0].u_slice/_33_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi221_1)
+   0.000000    6.343293 v g_slice[0].u_slice/_34_/D (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+               6.343293   data arrival time
 
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000   clock reconvergence pessimism
                0.000000 ^ g_slice[0].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   0.445901    0.445901   library hold time
-               0.445901   data required time
+   0.398174    0.398174   library hold time
+               0.398174   data required time
 -----------------------------------------------------------------
-               0.445901   data required time
-              -5.528673   data arrival time
+               0.398174   data required time
+              -6.343293   data arrival time
 -----------------------------------------------------------------
-               5.082772   slack (MET)
+               5.945120   slack (MET)
 
 
 ===KLT_STAGE_END lut-cfg===
@@ -244,12 +275,12 @@ Path Type: max
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000 ^ g_slice[1].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   5.200995    5.200995 v g_slice[1].u_slice/_34_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   7.139131   12.340126 v u_sm/_243_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
-   1.735788   14.075913 ^ u_sm/_244_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
-   1.288464   15.364377 v u_sm/_245_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
-   0.000000   15.364377 v n_out[1] (out)
-              15.364377   data arrival time
+   8.229747    8.229747 ^ g_slice[1].u_slice/_34_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+   5.911599   14.141346 ^ u_sm/_243_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
+   0.923935   15.065281 v u_sm/_244_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
+   2.859395   17.924675 ^ u_sm/_245_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
+   0.000000   17.924675 ^ n_out[1] (out)
+              17.924675   data arrival time
 
   20.000000   20.000000   clock clk (rise edge)
    0.000000   20.000000   clock network delay (ideal)
@@ -258,9 +289,9 @@ Path Type: max
               20.000000   data required time
 -----------------------------------------------------------------
               20.000000   data required time
-             -15.364377   data arrival time
+             -17.924675   data arrival time
 -----------------------------------------------------------------
-               4.635623   slack (MET)
+               2.075325   slack (MET)
 
 
 --- output: endpoints with setup slack <= 0 ---
@@ -269,7 +300,7 @@ No paths found.
 --- output: worst hold path ---
 Startpoint: g_slice[0].u_slice/_34_
             (rising edge-triggered flip-flop clocked by clk)
-Endpoint: s_out[2] (output port clocked by clk)
+Endpoint: e_out[3] (output port clocked by clk)
 Path Group: clk
 Path Type: min
 
@@ -278,12 +309,12 @@ Path Type: min
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000 ^ g_slice[0].u_slice/_34_/CLK (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   5.199791    5.199791 v g_slice[0].u_slice/_34_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
-   2.636532    7.836323 v u_sm/_186_/Z (gf180mcu_fd_sc_mcu9t5v0__and2_1)
-   1.624648    9.460971 ^ u_sm/_188_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi22_1)
-   0.856733   10.317704 v u_sm/_191_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
-   0.000000   10.317704 v s_out[2] (out)
-              10.317704   data arrival time
+   5.724856    5.724856 v g_slice[0].u_slice/_34_/Q (gf180mcu_fd_sc_mcu9t5v0__dffq_1)
+   3.154539    8.879395 v u_sm/_162_/Z (gf180mcu_fd_sc_mcu9t5v0__and2_1)
+   1.765574   10.644969 ^ u_sm/_164_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi22_1)
+   0.965371   11.610340 v u_sm/_167_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
+   0.000000   11.610340 v e_out[3] (out)
+              11.610340   data arrival time
 
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
@@ -292,15 +323,15 @@ Path Type: min
                0.000000   data required time
 -----------------------------------------------------------------
                0.000000   data required time
-             -10.317704   data arrival time
+             -11.610340   data arrival time
 -----------------------------------------------------------------
-              10.317704   slack (MET)
+              11.610340   slack (MET)
 
 
 ===KLT_STAGE_END output===
 ===KLT_STAGE_BEGIN track-hop===
-Startpoint: cfg[72] (input port clocked by clk)
-Endpoint: n_out[1] (output port clocked by clk)
+Startpoint: cfg[83] (input port clocked by clk)
+Endpoint: e_out[1] (output port clocked by clk)
 Path Group: clk
 Path Type: max
 
@@ -309,12 +340,12 @@ Path Type: max
    0.000000    0.000000   clock clk (rise edge)
    0.000000    0.000000   clock network delay (ideal)
    0.000000    0.000000 v input external delay
-   0.000000    0.000000 v cfg[72] (in)
-   6.396771    6.396771 v u_sm/_243_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
-   1.735787    8.132558 ^ u_sm/_244_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
-   1.288464    9.421022 v u_sm/_245_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
-   0.000000    9.421022 v n_out[1] (out)
-               9.421022   data arrival time
+   0.000000    0.000000 v cfg[83] (in)
+   6.628130    6.628130 v u_sm/_149_/Z (gf180mcu_fd_sc_mcu9t5v0__mux4_1)
+   2.431755    9.059886 ^ u_sm/_150_/ZN (gf180mcu_fd_sc_mcu9t5v0__nor2_1)
+   1.458449   10.518335 v u_sm/_151_/ZN (gf180mcu_fd_sc_mcu9t5v0__aoi21_1)
+   0.000000   10.518335 v e_out[1] (out)
+              10.518335   data arrival time
 
   20.000000   20.000000   clock clk (rise edge)
    0.000000   20.000000   clock network delay (ideal)
@@ -323,9 +354,9 @@ Path Type: max
               20.000000   data required time
 -----------------------------------------------------------------
               20.000000   data required time
-              -9.421022   data arrival time
+             -10.518335   data arrival time
 -----------------------------------------------------------------
-              10.578978   slack (MET)
+               9.481666   slack (MET)
 
 
 --- track-hop: endpoints with setup slack <= 0 ---

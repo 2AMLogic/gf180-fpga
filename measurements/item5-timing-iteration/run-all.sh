@@ -266,10 +266,16 @@ case "$PHASE" in
     say "extract $ARG"
     clear_req_klt
     scratch_sp="$(mktemp -d)/logic_tile_routed.sp"
+    # --def-pins (issue #347): the committed reports/v6 SPEF record was
+    # extracted without it and, like item5-24um, annotated 333 of 369 nets
+    # (see measurements/item5-24um-fullspef/findings.md). Without it every
+    # labelled net becomes a top-level port and the 36 dotted slice nets are
+    # renamed, so OpenSTA discards their parasitics.
     klt extract "$rel_root/work/$ARG/logic_tile_routed.gds" \
       --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" \
       --parasitics --spef "$rel_root/work/$ARG/logic_tile_routed.spef" \
       --def-net-names --def-net-connections "$rel_root/work/$ARG/logic_tile_routed.def" \
+      --def-pins "$rel_root/work/$ARG/logic_tile_routed.def" \
       -o "$scratch_sp" --format json > "$rel_root/reports/$ARG/extract.report.json"
     rm -rf "$(dirname "$scratch_sp")"
     fixup "$rel_root/reports/$ARG/extract.report.json"

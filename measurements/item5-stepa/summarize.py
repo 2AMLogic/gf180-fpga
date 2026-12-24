@@ -26,13 +26,14 @@ MEAS = HERE.parent
 OUT = HERE / "summary.md"
 RUNS = ("7t-190x27", "9t-205x25")
 BASE = {
-    "7t-190x27": (MEAS / "item5-24um/sta-lef-only.report.json", MEAS / "item5-24um/sta-spef.report.json"),
+    "7t-190x27": (MEAS / "item5-24um/sta-lef-only.report.json", MEAS / "item5-24um-fullspef/sta-spef.report.json"),
     "9t-205x25": (
         MEAS / "item5-timing-iteration/reports/v6/sta-lef-only.report.json",
         MEAS / "item5-timing-iteration/reports/v6/sta-spef.report.json",
     ),
 }
-BASE_NAME = {"7t-190x27": "item5-24um", "9t-205x25": "item5-timing-iteration v6"}
+BASE_NAME = {"7t-190x27": "item5-24um (SPEF: item5-24um-fullspef)",
+             "9t-205x25": "item5-timing-iteration v6 (its SPEF column is partially annotated, #347)"}
 LIB = {"7t": "gf180mcu_fd_sc_mcu7t5v0", "9t": "gf180mcu_fd_sc_mcu9t5v0"}
 SETUP_CORNERS = ("ss_125C_1v62", "ss_n40C_1v62")
 HOLD_CORNER = "ff_n40C_5v50"

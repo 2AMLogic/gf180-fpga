@@ -69,30 +69,34 @@ authorizes for evaluation.
 Full per-corner tables with hold slack and the baseline beside each figure:
 [summary.md](summary.md). Worst setup slack in ns, LEF-only / SPEF:
 
-| corner | 7-track stamped (`item5-24um`) | **7-track Step A** | 9-track stamped (`v6`) | **9-track Step A** |
+| corner | 7-track stamped (`item5-24um`, SPEF from `item5-24um-fullspef`) | **7-track Step A** | 9-track stamped (`v6`, SPEF partial) | **9-track Step A** |
 |---|---:|---:|---:|---:|
-| `ss_125C_1v62` | −25.412 / −25.918 | **−5.207 / −5.207** | −19.852 / −20.029 | **−1.017 / −1.017** |
-| `ss_n40C_1v62` | −24.075 / −24.503 | **−3.463 / −3.463** | −18.153 / −18.305 | **+0.227 / +0.227** |
-| `tt_025C_1v80` | +2.361 / +2.117 | +9.747 / +9.747 | +4.379 / +4.295 | +11.402 / +11.402 |
-| corners passing setup | 13 of 15 | **13 of 15** | 13 of 15 | **14 of 15** |
-| worst hold slack (LEF / SPEF) | +0.0312 / +0.0397 | +0.0312 / +0.0398 | +0.0283 / +0.0342 | +0.0283 / +0.0355 |
+| `ss_125C_1v62` | −25.412 / −31.743 | **−5.207 / −8.170** | −19.852 / −20.029 | **−1.017 / −3.250** |
+| `ss_n40C_1v62` | −24.075 / −30.722 | **−3.463 / −6.518** | −18.153 / −18.305 | **+0.227 / −0.792** |
+| `tt_025C_1v80` | +2.361 / −0.562 | +9.747 / +8.638 | +4.379 / +4.295 | +11.402 / +10.440 |
+| corners passing setup (LEF / SPEF) | 13 / 12 of 15 | **13 / 13 of 15** | 13 / 13 of 15 | **14 / 13 of 15** |
 
-Step A recovers 20.7 ns of the 25.9 ns gap on the target library and 19.0 ns
-on the 9-track library. Neither closes: 7-track fails setup at both 1.62 V
-slow corners (4 endpoints each, TNS −20.176 / −13.687 ns), 9-track at
-`ss_125C_1v62` (24 endpoints, TNS −23.968 ns). Hold is positive at every
-corner of both runs. The SPEF and LEF-only setup numbers are identical
-because the worst paths lie inside the BEL, whose nets the SPEF does not
-annotate (below); the one stage with annotated nets, the output stage,
-loses 0.35 ns to parasitics (7-track, +1.116 → +0.763 ns).
+Against its fully annotated baseline, Step A recovers 23.6 ns of the 31.7 ns
+gap on the target library. The 9-track baseline's SPEF run is partially
+annotated (#347), so its comparison is LEF-only: 18.8 of 19.9 ns. Neither
+closes. With the SPEF, both libraries fail setup at both 1.62 V slow corners:
+7-track at −8.170 ns (17 endpoints, TNS −36.637 ns) and −6.518 ns (4, TNS
+−24.220 ns), 9-track at −3.250 ns (24, TNS −46.192 ns) and −0.792 ns (24, TNS
+−9.418 ns). Hold is positive at every corner of both runs (worst +0.0398 ns
+7-track, +0.0355 ns 9-track, with the SPEF). Parasitics cost 2.96 ns (7-track)
+and 2.23 ns (9-track) of worst setup slack at `ss_125C_1v62`.
 
-**SPEF annotation.** `klt extract --parasitics --spef` from each routed GDS
-(`reports/<run>/extract.report.json`, 1162 and 1274 parasitic nets):
-**361 of 429 design nets annotated on 7-track (68 without), 377 of 445 on
-9-track (68 without)**; 69 unannotated drivers, 1070 reader warnings,
-`annotation_complete: false`, in both SPEF runs. The unannotated nets are the
-BEL-internal ones (#347, not fixed here), so every SPEF figure is a lower
-bound on parasitic impact.
+**SPEF annotation.** `klt extract --parasitics --spef --def-net-names
+--def-net-connections --def-pins` from each routed GDS
+(`reports/<run>/extract.report.json`): **429 of 429 design nets annotated on
+7-track, 445 of 445 on 9-track**, 0 reader warnings, 0 partially unannotated
+drivers. Each run has one unannotated, floating driver, `clkload0/ZN`, a
+clock-tree load cell whose output connects to no net, so
+`check_spef_annotation.py` still exits 1 on these reports (its 30 failures are
+that driver at 15 corners; no static failure). The record is
+`reports/<run>/annotation-check.json`. An earlier revision of this record
+extracted without `--def-pins` (361 of 429 and 377 of 445 nets) and was
+optimistic; its conclusion for the 7-track library did not survive.
 
 ## 4. The worst path, split into the stages ADR-0007 names
 
@@ -103,11 +107,11 @@ top-level flip-flops, the BEL output register the flip-flop inside each
 
 | stage | 7-track `ss_125C_1v62` | 7-track `ss_n40C_1v62` | 9-track `ss_125C_1v62` | 9-track `ss_n40C_1v62` |
 |---|---:|---:|---:|---:|
-| input stage: port or cfg → u_sm input mux → input register | +7.479 / +7.479 | +7.893 / +7.893 | **−0.999 / −0.999** (20 endpoints) | +0.227 / +0.227 |
-| LUT stage: input register → LUT4 → BEL output register | **−5.206 / −5.206** (4) | **−3.463 / −3.463** (4) | **−1.017 / −1.017** (4) | +1.255 / +1.255 |
-| LUT stage from the LUT-init cfg ports | +3.053 / +3.053 | +3.930 / +3.930 | +5.514 / +5.514 | +7.213 / +7.213 |
-| output stage: BEL output register → u_sm output mux → port | +1.116 / +0.763 | +1.884 / +1.586 | +4.008 / +3.604 | +4.981 / +4.636 |
-| track-to-track hop: port → u_sm output mux → port | +8.835 / +8.292 | +9.097 / +8.638 | +10.560 / +10.156 | +10.924 / +10.579 |
+| input stage: port or cfg → u_sm input mux → input register | +7.479 / +5.541 | +7.893 / +6.291 | **−0.999 / −2.201** (20 endpoints) | +0.227 / **−0.737** (20) |
+| LUT stage: input register → LUT4 → BEL output register | **−5.206 / −8.170** (4) | **−3.463 / −6.518** (4) | **−1.017 / −3.250** (4) | +1.255 / **−0.792** (4) |
+| LUT stage from the LUT-init cfg ports | +3.053 / +0.824 | +3.930 / +1.795 | +5.514 / +3.736 | +7.213 / +5.559 |
+| output stage: BEL output register → u_sm output mux → port | +1.116 / **−0.655** (13) | +1.884 / +0.336 | +4.008 / +1.013 | +4.981 / +2.075 |
+| track-to-track hop: port → u_sm output mux → port | +8.835 / +7.280 | +9.097 / +7.644 | +10.560 / +9.092 | +10.924 / +9.482 |
 
 There is no BEL-output-register → input-register path in the tile: the
 stamped switch matrix feeds LUT inputs from the four edges' tracks only, so a
@@ -117,26 +121,32 @@ feedback route leaves the tile and comes back through a neighbour
 (+0.040 / +0.035 ns), as on the stamped tile.
 
 **What the LUT stage is made of** (7-track, `ss_125C_1v62`, SPEF run;
-arrival 21.285 ns against a 16.078 ns requirement):
+arrival 24.199 ns against a 16.029 ns requirement):
 
 | part | cells | ns |
 |---|---|---:|
-| input register clock-to-Q | `dffq_2` | 6.09 |
-| LUT4 mux, last level | `mux4_2` | 6.21 |
-| clock-enable and synchronous-reset network in front of the output register | `nand2_1`, `aoi21_1`, `nor2_1`, `aoi221_1` | 8.98 |
-| output register setup | `dffq_2` | 3.92 |
+| input register clock-to-Q | `dffq_2` | 8.31 |
+| LUT4 mux, last level | `mux4_2` | 4.93 |
+| clock-enable and synchronous-reset network in front of the output register | `nand2_1`, `aoi21_1`, `nor2_1`, `aoi221_1` | 10.96 |
+| output register setup | `dffq_2` | 3.97 |
 
 The synthesized library has no flip-flop with both a clock enable and a
 synchronous reset, so synthesis builds the `if (rst) … else if (ce)` of the
-stamped slice as logic ahead of a plain `dffq`. That network (8.98 ns) costs
-more than the LUT4's own mux level (6.21 ns), and the two sequential terms
-alone (clock-to-Q and setup, 10.01 ns) are half of the 20 ns period. On the
-9-track library the same parts are 5.15, 4.92, 7.91 and 3.04 ns (arrival
-17.976 ns, requirement 16.959 ns).
+stamped slice as logic ahead of a plain `dffq`. That network (10.96 ns) costs
+more than twice the LUT4's own mux level (4.93 ns), and the two sequential
+terms alone (clock-to-Q and setup, 12.28 ns) are over half of the 20 ns
+period. The 9-track worst path at this corner is a different gate chain
+(5.28 ns clock-to-Q, 14.75 ns through `clkinv_1`, `oai21_1`, `oai221_1`,
+`oai211_1` and `aoi221_1`, 3.23 ns setup).
+
+**Why the 7-track output stage fails.** The 13 violating output ports at
+`ss_125C_1v62` follow `dffq` → `buf_8` → `mux4_1` → `nor2_1` → `aoi21_1`; on
+the worst (`w_out[0]`) that is 5.90, 2.31, 7.62, 2.86 and 1.97 ns. The stage
+passes by 1.116 ns without parasitics.
 
 **Why the 9-track input stage fails.** All 20 violating input-register
-endpoints pass through a `dlyc_1` hold-fix cell (`u_sm/hold*`, 14.90 ns at
-`ss_125C_1v62`, 13.73 ns at `ss_n40C_1v62`) that `repair_timing` inserted on
+endpoints pass through a `dlyc_1` hold-fix cell (`u_sm/hold*`, 15.27 ns at
+`ss_125C_1v62`, 14.03 ns at `ss_n40C_1v62` with the SPEF) that `repair_timing` inserted on
 the short cfg → input-register paths to meet hold at the fast corners; the
 worst hold path of that stage at `ff_n40C_5v50` is +0.166 ns and the tile's
 worst, +0.028 ns, is the track hop. The faster 9-track cells need that delay
@@ -169,26 +179,27 @@ work for any adoption:
 
 ## 6. Outcome
 
-- **7-track library (target): Step A fails only in the LUT stage.** The
-  input stage (+7.48 ns), the output stage (+0.76 ns with the SPEF) and the
-  track hop (+8.29 ns) pass at both slow corners and hold passes at all 15;
-  the LUT stage is −5.207 ns at `ss_125C_1v62` and −3.463 ns at
-  `ss_n40C_1v62`. That is ADR-0007's condition for Step B. Section 4 bounds
-  what Step B can recover on this library: its mid-LUT register splits the
-  6.21 ns mux level, not the 8.98 ns enable/reset network nor the 10.01 ns of
-  clock-to-Q and setup that follow it.
-- **9-track library: Step A fails elsewhere as well.** The LUT stage fails
-  (−1.017 ns) and so does the input stage (−0.999 ns, 20 endpoints, through
-  the hold-fix delay cells). It also needs a 28 % larger core. Step B alone
-  would not close 20 ns on this library either.
+- **7-track library (target): Step A fails in the LUT stage and in the output
+  stage.** The LUT stage is −8.170 ns at `ss_125C_1v62` and −6.518 ns at
+  `ss_n40C_1v62`; the output stage is −0.655 ns on 13 ports at
+  `ss_125C_1v62`. The input stage (+5.54 ns) and the track hop (+7.28 ns)
+  pass at both slow corners and hold passes at all 15.
+- **9-track library: Step A fails in the LUT stage and in the input stage**
+  (−3.250 and −2.201 ns at `ss_125C_1v62`, −0.792 and −0.737 ns at
+  `ss_n40C_1v62`). Its output stage passes. It also needs a 28 % larger core.
+- **ADR-0007's condition for Step B is not met as written.** It asks for the
+  input-SM and output-SM stages to close at 20 ns with only the LUT4 stage
+  failing; neither library does both. Whether Step B is evaluated anyway is
+  not decided here. Its mid-LUT register splits the LUT mux tree only, not the
+  enable/reset network or the clock-to-Q and setup terms of section 4, and
+  does not touch the failing output or input stage.
 - **T1 item 5 stays `unmet`.** No adoption record is opened; the committed
   tile, `spec/target-spec.md` and `manifests/` are unchanged.
 
 ## 7. Limits
 
-- SPEF runs annotate 361 of 429 and 377 of 445 design nets; the BEL-internal
-  nets are unannotated, so the LUT-stage figures carry no parasitics at all
-  and every SPEF number is a lower bound (#347).
+- The SPEF comes from `klt extract`'s parasitic model with an ideal clock;
+  every design net is annotated, and the one unannotated driver has no net.
 - One P&R seed (1) per run at one explicit floorplan each, as the baseline;
   the 9-track hold result is klt's default `repair_timing` behaviour, not an
   explored hold-repair strategy.
