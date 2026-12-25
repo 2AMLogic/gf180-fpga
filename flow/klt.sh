@@ -15,6 +15,15 @@
 KLT_SPEC="$(jq -er .klt_spec "$(dirname "${BASH_SOURCE[0]}")/pdk.json")" || return 1
 KLAYOUT_SPEC="$(jq -er .klayout_spec "$(dirname "${BASH_SOURCE[0]}")/pdk.json")" || return 1
 klt() { uvx --quiet --from "$KLT_SPEC" --with "$KLAYOUT_SPEC" klt "$@"; }
+# klt_rescale runs only `klt rescale`, from the second, scoped pin
+# (klt_rescale_spec in flow/pdk.json): no PyPI release carries that verb, and
+# layout/rescale.sh needs it. Same KLayout engine pin as klt(). Nothing else
+# uses this build (issue #358).
+KLT_RESCALE_SPEC="$(jq -er .klt_rescale_spec "$(dirname "${BASH_SOURCE[0]}")/pdk.json")" || return 1
+klt_rescale() { uvx --quiet --from "$KLT_RESCALE_SPEC" --with "$KLAYOUT_SPEC" klt rescale "$@"; }
+klt_rescale_version() {
+  uvx --quiet --from "$KLT_RESCALE_SPEC" --with "$KLAYOUT_SPEC" klt --version | awk '{print $2}'
+}
 # bin dir of the pinned klt environment (holds its python)
 klt_bin_dir() {
   uvx --quiet --from "$KLT_SPEC" --with "$KLAYOUT_SPEC" python -I -c 'import os,sys;print(os.path.dirname(sys.executable))'

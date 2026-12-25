@@ -14,9 +14,9 @@ The tile RTL, FABulous description and bitstream-level tests are vendored from
 the curated gf180mcu deck from 46 to zero, meeting [T1 item 3](../../issues/23).
 The [assembled 2×2 fabric](../../issues/53) also has zero violations
 on that deck and passes an RTL-level bitstream assembly bench. The
-[PDK-native deck](layout/README.md#pdk-native-drc-issue-353-8-findings-on-each-stream)
-is not clean on either: seven metal and active density rules, and the stream
-database unit. [Fabric LVS](layout/README.md#fabric-lvs-spec-row-8-issue-352)
+[PDK-native deck](layout/README.md#pdk-native-drc-issue-353-7-findings-on-each-stream)
+is not clean on either: seven metal and active density rules (the stream
+database unit it also flagged was fixed in #358). [Fabric LVS](layout/README.md#fabric-lvs-spec-row-8-issue-352)
 is `mismatch` against the RTL as written, because the layout routes no common
 clock, and `match` with the clock split per tile. Fabric supply ERC is `clean`
 with four separate islands per supply.
@@ -90,7 +90,7 @@ DRC/LVS-clean → tile timing characterized → demonstration fabric assembled
 and re-verified → shuttle seat → measured silicon.
 **Current position.** The routed tile and assembled 2×2 fabric pass curated-deck
 DRC. The tile also passes LVS and supply ERC. The PDK-native deck reports
-density and database-unit violations on both. Fabric LVS is `mismatch` against
+density violations on both. Fabric LVS is `mismatch` against
 the RTL (`match` with the clock split per tile); fabric supply ERC is `clean`
 with four islands per supply.
 At 20 ns with extracted parasitics, the tile misses setup at the two ss 1.62 V

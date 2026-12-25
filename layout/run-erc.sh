@@ -10,6 +10,11 @@
 # --findings-only --compact: the supply, tie and floating-gate findings are the
 # item 11 evidence; the antenna half is not graded here (erc_status is the
 # verdict, the exit code is 4 on a clean run without --pdk).
+# --deck gf180mcu (the curated deck, no PDK install): it names the PDK family,
+# so klt evaluates whether VDD and VSS meet through the substrate
+# (erc.supply_short.substrate). Without it that check is disclosed as
+# `substrate_isolation_undecidable`, which `klt signoff` grades item 11
+# `unmet` (klt 0.9.2; the retired 0.9.0 wording used to pass, issue #358).
 set -uo pipefail
 
 root="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
@@ -25,7 +30,7 @@ fi
 
 klt erc --validate-spec "$spec" > /dev/null || exit 1
 klt erc layout/logic_tile_routed.gds "$spec" --top logic_tile_routed \
-  --findings-only --compact --format json > "$report"
+  --deck gf180mcu --findings-only --compact --format json > "$report"
 rc=$?
 status="$(jq -r .erc_status "$report")"
 echo "klt erc exit=$rc erc_status=$status (4 clean without --pdk, 3 violations)"

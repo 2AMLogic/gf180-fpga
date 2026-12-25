@@ -1,4 +1,4 @@
-# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23) and 2×2 fabric (row 7, issue #254; fabric DRC, issue #53; fabric LVS and ERC, issue #352)
+# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23) and 2×2 fabric (row 7, issue #254; fabric DRC, issue #53; fabric LVS and ERC, issue #352; stream database unit, issue #358)
 
 `logic_tile_routed` placed and routed with `klt place-and-route` (OpenROAD) on
 `gf180mcu_fd_sc_mcu7t5v0`, variant `gf180mcuD`, corner `tt_025C_5v00`, input
@@ -7,7 +7,7 @@
 ```bash
 flow/setup-pdk.sh        # once
 layout/run-par.sh        # regenerate par.json, run klt, rewrite records + stream
-layout/run-par.sh --check  # klt place-and-route --check -> match
+layout/run-par.sh --check  # klt place-and-route --check -> match, then layout/rescale.sh --check
 ```
 
 Run from the repo root inside `run-par.sh`: OpenROAD only mounts the
@@ -22,7 +22,9 @@ Single local run; not a grid.
 | `par.json` | the request: explicit floorplan, `power.pdn: true`, preset `gf180mcu_7t_6M`, tapcell pitch 24 µm (`power.tapcell.distance_um`; the master is **not** pinned here — see below), `library.route_layers` Metal2–Metal4, `io` Metal3/Metal2 |
 | `records/step0-par.json` | the `klt place-and-route` response (ladder step 0); its `pin_abutment` is the pin-alignment abutment evidence |
 | `records/abutment.json` | frozen record (2026-11-14, klt 0.9.0) of the renamed-copy `klt interface-check` on two seams; no longer regenerated (see below) |
-| `logic_tile_routed.gds` / `.def` | routed stream and DEF consumed by items 3, 4, 11 |
+| `logic_tile_routed.gds` / `.def` | routed stream (dbu 0.001 µm since #358, see below) and DEF consumed by items 3, 4, 11 |
+| `rescale.sh` / `rescale.py` | the last step of `run-par.sh`: moves the routed stream onto the PDK's 0.001 µm unit exactly and proves it (#358); `--check` re-derives the committed stream from the source retained in git |
+| `records/rescale.json` | binds the 0.0005 µm place-and-route stream to the committed 0.001 µm stream by SHA-256, with the equivalence proof |
 | `logic_tile_routed_routed.v` | as-built gate-level netlist (for LVS) |
 | `fabric_2x2.gds` | the 2×2 demonstration fabric: four placements of `logic_tile_routed` under top cell `fabric_2x2` (see below) |
 | `assemble-fabric.sh` / `assemble-fabric.py` | regenerates the fabric stream and its record from the tile; `--check` rebuilds and compares |
@@ -131,10 +133,13 @@ ladder step 0 by construction instead. Taking the cap cost nothing: the tile
 still routes with 0 overflow, 0 unrouted nets and 0 detailed-route DRC.
 
 Reproducibility: `run-par.sh --check` returns `match`. Stream SHA-256
-`ecf5be0a2415d1ef744c227c6086a36ff2009b7dfe76907a166f1eea2f56b662`
-(`logic_tile_routed.gds`). `--check` verifies the request inputs (netlist,
-liberty) against the record; it does not re-run the flow, and no second full run
-was byte-compared.
+`ef7d3a2ba8718cb1f962f9182203aecdf88326e562921d1c62f103d89949dab8`
+(`logic_tile_routed.gds`; the 0.0005 µm stream of this run, `ecf5be0a…`,
+was moved onto the PDK's 0.001 µm unit by #358 with no shape moved — see
+"Stream database unit" below). `--check` verifies the request inputs (netlist,
+liberty) against the record and re-derives the committed stream from that
+retained source byte for byte; it does not re-run the flow. A second full run
+has been byte-compared once, on 2026-12-25: see "Stream database unit" below.
 
 STA in the response (15 liberty corners, post-route, 20 ns clock) shows 0
 setup/hold violations, worst setup slack 3.08 ns (was 3.28 ns). That is a tool
@@ -156,7 +161,9 @@ difference.
 Kept as history (recorded evidence is append-only). **The stream and records
 this section describes are no longer the committed ones**: its 40 µm tapcell
 pitch is what issue #55 fixed, and its `d71889f0…` GDS is replaced by the
-`ecf5be0a…` stream above. Its DRC result is kept in the DRC section below.
+`ecf5be0a…` stream above, which #358 in turn moved onto the 0.001 µm unit as
+the `ef7d3a2b…` stream (same geometry). Its DRC result is kept in the DRC
+section below.
 
 The tile routed on the target library and stack with no ladder step needed, so
 steps 1–3 (lower utilization, Metal5 for signals, 9-track library) were **not
@@ -281,7 +288,8 @@ layout/assemble-fabric.sh          # rewrite layout/fabric_2x2.gds and layout/re
 layout/assemble-fabric.sh --check  # rebuild into layout/.klt/assemble/, compare stream and record
 ```
 
-`--check` returned `match` on 2026-12-03: the rebuilt stream is byte-identical
+`--check` returned `match` on 2026-12-03 and again on 2026-12-25, after the
+tile had been rescaled (#358): the rebuilt stream is byte-identical
 to the committed one, and the record re-derived from the committed stream is
 byte-identical to the committed record. Both generation and replay require all
 32 seam pairs to pass with zero unexpected conductors. Generation checks the
@@ -291,10 +299,10 @@ candidate before replacing the published stream and record.
 
 | | |
 |---|---|
-| Input tile | `layout/logic_tile_routed.gds`, top cell `logic_tile_routed`, 117.60 × 113.68 µm, SHA-256 `ecf5be0a2415d1ef744c227c6086a36ff2009b7dfe76907a166f1eea2f56b662` |
-| Tile revision | git blob `34cfb56e5fe74ef83b360e4cc100e073b5920735`, last written by `432f9196ba5205fcfe0ef69d14957ecbf1c2b929` (the 24 µm tapcell re-run). Replay computes the blob ID from the input bytes, including in a shallow checkout |
+| Input tile | `layout/logic_tile_routed.gds`, top cell `logic_tile_routed`, 117.60 × 113.68 µm, dbu 0.001 µm, SHA-256 `ef7d3a2ba8718cb1f962f9182203aecdf88326e562921d1c62f103d89949dab8` |
+| Tile revision | git blob `9707c77ec290650398009ac2335122e7d91fac83`, written by #358 as the exact rescale of blob `34cfb56e5fe74ef83b360e4cc100e073b5920735`; the geometry was last written by `432f9196ba5205fcfe0ef69d14957ecbf1c2b929` (the 24 µm tapcell re-run). Replay computes the blob ID from the input bytes, including in a shallow checkout |
 | PDK pin | open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, variant `gf180mcuD`, library `gf180mcu_fd_sc_mcu7t5v0` at `tt_025C_5v00` (`flow/pdk.json`, `layout/par.json`); klt pin `klayout-tools==0.9.2`, KLayout `0.30.12` |
-| Fabric stream | `layout/fabric_2x2.gds`, top cell `fabric_2x2`, dbu 0.0005 µm, 235.20 × 227.36 µm, SHA-256 `d18debd94a57a11d6e9514310e201d237a2e87a5fa51efbfb6f5f6d726b03e81` |
+| Fabric stream | `layout/fabric_2x2.gds`, top cell `fabric_2x2`, dbu 0.001 µm, 235.20 × 227.36 µm, SHA-256 `0a655ac04cd02db0341862dd26661e600e44946fb0405891d4820295e8450d96` |
 | Record | `layout/records/fabric-2x2.json` |
 
 | Placement | Cell | Origin (µm) | Orientation | Bbox (µm) |
@@ -399,7 +407,7 @@ klt drc --check layout/drc/fabric.drc.json    # status: match
 |---|---|---|
 | status | **`clean`, 0 violations** | `clean`, 0 violations |
 | rules checked / skipped / unmodeled | 72 / 54 / 210 | 72 / 54 / 210 |
-| input hash | `sha256:d18debd9...6b03e81` = `sha256sum layout/fabric_2x2.gds` = `fabric.sha256` in `records/fabric-2x2.json` | `sha256:ecf5be0a...1eea2f56b662` |
+| input hash | `sha256:0a655ac0...8450d96` = `sha256sum layout/fabric_2x2.gds` = `fabric.sha256` in `records/fabric-2x2.json` | `sha256:ef7d3a2b...949dab8` |
 | deck hash | `sha256:c3f2cce49000857a3a71cb65203aabf0eb27cd0ee6b1c60e29792355c455c4b1` | same deck |
 | klt | 0.9.2 | 0.9.2 |
 | `klt drc --check` at the pinned klt | `match` | `match` |
@@ -484,8 +492,9 @@ because a control against the `rtl` case, which already mismatches, would show
 nothing.
 
 **Binding.** `extract.json` (`klt extract`, `klt extract --check`) records the
-SHA-256 of `layout/fabric_2x2.gds` (`d18debd9…`) and of the netlist it wrote,
-`extract.spice` (`8905f0fc…`). Each `*.lvs.json` records the hash of
+SHA-256 of `layout/fabric_2x2.gds` (`0a655ac0…`) and of the netlist it wrote,
+`extract.spice` (`8905f0fc…`, byte-identical before and after the stream was
+rescaled to 0.001 µm, #358). Each `*.lvs.json` records the hash of
 `extract.spice` and of its reference. The `--check` mode verifies each link,
 and regenerates each reference and request from its sources, so a stale file
 fails. `klt lvs --check` reporting `match` means the inputs are unchanged, not
@@ -537,9 +546,9 @@ called `VDD`; that is a false pass, 2AMLogic/klayout-tools#11196.)
 
 ### Fabric supply ERC (issue #352)
 
-`layout/run-fabric-erc.sh` runs `klt erc` (klt `0.9.2`, `--findings-only
---compact`) on `fabric_2x2.gds`; `--check` regenerates the spec, re-hashes the
-inputs and requires `clean`. The spec is the tile's (`erc-supply-spec.json`)
+`layout/run-fabric-erc.sh` runs `klt erc` (klt `0.9.2`, `--deck gf180mcu
+--findings-only --compact`) on `fabric_2x2.gds`; `--check` regenerates the
+spec, re-hashes the inputs and requires `clean`. The spec is the tile's (`erc-supply-spec.json`)
 with `"islands": 4` on `VDD` and `VSS` and the substrate boxes repeated at the
 four tile origins.
 
@@ -556,15 +565,14 @@ not committed).
 
 Coverage disclosures, as for the tile:
 
-- `layers_in_stream_without_declaration`: `0/0, 21/10, 55/0, 63/63, 112/1,
-  204/0, 204/10`; no `--deck`, so the run says nothing about them.
+- `layers_in_stream_without_declaration`: `21/10, 63/63, 204/10` with the
+  curated `gf180mcu` deck named, as for the tile since #358; the run says
+  nothing about them.
 - `well_assertion_coverage`: `uncovered_tap_area_um2: 4909.14` of
   `drawn_tap_area_um2: 7971.23` (`uncovered_tap_fraction: 0.616`, the tile's
   fraction). As for the tile, why that area is uncovered was not measured.
-- `erc.supply_short` is `inapplicable`, here with reason
-  `substrate_isolation_undecidable` (the klt 0.9.0 tile report says
-  `substrate_continuity_not_modelled`), so a VDD/VSS short through diffusion
-  is not covered. Not an IR-drop or EM result.
+- `erc.supply_short.substrate` is evaluated (`--deck gf180mcu`, as for the
+  tile) with no finding. Not an IR-drop or EM result.
 
 The four islands are not connected to each other. `clean` means each island
 set is as declared and tied, not that the fabric has a power distribution
@@ -622,6 +630,87 @@ are not characterised, and fabric timing requires its own evidence. ADR-0007
 proposes a tile change and remains a separate decision; nothing here relaxes
 the limits.
 
+## Stream database unit (issue #358): both streams at 0.001 µm
+
+The PDK's own deck requires a database unit of 0.001 µm and marks the whole
+die at any other unit (its `DBU` rule, found by #353). `klt place-and-route`
+writes its merged GDS at 0.0005 µm (2AMLogic/klayout-tools#11211) and its
+`output_dbu_um` accepts only a refinement, so until #358 both committed
+streams sat at 0.0005 µm. They now sit at 0.001 µm, and **no shape moved**:
+every stored database-unit value of each stream was even, so the coarser unit
+is an exact halving with nothing rounded.
+
+`layout/rescale.sh` is the last step of `layout/run-par.sh`. It runs `klt
+rescale` — from a second, scoped pin (`klt_rescale_spec` in `flow/pdk.json`:
+release tag v0.10.11 by full commit, because no PyPI release carries the verb;
+every other verb, record and envelope stays on `klt_spec`) — which divides
+every stored value by one whole factor and refuses, writing nothing, any
+value or path outline that would round. It then proves the copy with
+`layout/rescale.py --verify` on the pinned PyPI klt's engine, a build that did
+not do the rescaling: every stored value of the copy times the factor must
+equal the source's, in every cell, with cell names, text strings and instance
+transforms unchanged, and the flattened streams must XOR to nothing once the
+copy is refined back onto the source unit. The stream under `layout/` is
+replaced only after both hold. `records/rescale.json` binds source and target
+by SHA-256 and carries the proof.
+
+| | tile, `logic_tile_routed.gds` | fabric, `fabric_2x2.gds` |
+|---|---|---|
+| dbu | 0.0005 → **0.001 µm** | 0.0005 → **0.001 µm** |
+| SHA-256 | `ecf5be0a…1eea2f56b662` → `ef7d3a2ba8718cb1f962f9182203aecdf88326e562921d1c62f103d89949dab8` | `d18debd9…6b03e81` → `0a655ac04cd02db0341862dd26661e600e44946fb0405891d4820295e8450d96` |
+| stored database-unit values compared (copy × 2 against the 0.0005 µm stream) | 54 305, 0 differing | 54 313, 0 differing |
+| shapes (box / path / polygon / text), instances | 1 251 / 2 700 / 177 / 431, 2 931 | same shapes, 2 935 instances |
+| flattened layers XORed | 26: 0 polygons, 0 µm² | 26: 0 polygons, 0 µm² |
+| per-layer drawn area, 0.0005 µm vs 0.001 µm stream | identical | identical |
+
+The tile row is `records/rescale.json`. The fabric row is the same proof run
+once, on 2026-12-25, against the old fabric (`git show 5771205d…:layout/fabric_2x2.gds`
+piped to `layout/rescale.py --verify` beside the committed stream), and it is
+backed by construction: the fabric was **not** rescaled on its own.
+`layout/assemble-fabric.sh` rebuilt it from the rescaled tile, and the result
+is byte-identical to `klt rescale` applied to the old fabric directly (both
+`0a655ac0…`), so tile and fabric moved onto the new unit by the same factor.
+The assembled fabric's extracted netlist `records/fabric-lvs/extract.spice` is
+byte-identical to the one extracted from the 0.0005 µm stream (`8905f0fc…`),
+and its four LVS reports did not change.
+
+Re-run on the new bytes on 2026-12-25, with these results: curated DRC
+(`clean`, 0 violations on both streams; the reports differ from their
+predecessors only in the input hash and `dbu_um`), tile LVS (`match`), tile
+and fabric ERC (`clean`; both now name the curated deck so the substrate path
+between supplies is evaluated, which the pinned grader requires of item 11 —
+see "Supply ERC"), fabric LVS (the same four verdicts), PDK-native DRC (7 findings
+on each stream, `DBU` gone, densities unchanged), the item 2 attestation and
+the signoff record. Deliberately **not** re-run: the timing and extraction
+measurements under `measurements/` (append-only, and bound to the DEF, which
+did not change), `records/lvs-vs-synth.json` (frozen, issue #106) and
+`records/step0-par.json`. The reports among them that name the 0.0005 µm tile
+`ecf5be0a…` still describe that stream, which is the same layout in
+micrometres.
+
+```bash
+layout/rescale.sh --check layout/logic_tile_routed.gds layout/records/rescale.json
+```
+
+re-derives the committed tile from the 0.0005 µm stream retained in git
+history (the commit is in the record), byte-compares the two and repeats the
+proof. On 2026-12-25 a second full `layout/run-par.sh` was also run, as a
+diagnostic (not committed evidence), on a worker host with klt 0.9.2 at the
+pin and OpenROAD `26Q3-1510-g6cb3f2b704`, the engine the committed response
+records: it reproduced the place-and-route stream `ecf5be0a…`, the DEF, the
+as-built netlist and, through this step, the committed 0.001 µm stream
+`ef7d3a2b…`, each byte for byte. Its response matched `records/step0-par.json`
+in every figure and differed only in what a klt 0.9.0 → 0.9.2 record picks
+up: the klt version, the `overflow_regions` field 0.9.2 adds, and the per-run
+engine-log ids and script hashes. The committed response is kept as recorded. `layout/run-par.sh --check` runs it after `klt place-and-route
+--check`, and the `signoff` CI job runs it with a full checkout;
+`layout/test-rescale.py` there is the regression net (an off-grid stream is
+refused with nothing written, a copy that differs from its source fails the
+proof). The fabric follows from `layout/assemble-fabric.sh --check`.
+`records/step0-par.json` still records `gds_dbu_um: 0.0005`: that is the
+stream place-and-route wrote, the source of the rescale, not the one
+committed.
+
 ## Item 2 attestation
 
 `layout/records/item2-attest.json` is `klt signoff --attest 2` over
@@ -645,7 +734,9 @@ yet.
 
 On 2026-12-03, klt 0.9.2 regenerated `drc/tile.drc.json` from the committed
 `logic_tile_routed.gds` with the curated `gf180mcu` deck (`c3f2cce4…`),
-KLayout 0.30.12 and the pinned gf180mcuD PDK (open_pdks `f6eeac7`).
+KLayout 0.30.12 and the pinned gf180mcuD PDK (open_pdks `f6eeac7`), and again
+on 2026-12-25 from the 0.001 µm stream (#358): same verdict, and the report
+differs from its predecessor only in `dbu_um` and the input hash.
 The tile is **clean, with zero violations**. At the repository pin,
 `klt drc --check layout/drc/tile.drc.json` returns `match` for both the
 input and the deck. Only the report's provenance changed from the
@@ -665,7 +756,7 @@ Both November runs used the same klt 0.9.0 deck to measure the effect of tapcell
 |---|---|---|
 | status | **`clean`, 0 violations** | `violations`, 46 |
 | rules | none | `comp.tap_distance.{nwell,psub}.mv.1`, 23 each |
-| input hash | `sha256:ecf5be0a...1eea2f56b662` (equals the committed GDS) | `sha256:d71889f0...b582d634a` |
+| input hash | `sha256:ef7d3a2b...949dab8` (equals the committed GDS) | `sha256:d71889f0...b582d634a` |
 | deck hash | `sha256:cf44de63f0a5b01c1d09c4d58e0535e990aa4b070bcaae17fd3a94a67a1d97e1` | *same deck* |
 | rules checked / skipped / unmodeled | 72 / 54 / 210 | *identical* |
 
@@ -713,18 +804,20 @@ core are byte-identical inputs (`floorplan.method: explicit`) and the tile cell
 set is unchanged, so no spec decision was needed or taken. The fabric-level
 check is #53.
 
-## PDK-native DRC (issue #353): 8 findings on each stream
+## PDK-native DRC (issue #353): 7 findings on each stream
 
 Run on 2026-12-25 with the PDK's own
 `libs.tech/klayout/tech/drc/gf180mcu.drc` (open_pdks `f6eeac7`), through klt
-`0.9.2` and a standalone KLayout `0.30.12` (the deck needs 0.30.9 or newer).
-Neither stream is clean: each report has `status: "violations"` with 8
-findings, one marker per rule, each covering the whole die. No finding is
-waived.
+`0.9.2` and a standalone KLayout `0.30.12` (the deck needs 0.30.9 or newer):
+first on the 0.0005 µm streams, then again the same day on the 0.001 µm
+streams of #358. Neither stream is clean: each report has `status:
+"violations"` with 7 findings, one marker per rule, each covering the whole
+die. The first run had 8 per stream; the eighth was `DBU`, gone since #358.
+No finding is waived.
 
 | | tile, `drc-native/tile.drc.json` | fabric, `drc-native/fabric.drc.json` |
 |---|---|---|
-| input hash | `sha256:ecf5be0a...1eea2f56b662` | `sha256:d18debd9...6b03e81` |
+| input hash | `sha256:ef7d3a2b...949dab8` | `sha256:0a655ac0...8450d96` |
 | deck hash | `sha256:e7c7d259...4bc65d8` | same |
 | deck include tree (6 files) | `sha256:8af3b487...0fbc4` | same |
 | deck options | `variant=gf180mcuD`, `threads=2` | same |
@@ -747,14 +840,14 @@ that the rule was exercised.
 | `M4.4` | 1 | 1 | expected at tile level | Metal4 18.00 % | same |
 | `M5.4` | 1 | 1 | expected at tile level | Metal5 7.13 % | same |
 | `MT.3` | 1 | 1 | expected at tile level | top metal (Metal5 on this stack) 7.13 % | same |
-| `DBU` | 1 | 1 | tool behaviour | database unit 0.0005 µm (rule: 0.001) | the unit the P&R stream writer used; the PDK's cell libraries use 0.001. Not a shape defect, but a real property of the streams that must change before submission (#358, 2AMLogic/klayout-tools#11211) |
+| `DBU` | 0 (was 1) | 0 (was 1) | tool behaviour | database unit 0.001 µm (rule: 0.001); the 0.0005 µm streams failed it | not a shape defect, but a real property of the streams; closed by #358 (2AMLogic/klayout-tools#11211 tracks why `klt place-and-route` writes 0.0005 µm) |
 
 **Real tile geometry: none.** No width, spacing, enclosure, off-grid or
 antenna category has a marker on either stream. The densities are the area of
 drawn plus dummy shapes over the top cell's bounding box, measured with the
 `klayout` Python module; they are diagnostics, not part of the reports. The
-streams carry no dummy fill. `DBU` was not fixed here: it changes the stream
-bytes and every report bound to them.
+streams carry no dummy fill. The densities are the same on the 0.0005 µm and
+the 0.001 µm streams; the only finding the rescale removed is `DBU`.
 
 ### Negative control
 
@@ -810,7 +903,8 @@ the repo root so the repo-relative paths are the ones `--check` re-hashes.
 **frozen evidence** (issue #106): it documents why the synthesis netlist is not
 the reference and is committed as recorded. `run-lvs.sh` no longer regenerates
 it and `--check` no longer re-hashes it — only `records/lvs.json` is re-run or
-re-checked.
+re-checked. It names the 0.0005 µm tile `ecf5be0a…` and was not re-run on the
+0.001 µm stream (#358).
 
 **The cited reference is the as-built netlist, not the #21 synthesis netlist.**
 The synthesis netlist is not a valid LVS reference for the routed layout: it is
@@ -839,8 +933,9 @@ and the extraction deck; it does not re-run the compare.
 
 ## Supply ERC and power delivery (T1 item 11, issue #30)
 
-`layout/run-erc.sh` runs `klt erc` (klt `0.9.0`, `--findings-only --compact`)
-on `logic_tile_routed.gds` with `records/erc-supply-spec.json`. Item 11 cites
+`layout/run-erc.sh` runs `klt erc` (klt `0.9.2`, `--deck gf180mcu
+--findings-only --compact`; re-run on the 0.001 µm stream for #358) on
+`logic_tile_routed.gds` with `records/erc-supply-spec.json`. Item 11 cites
 three artifacts together: `records/erc.json`, `records/lvs.json` (item 4,
 `power_connectivity.status: match`) and `records/step0-par.json`
 (`power.pdn: true`, tapcell `gf180mcu_fd_sc_mcu7t5v0__filltie`).
@@ -876,11 +971,12 @@ y 5.68–110.19 µm), so the committed `well_boxes` still describe this layout.
 `erc_coverage`; item 11 requires the claimant to state them):
 
 - *Layers in the stream without a declaration.* `layers_in_stream_without_declaration`
-  is non-empty: `0/0, 21/10, 55/0, 63/63, 112/1, 204/0, 204/10`. `provenance.deck`
-  is `null` (no `--deck`), so this is the unfiltered list of drawn layers the
-  ERC spec does not declare, not a list narrowed to connectivity-relevant
-  layers. This run says nothing about those layers; item 11 does not rest on
-  them. This README has not re-derived what each of them draws.
+  is non-empty: `21/10, 63/63, 204/10`. `provenance.deck` names the curated
+  `gf180mcu` deck (`c3f2cce4…`, the DRC deck), whose device declarations
+  account for `0/0`, `55/0`, `112/1` and `204/0`; the deckless run before #358
+  listed those four as well. This run says nothing about the three layers;
+  item 11 does not rest on them. This README has not re-derived what each of
+  them draws.
 - *Well-assertion coverage of `substrate_tie`.* Zero `erc.missing_tie` covers
   only what the 14 asserted boxes cover. `well_assertion_coverage` reports
   `uncovered_tap_area_um2: 1227.28` of `drawn_tap_area_um2: 1992.81`
@@ -894,10 +990,16 @@ y 5.68–110.19 µm), so the committed `well_boxes` still describe this layout.
 
 What this does and does not show: supply nets are single conductor islands on
 Metal1–Metal5 through Via1–Via4 and every n-well and substrate strip is tied to
-its rail. `klt erc` does not model substrate/well continuity
-(`erc.supply_short` is reported `inapplicable`, `substrate_continuity_not_modelled`),
-so a VDD/VSS short through diffusion is not covered by this run. Not an IR-drop
-or EM result.
+its rail, and VDD and VSS do not meet through the substrate:
+`--deck gf180mcu` names the PDK family, so `erc.supply_short.substrate` is
+evaluated (`erc_coverage.checked`) and has no finding. The deck's isolation
+layer is deep n-well (12/0), which the tile does not draw, so every tie shares
+one p-substrate body and the check joins them through it. Without a deck klt
+0.9.2 discloses this question as `erc.supply_short: inapplicable`,
+`substrate_isolation_undecidable`, and `klt signoff` grades item 11 `unmet`
+for it; the report committed before #358 was made by klt 0.9.0 with the
+retired wording `substrate_continuity_not_modelled`, which the grader let pass.
+Neither mode is an IR-drop or EM result.
 
 ## Open
 
@@ -905,7 +1007,10 @@ or EM result.
 - Tap distance (#55): **closed** — 46 → 0 violations at a 24 µm tapcell pitch,
   see the result and DRC sections above.
 - PDK-native DRC (#353): run, **not clean** — 7 density rules for chip-level
-  fill and the `DBU` rule (#358). See "PDK-native DRC" above.
+  fill. See "PDK-native DRC" above.
+- Stream database unit (#358): **closed** — both committed streams sit at the
+  PDK's 0.001 µm unit and the native deck no longer reports `DBU`. See "Stream
+  database unit" above.
 - Fabric DRC (#53): **done** — `clean` on the curated deck
   (`drc/fabric.drc.json`, see the fabric section).
 - Fabric LVS (#352): **run; `mismatch` against the RTL** because the layout
