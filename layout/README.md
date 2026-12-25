@@ -1,4 +1,4 @@
-# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23) and 2×2 fabric (row 7, issue #254; fabric DRC, issue #53)
+# layout/ — routed tile (T1 item 2, issue #22; DRC item 3, issue #23) and 2×2 fabric (row 7, issue #254; fabric DRC, issue #53; fabric LVS and ERC, issue #352)
 
 `logic_tile_routed` placed and routed with `klt place-and-route` (OpenROAD) on
 `gf180mcu_fd_sc_mcu7t5v0`, variant `gf180mcuD`, corner `tt_025C_5v00`, input
@@ -29,6 +29,9 @@ Single local run; not a grid.
 | `records/fabric-2x2.json` | the fabric record: tile revision and hash, PDK pin, placements, output hash and the seam connectivity scan |
 | `drc/tile.drc.json` | `klt drc` report on `logic_tile_routed.gds` (T1 item 3; **clean** on the curated deck, see below) |
 | `drc/fabric.drc.json` | `klt drc` report on `fabric_2x2.gds`, top cell `fabric_2x2` (spec row 8 fabric DRC, #53; **clean** on the curated deck, see below) |
+| `make-fabric-reference.py` | derives the fabric LVS references, their requests and the fabric ERC spec from `rtl/fabric_2x2.v`, the tile netlist, the tile ERC spec and the fabric record |
+| `run-fabric-lvs.sh` / `records/fabric-lvs/` | fabric LVS: extracted netlist, references, requests and reports (**`mismatch` against the RTL as written**; `match` with the clock split per tile, see below) |
+| `run-fabric-erc.sh` / `records/fabric-erc.json` | supply ERC on `fabric_2x2.gds` with four islands per supply (`records/fabric-erc-supply-spec.json`; **clean**, see below) |
 
 `par.json` pins the tapcell *pitch* and nothing else about the tap cells: the
 only key `klt.place_and_route.request/1` accepts under `power.tapcell` is
@@ -442,14 +445,128 @@ Coverage, verbatim from the report and identical to the tile report's:
 72 rules the curated deck models fires on the flattened fabric. It is not the
 foundry deck: the 210 `unmodeled_rules`, the 54 skipped rules and the 8
 rule-free drawn layers above are unchecked, and the PDK-native crosscheck is
-still open (#23). Fabric LVS and fabric timing are not claimed, so the spec
-row 8 target, which needs DRC and LVS clean on the assembled fabric, is not
-met by this report alone.
+still open (#23). The spec row 8 target also needs LVS on the assembled
+fabric; see "Fabric LVS" below for why it is not claimed. Fabric timing is not
+claimed.
 
 The signoff CI job runs `klt drc --check` on every `layout/drc/*.drc.json`.
 Full replay (`klt drc --check --rerun`) also reproduces the fabric verdict,
 but klt 0.9.2 exits 3 on `provenance.pdk` (`fresh: null`) because replay
 omits `--pdk`/`--pdk-root` (2AMLogic/klayout-tools#6986, fixed after 0.9.2).
+
+### Fabric LVS (spec row 8, issue #352)
+
+**Against the fabric as `rtl/fabric_2x2.v` describes it, LVS is `mismatch`.**
+The RTL drives all four tiles from one `clk`; the layout has no routed common
+clock, so it holds four separate clock nets. With one `clk` port per tile in
+the reference, and nothing else changed, the compare is `match` with 0 errors.
+**The spec row 8 target is not claimed**: whether a compare that leaves out the
+common clock can satisfy it is a spec question, not decided here.
+
+```bash
+layout/run-fabric-lvs.sh          # regenerate records/fabric-lvs/ (needs yosys and the pinned PDK)
+layout/run-fabric-lvs.sh --check  # regenerate the references and requests, compare, and klt --check the reports
+```
+
+| Case (`records/fabric-lvs/<case>.*`) | Reference | Result |
+|---|---|---|
+| `rtl` | as `rtl/fabric_2x2.v`, `clk` shared | **`mismatch`**, 17 errors: `net.split` on three `CLK` and all eight supply nets, and six `topology` entries on the clock buffers |
+| `splitclk` | one `clk` port per tile | **`match`**, 0 errors |
+| `nc-swap` | `splitclk`, with the sinks of `e_out[0]` and `e_out[1]` exchanged on the `tile_x0_y0` / `tile_x1_y0` seam | `mismatch`, 2 errors (negative control) |
+| `nc-open` | `splitclk`, with `e_out[0] → w_in[0]` on that seam removed | `mismatch`, 10 errors (negative control) |
+
+The supply `net.split` errors in `rtl` and `nc-open` appear only in a compare
+that has already failed; `splitclk` has none. The controls use the request
+options of `splitclk`, anchors included. They are run against `splitclk`
+because a control against the `rtl` case, which already mismatches, would show
+nothing.
+
+**Binding.** `extract.json` (`klt extract`, `klt extract --check`) records the
+SHA-256 of `layout/fabric_2x2.gds` (`d18debd9…`) and of the netlist it wrote,
+`extract.spice` (`8905f0fc…`). Each `*.lvs.json` records the hash of
+`extract.spice` and of its reference. The `--check` mode verifies each link,
+and regenerates each reference and request from its sources, so a stale file
+fails. `klt lvs --check` reporting `match` means the inputs are unchanged, not
+that the compare matched: the script also asserts each verdict in the table.
+
+**References.** Each is the as-built tile netlist
+(`logic_tile_routed_routed.v`), verbatim, plus a generated `fabric_2x2` module
+with four instances. Yosys elaborates `rtl/fabric_2x2.v` with the tile as a
+black box and the connections are read from its output; none is written by
+hand. As for the tile, cells are pin-only black boxes on both sides.
+
+**Pairing layout pins with reference pins.** The layout's labels are the tile's
+own, so four nets are called `cfg[0]` (`cfg[0]`, `cfg[0]$1`, … in SPICE).
+Name anchoring cannot separate them, and by topology alone the compare does not
+converge on this four-fold symmetric design (`mismatch`). Each request
+therefore lists `hints.same_nets` pairs for the reference's top-level ports:
+the label's text says which tile pin it is, and its position says which tile,
+from the tile size in `records/fabric-2x2.json`. These include every `cfg` bit
+and boundary track (and each `clk` when split), so **which `cfg` port belongs
+to which tile position is established**: the pairing comes from geometry and
+the compare must confirm it (`must_match`). In `rtl` the one shared `clk` is
+on four layout nets and is left unhinted. **No seam net or internal net is
+hinted**; the seam connections are established by the compare.
+
+Because only the written SPICE spells the four nets apart, the layout side is
+pre-extracted (`layout.netlist`) rather than extracted inline as for the tile
+(2AMLogic/klayout-tools#11197).
+
+**What it does not verify.** The pin pairing relies on the tile's labels being
+on the right shapes, as the tile compare does. It does not verify a common
+clock (there is none), a configuration distribution (there is none), anything
+inside the library cells, or timing.
+
+**Enclosed `cfg` and `clk` pins** (the cfg bands facing a seam, and the clocks
+of the upper tiles) are compared as ordinary top-level pins of their own nets.
+A match says each reaches the right cell pins, not that anything outside the
+fabric can reach it.
+
+**Supplies and `power_connectivity`.** The gate-level reference carries no
+supplies, and the compare's `status` does not cover them. The check was left on
+and every report carries **`power_connectivity.status: mismatch`**, two
+`power.inconsistent_pin_net` findings: `VDD` and `VSS` each reach four nets.
+That is the four PDN islands of the stream, and expected for it. It also means
+this report does not confirm that each tile's cells reach that tile's rail:
+the check groups by pin name across the whole fabric and cannot express one
+net per tile. Supply evidence for the fabric is the four-island ERC below. (An
+inline-extraction request reports `match` here, because all four nets are
+called `VDD`; that is a false pass, 2AMLogic/klayout-tools#11196.)
+
+### Fabric supply ERC (issue #352)
+
+`layout/run-fabric-erc.sh` runs `klt erc` (klt `0.9.2`, `--findings-only
+--compact`) on `fabric_2x2.gds`; `--check` regenerates the spec, re-hashes the
+inputs and requires `clean`. The spec is the tile's (`erc-supply-spec.json`)
+with `"islands": 4` on `VDD` and `VSS` and the substrate boxes repeated at the
+four tile origins.
+
+| | |
+|---|---|
+| Result | `erc_status: clean`, 0 findings |
+| Supplies | `VDD` and `VSS`, each 4 declared islands, 4 matched |
+| N-well tie | `nwell_tie`, derived from drawn layers, checked |
+| Substrate tie | `substrate_tie`, **asserted** by 56 `well_boxes` (the tile's 14, four times), checked by well assertion only |
+
+The same spec with `"islands": 1` returns `violations`
+(`erc.unconnected_net`), so the island count is being checked (a diagnostic,
+not committed).
+
+Coverage disclosures, as for the tile:
+
+- `layers_in_stream_without_declaration`: `0/0, 21/10, 55/0, 63/63, 112/1,
+  204/0, 204/10`; no `--deck`, so the run says nothing about them.
+- `well_assertion_coverage`: `uncovered_tap_area_um2: 4909.14` of
+  `drawn_tap_area_um2: 7971.23` (`uncovered_tap_fraction: 0.616`, the tile's
+  fraction). As for the tile, why that area is uncovered was not measured.
+- `erc.supply_short` is `inapplicable`, here with reason
+  `substrate_isolation_undecidable` (the klt 0.9.0 tile report says
+  `substrate_continuity_not_modelled`), so a VDD/VSS short through diffusion
+  is not covered. Not an IR-drop or EM result.
+
+The four islands are not connected to each other. `clean` means each island
+set is as declared and tied, not that the fabric has a power distribution
+network.
 
 ### Bitstream evidence on the assembly
 
@@ -722,8 +839,11 @@ or EM result.
   no longer the blocker (0.30.12 >= 0.30.9); `klt drc --check` on crosscheck
   reports: 2AMLogic/klayout-tools#4986.
 - Fabric DRC (#53): **done** — `clean` on the curated deck
-  (`drc/fabric.drc.json`, see the fabric section). Fabric LVS and fabric
-  timing are unrun, so the spec row 8 target is not met.
+  (`drc/fabric.drc.json`, see the fabric section).
+- Fabric LVS (#352): **run; `mismatch` against the RTL** because the layout
+  routes no common clock, `match` with the clock split per tile. Supply ERC is
+  `clean` with four islands per supply. The spec row 8 target is not claimed.
+- Fabric timing: unrun.
 - Fabric-level configuration, clock and supply distribution: the seams enclose
   the cfg/clk pads and each tile's PDN is an island (see the fabric section).
 - A FABulous-generated bitstream for a 2×2 LOGIC4 fabric, so the assembly can
