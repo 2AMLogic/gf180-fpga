@@ -7,7 +7,7 @@ This block's T1 state is graded by `klt signoff --manifest`, not read by hand.
   2, 9 and 10 (attested), item 4 (`layout/records/lvs.json`, a `klt lvs` report; see `layout/README.md`), item 11 (`layout/records/erc.json` + `lvs.json` + `step0-par.json`, a compound citation; see `layout/README.md`) and item 6 (`not_applicable`: `spec.json` plus
   `item6-na-statement.json`, no statistical row) are cited in the manifest.
   Item 7 cites the individual SDF bitstream reports. The run record includes
-  the paired control verdicts. [Item 7 run record](../measurements/item7/run.json)
+  the paired control verdicts. [Item 7 run record](../measurements/item7-fullspef/run.json)
   Each evidence PR adds its citation here and regenerates the record in the same diff.
 - `supplemental_evidence` in `gf180-fpga.json` — citations the grader does not
   read: `klt signoff --manifest` grades `evidence` only, so an entry here is
