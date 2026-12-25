@@ -6,10 +6,17 @@ vertex, and one whose path outline falls between the coarser grid lines, are
 refused with nothing written; a copy that does not match its source fails the
 proof, and --check rejects a stream that is not the one the record binds.
 
+The step is then landed in a throwaway git repository (issue #366): the source
+committed where the target will replace it. A re-run after that landing must
+keep the commit that retains the source, so --check still re-derives the target
+from history, in a full clone, in a shallow one, and from a record that lost or
+mislaid the commit; a different source is never given that commit.
+
 Run on the pinned klt interpreter (flow/klt.sh), as .github/workflows/signoff.yml does.
 """
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +24,9 @@ import tempfile
 import pya
 
 WIDTH_OK, WIDTH_OFF_GRID = 4, 2
+DST = "layout/dst.gds"
+GIT = ["git", "-c", "init.defaultBranch=main", "-c", "user.name=rescale test",
+       "-c", "user.email=rescale@example.invalid", "-c", "commit.gpgsign=false"]
 
 
 def draw(path, *, odd_vertex=False, path_width=WIDTH_OK, grown=False):
@@ -41,6 +51,34 @@ def draw(path, *, odd_vertex=False, path_width=WIDTH_OK, grown=False):
 
 def rescale(root, *args):
     return subprocess.run([str(root / "layout/rescale.sh"), *map(str, args)], capture_output=True, text=True)
+
+
+def git(cwd, *args):
+    return subprocess.run([*GIT, *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def landed(root, tmp, source):
+    """The rescale step, copied into a throwaway repo with its target landed over its source.
+
+    Returns the repo, its target path, its record path and the commit that holds the source.
+    """
+    repo = Path(tmp) / "repo"
+    for rel in ("flow/klt.sh", "flow/pdk.json", "layout/rescale.sh", "layout/rescale.py"):
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(root / rel, repo / rel)
+    git(repo, "init", "-q")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "the rescale step")
+    shutil.copy(source, repo / DST)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "the source stream")
+    holds = git(repo, "rev-parse", "HEAD")
+    dst, rec = repo / DST, repo / "layout/rec.json"
+    first = rescale(repo, source, dst, rec)
+    assert first.returncode == 0, first
+    git(repo, "add", DST, "layout/rec.json")
+    git(repo, "commit", "-q", "-m", "the target, and the record that binds it")
+    return repo, dst, rec, holds
 
 
 def main():
@@ -80,6 +118,34 @@ def main():
         tampered = rescale(root, "--check", Path(tmp) / "other.gds", rec)
         assert tampered.returncode == 1 and "is not the stream" in tampered.stderr, tampered
         print("--check rejects a stream that is not the one the record binds")
+
+        repo, dst, rec, holds = landed(root, tmp, src)
+        first = rec.read_bytes()
+        record = json.loads(first)
+        assert record["source"]["git"] == {"commit": holds, "path": DST}, record
+        again = rescale(repo, src, dst, rec)
+        assert again.returncode == 0 and rec.read_bytes() == first, (again, rec.read_text())
+        checked = rescale(repo, "--check", dst, rec)
+        assert checked.returncode == 0 and "match" in checked.stdout, checked
+        print(f"A re-run after the landing keeps source.git ({holds[:7]}), writes the first record byte for byte; --check: {checked.stdout.strip()}")
+
+        shallow = Path(tmp) / "shallow"
+        git(tmp, "clone", "-q", "--depth", "1", repo.as_uri(), str(shallow))
+        assert subprocess.run([*GIT, "cat-file", "-e", f"{holds}^{{commit}}"], cwd=shallow, capture_output=True).returncode != 0
+        shallow_rec = shallow / "layout/rec.json"
+        cloned = rescale(shallow, src, shallow / DST, shallow_rec)
+        assert cloned.returncode == 0 and json.loads(shallow_rec.read_text())["source"]["git"] == record["source"]["git"], cloned
+        print("A re-run in a shallow clone, which lacks that commit, keeps the record's source.git")
+
+        for name, lost in (("lost", None), ("mislaid", {"commit": git(repo, "rev-parse", f"{holds}^"), "path": DST})):
+            rec.write_text(json.dumps({**record, "source": {**record["source"], "git": lost}}))
+            recovered = rescale(repo, src, dst, rec)
+            assert recovered.returncode == 0 and json.loads(rec.read_text())["source"]["git"] == record["source"]["git"], (name, recovered)
+        print("A record that lost or mislaid source.git has it recovered from the path's history")
+
+        other = rescale(repo, grown, dst, rec)
+        assert other.returncode == 0 and json.loads(rec.read_text())["source"]["git"] is None, other
+        print("A source no commit retains gets source.git null, whatever the record held for another stream")
 
 
 if __name__ == "__main__":

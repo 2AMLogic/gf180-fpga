@@ -14,11 +14,11 @@
 # of the copy times the factor equals SRC's, and the flattened streams XOR to
 # nothing. DST is replaced only after both hold.
 #
-# RECORD.json binds SRC to DST by SHA-256. When SRC is the stream DST's path
-# held at HEAD before this run, the record names that commit and --check
-# re-derives DST from it and compares bytes; a source no commit retains (the
-# place-and-route output of a fresh run) is checked by hash and dbu only.
-# Run from anywhere. Paths are recorded as given: pass repo-relative paths.
+# RECORD.json binds SRC to DST by SHA-256. When a commit reachable from HEAD
+# retains SRC at DST's path, the record names that commit and --check re-derives
+# DST from it and compares bytes; a source no commit retains is checked by hash
+# and dbu only. Run from anywhere. Paths are recorded as given: pass
+# repo-relative paths.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -71,19 +71,43 @@ klt_rescale "$src" --dbu "$dbu" -o "$stage" --format json > "$work/klt-rescale.j
   exit 1
 }
 
-# The source is retained iff it is the stream dst's path held at HEAD.
+# The source is retained iff a commit reachable from HEAD holds it at dst's path.
+# On the first landing that is HEAD. Once the target has replaced the source there,
+# the existing record names the commit that retains this same stream, by hash: kept
+# when this clone holds the source at that commit and path, or when the clone is
+# too shallow to say (a full clone's --check confirms it), and never kept for
+# another stream. A record that names none is recovered from the path's history.
 retain=null
+src_sha="$(sha256 "$src")"
+src_blob="$(git -C "$root" hash-object --no-filters -- "$src")"
 dst_rel="$(python3 -I -c 'import os,sys; print(os.path.relpath(os.path.realpath(sys.argv[1]), sys.argv[2]).replace(os.sep, "/"))' "$dst" "$root")"
-head_blob="$(git -C "$root" rev-parse --verify --quiet "HEAD:$dst_rel")"
-if [[ "$dst_rel" != ..* && -n "$head_blob" && "$head_blob" == "$(git -C "$root" hash-object --no-filters -- "$src")" ]]; then
-  retain="$(jq -cn --arg commit "$(git -C "$root" rev-parse HEAD)" --arg path "$dst_rel" '{commit: $commit, path: $path}')"
+blob_at() { git -C "$root" rev-parse --verify --quiet "$1:$2"; }
+git_ref() { jq -cn --arg commit "$1" --arg path "$2" '{commit: $commit, path: $path}'; }
+if [[ -n "$src_blob" && "$dst_rel" != ..* ]]; then
+  if [[ "$(blob_at HEAD "$dst_rel")" == "$src_blob" ]]; then
+    retain="$(git_ref "$(git -C "$root" rev-parse HEAD)" "$dst_rel")"
+  else
+    kept="$(jq -c --arg sha "$src_sha" '.source | select(.sha256 == $sha) | .git // empty | select(.commit and .path)' "$rec" 2>/dev/null)"
+    if [[ -n "$kept" ]]; then
+      kept_commit="$(jq -r .commit <<< "$kept")"
+      if [[ "$(blob_at "$kept_commit" "$(jq -r .path <<< "$kept")")" == "$src_blob" ]] \
+         || ! git -C "$root" cat-file -e "$kept_commit^{commit}" 2>/dev/null; then
+        retain="$kept"
+      fi
+    fi
+    if [[ "$retain" == null ]]; then
+      for commit in $(git -C "$root" log --format=%H -- "$dst_rel"); do
+        [[ "$(blob_at "$commit" "$dst_rel")" == "$src_blob" ]] && { retain="$(git_ref "$commit" "$dst_rel")"; break; }
+      done
+    fi
+  fi
 fi
 
 # A retained source is named by where git holds it, not by this run's scratch path.
-[[ "$retain" != null ]] && src="$dst_rel"
+[[ "$retain" != null ]] && src="$(jq -r .path <<< "$retain")"
 jq -n --slurpfile k "$work/klt-rescale.json" --slurpfile p "$work/proof.json" \
   --arg src "$src" --arg dst "$dst" \
-  --arg src_sha "$(sha256 "$src")" --arg dst_sha "$(sha256 "$stage")" \
+  --arg src_sha "$src_sha" --arg dst_sha "$(sha256 "$stage")" \
   --arg blob "$(git -C "$root" hash-object --no-filters -- "$stage")" \
   --arg klt "$(klt_rescale_version)" --arg klt_spec "$KLT_RESCALE_SPEC" --arg klayout_spec "$KLAYOUT_SPEC" \
   --argjson retain "$retain" '
