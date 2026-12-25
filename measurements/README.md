@@ -44,7 +44,7 @@ The binding is two distinct pins across three files:
 
 | Pin (`provenance.input.content_hash`, role `layout`) | Measured against | Now committed |
 | --- | --- | --- |
-| `item5/extract.report.json` — the **GDS** | `sha256:d71889f0…b582d634a` | `ecf5be0a…2f56b662` (`layout/logic_tile_routed.gds`) |
+| `item5/extract.report.json` — the **GDS** | `sha256:d71889f0…b582d634a` | `ecf5be0a…2f56b662` (`layout/logic_tile_routed.gds` at the time; since #358 the same layout at the PDK's 0.001 µm unit, `ef7d3a2b…`) |
 | `item5/sta-lef-only.report.json` **and** `item5/sta-spef.report.json` — the **DEF** | `sha256:460a41c9…52a07620` | `0b8fa71b…529a388c` (`layout/logic_tile_routed.def`) |
 
 The two STA reports are pinned to the superseded DEF **independently**; they are
@@ -197,6 +197,14 @@ Either way the `klt sta` result stands as recorded: item 5 is `unmet`.
 A re-run against `ecf5be0a…` landed as `item5-24um/` (issue #160, the
 measurement carve-out from #27); the records above stay as recorded. #27
 keeps the item 5 decision and grade.
+
+**Stream database unit (2026-12-25, #358).** `layout/logic_tile_routed.gds`
+now sits at the PDK's 0.001 µm unit as `ef7d3a2b…`: the exact rescale of
+`ecf5be0a…`, no shape moved (the stored-value and XOR proof is in
+`layout/README.md`, "Stream database unit"). Nothing here was re-run. The
+GDS-bound extraction reports name `ecf5be0a…` and still describe that stream;
+the DEF-bound reports are unaffected because `layout/logic_tile_routed.def`
+did not change. A later re-run pins `ef7d3a2b…`.
 
 ## item5-24um/ — item 5 re-measured on the committed 24 µm stream (issue #160)
 

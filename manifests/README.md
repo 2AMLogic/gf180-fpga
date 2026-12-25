@@ -50,6 +50,15 @@ the regenerated hash only after `layout/run-par.sh --check` returns `match`.
 since that job has no gf180mcu PDK or OpenROAD: it re-attests from the committed
 stream and confirms the envelope still binds to it. The regeneration claim itself
 is verified wherever the PDK is set up, with `layout/run-par.sh --check`.
+That script ends in `layout/rescale.sh`, which moves the routed stream onto the
+PDK's 0.001 µm database unit and binds source and target by hash
+(`layout/records/rescale.json`, #358); its `--check` is part of
+`run-par.sh --check`, and the `signoff` CI job runs it on its own.
+
+Items 3, 4, 11 and the supplemental fabric DRC pin the streams' hashes in
+`gf180-fpga.json` by hand: `run-signoff.sh` re-pins only the attested items,
+so a changed stream leaves them `stale_evidence` in the record until the
+manifest is edited and the record regenerated.
 
 Write mode (`run-signoff.sh` with no flag) requires the pinned gf180mcu PDK on the
 host: item 1's inventory declares a `local_only` check that re-runs

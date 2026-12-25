@@ -42,7 +42,7 @@ def main():
 
         # Recreate the matching, failed artifacts that the former writer could publish.
         assembly = runpy.run_path(str(script))
-        assembly["build"](str(tile), str(fabric))
+        assembly["build"](str(root), str(tile), str(fabric))
         failed = assembly["assembly_record"](str(root), str(tile), str(fabric), str(fabric))
         record.write_text(json.dumps(failed, indent=2) + "\n")
         check = subprocess.run(

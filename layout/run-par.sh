@@ -3,7 +3,14 @@
 # gf180mcuD, tt_025C_5v00) and pin the routed stream under layout/.
 #
 #   layout/run-par.sh           # regenerate par.json, run klt, write records
-#   layout/run-par.sh --check   # klt place-and-route --check against the record
+#   layout/run-par.sh --check   # klt place-and-route --check against the record,
+#                               # then layout/rescale.sh --check on the stream
+#
+# The GDS that lands under layout/ is not the stream klt place-and-route
+# wrote: that one sits at 0.0005 um (klayout-tools#11211) and the PDK's own
+# deck requires 0.001 um (its DBU rule, issue #353), so layout/rescale.sh
+# rescales it exactly as the last step and binds the two by hash in
+# layout/records/rescale.json. The DEF and the netlist are copied as written.
 #
 # Single local run (not a grid). Run from anywhere; klt is invoked from the
 # repo root because OpenROAD only mounts the invocation directory and the
@@ -19,7 +26,8 @@ source "$root/flow/klt.sh" || exit 2
 source "$root/flow/report-paths.sh" || exit 2
 
 if [[ "${1:-}" == "--check" ]]; then
-  klt place-and-route --check layout/records/step0-par.json layout/par.json
+  klt place-and-route --check layout/records/step0-par.json layout/par.json || exit $?
+  layout/rescale.sh --check layout/logic_tile_routed.gds layout/records/rescale.json
   exit $?
 fi
 
@@ -40,7 +48,7 @@ echo "place-and-route exit=$rc"
 [[ $rc -eq 0 ]] || exit $rc
 
 out=layout/.klt/place-and-route
-cp "$out/logic_tile_routed.gds" layout/logic_tile_routed.gds
+layout/rescale.sh "$out/logic_tile_routed.gds" layout/logic_tile_routed.gds layout/records/rescale.json || exit $?
 cp "$out/logic_tile_routed.def" layout/logic_tile_routed.def
 cp "$out/logic_tile_routed.v" layout/logic_tile_routed_routed.v
 

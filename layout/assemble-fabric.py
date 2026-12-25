@@ -10,6 +10,10 @@ the seam line; the 32 intended track pairs must each be one such conductor
 on a conducting layer and nothing else conducting may cross.  The result is
 a JSON record.
 
+The fabric is written at the tile's database unit; a tile that is not on the
+unit the PDK's deck requires (`stream_dbu_um` in flow/pdk.json, issue #358)
+is refused.
+
 usage (run with the pinned klt interpreter so `pya` is importable, see
 layout/assemble-fabric.sh):
   assemble-fabric.py ROOT TILE.gds OUT.gds RECORD.json
@@ -57,12 +61,20 @@ def probe(pt):
     return pya.Region(pya.Box(pt.x - EPS, pt.y - EPS, pt.x + EPS, pt.y + EPS))
 
 
-def build(tile_gds, out_gds):
+def stream_dbu(root):
+    return json.load(open(os.path.join(root, "flow/pdk.json")))["stream_dbu_um"]
+
+
+def build(root, tile_gds, out_gds):
     lay = pya.Layout()
     lay.read(tile_gds)
     tops = [c.name for c in lay.top_cells()]
     if tops != [TILE_CELL]:
         sys.exit(f"ERROR: {tile_gds}: expected one top cell {TILE_CELL}, found {tops}")
+    # The fabric inherits the tile's database unit, so the tile must already
+    # sit on the unit the PDK's deck requires (issue #358).
+    if abs(lay.dbu - stream_dbu(root)) > 1e-12:
+        sys.exit(f"ERROR: {tile_gds}: dbu {lay.dbu} um, not the PDK stream unit {stream_dbu(root)} um (#358)")
     cell = lay.top_cell()
     bb = cell.bbox()
     if (bb.left, bb.bottom) != (0, 0):
@@ -294,7 +306,7 @@ def main(argv):
     tile_gds, out_gds, rec_json = (os.path.join(root, p) for p in (tile_rel, out_rel, rec_rel))
     if check:
         rebuilt = os.path.join(root, argv[6])
-        build(tile_gds, rebuilt)
+        build(root, tile_gds, rebuilt)
         data = verified_record_bytes(root, tile_rel, out_rel, out_gds, verbose=False)
         same_stream = sha256(rebuilt) == sha256(out_gds)
         with open(rec_json, "rb") as f:
@@ -310,7 +322,7 @@ def main(argv):
     with tempfile.TemporaryDirectory(dir=out_dir) as stage:
         rebuilt = os.path.join(stage, "fabric.gds")
         staged_record = os.path.join(stage, "record.json")
-        build(tile_gds, rebuilt)
+        build(root, tile_gds, rebuilt)
         data = verified_record_bytes(root, tile_rel, out_rel, rebuilt, verbose=True)
         with open(staged_record, "wb") as f:
             f.write(data)

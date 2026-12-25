@@ -23,6 +23,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          # layout/rescale.sh --check re-derives the tile stream from the
+          # commit that retains its 0.0005 um source, so history is needed.
+          fetch-depth: 0
 
       # PDK-free sandbox test of manifests/run-signoff.sh write mode. Stubs klt, the
       # PDK verifier and layout/run-par.sh itself, so no PDK or EDA tools are needed.
@@ -53,8 +57,36 @@ jobs:
       - name: Re-run klt signoff and compare against the committed record
         run: manifests/run-signoff.sh --check
 
+      - name: Replay the tile rescale onto the PDK database unit (#358)
+        # Re-derives logic_tile_routed.gds from the 0.0005 um stream retained in
+        # git history, byte-compares it with the committed one, and proves the two
+        # are one layout in micrometres. Needs no PDK; layout/run-par.sh --check,
+        # which also runs it, stays a check for a host with the PDK.
+        run: layout/rescale.sh --check layout/logic_tile_routed.gds layout/records/rescale.json
+
       - name: Replay the 2x2 fabric GDS and reject crossed seam labels
         run: |
           layout/assemble-fabric.sh --check
           source flow/klt.sh
           "$(klt_bin_dir)/python" -I layout/test-assemble-fabric.py
+
+      - name: Both committed streams sit on the PDK database unit (#358)
+        # The PDK-native deck marks the whole die at any other unit (its DBU
+        # rule), so a stream regenerated without layout/rescale.sh must fail here.
+        run: |
+          source flow/klt.sh
+          want="$(jq -er .stream_dbu_um flow/pdk.json)"
+          for stream in layout/logic_tile_routed.gds layout/fabric_2x2.gds; do
+            got="$(klt cells "$stream" --format json | jq -r .dbu_um)"
+            test "$got" = "$want" || { echo "::error::$stream reads dbu $got um; the PDK deck requires $want um"; exit 1; }
+          done
+
+      - name: Rescale step regression net
+        # layout/test-rescale.py: an on-grid stream is rescaled and proven
+        # identical; an off-grid vertex or a path outline between the coarser
+        # grid lines is refused with nothing written; a copy that differs from
+        # its source fails the proof; --check rejects a stream the record does
+        # not bind.
+        run: |
+          source flow/klt.sh
+          "$(klt_bin_dir)/python" -I layout/test-rescale.py
