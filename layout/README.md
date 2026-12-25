@@ -492,9 +492,10 @@ path stays unverified.
 
 ### Timing
 
-The tile this fabric is built from **misses 20 ns setup at two corners**: at
-`ss_125C_1v62` and `ss_n40C_1v62`, worst setup slack is −25.41 / −24.08 ns
-(LEF-only) and −25.92 / −24.50 ns (SPEF), 20 endpoints each
+The tile this fabric is built from **misses 20 ns setup**: at `ss_125C_1v62`
+and `ss_n40C_1v62`, worst setup slack is −25.41 / −24.08 ns (LEF-only) and
+−31.74 / −30.72 ns (fully annotated SPEF), 20 endpoints each, and with SPEF
+`tt_025C_1v80` also fails (−0.56 ns)
 ([tile characterization](../measurements/characterization.md)). Those are tile
 measurements. No timing has been measured on the assembled fabric: the
 inter-tile connections, the seam abutments and the four separate PDN islands

@@ -253,13 +253,13 @@ any other exclusion.
   Reported evidence for #27 and #161; no conclusion is drawn here about
   whether configuration paths should be timed.
 
-`manifests/gf180-fpga.json` entry `"5"` cites these two graded reports.
+`manifests/gf180-fpga.json` entry `"5"` cites the LEF-only report here and
+the fully annotated SPEF report in `item5-24um-fullspef/` (issue #351).
 
 **The SPEF annotation here is partial — 333 of 369 nets — because this
 directory's extract ran without `--def-pins`.** The cause, the fix and the
 fully annotated re-run are in `item5-24um-fullspef/` (next section, issue
-#347). These records stay as recorded: the manifest pins the two graded
-reports and `item7/inputs.sha256` pins the SPEF. `run-fleet.sh` now passes
+#347). These records stay as recorded: `item7/inputs.sha256` pins the SPEF. `run-fleet.sh` now passes
 `--def-pins`, so a re-run of it would **not** reproduce them byte for byte.
 
 ## item5-24um-fullspef/ — item 5 with every net annotated (issue #347)
@@ -301,10 +301,10 @@ The narrative record is [`item5-24um-fullspef/findings.md`](item5-24um-fullspef/
   leaving 140 drivers partially annotated. The committed extract report
   carried klt's own warning naming the missing flag. The 1,037 reader
   warnings are 36 + 1,000 + 1 limit notice.
-- The manifest still grades item 5 from `item5-24um/`'s partial-annotation
-  reports; the grade (`unmet`) does not move. `item7/`'s SDF and
+- The manifest grades item 5's SPEF half from this directory and item 7 from
+  `item7-fullspef/` (issue #351); the grades (`unmet`) do not move.
   `item5-timing-iteration/`'s `v6` and anatomy SPEF reports carry the same
-  partial annotation and are not re-run here (findings.md, "What still
+  partial annotation and are not re-run (findings.md, "What still
   carries the partial annotation").
 
 ### The gate
@@ -391,9 +391,36 @@ revised tile is `verification/stepa/` (21 of 21 runs pass, 21 of 21 negative
 controls fail). Nothing under `item5/`, `item5-24um/`,
 `item5-timing-iteration/`, `layout/` or `manifests/` is changed.
 
+## item7-fullspef/ — item 7 replayed with every net annotated (issue #351)
+
+Same stream, netlist, benches, corner and 20 ns constraint as `item7/`; the
+SDF comes from `klt sta` reading `item5-24um-fullspef/logic_tile_routed.spef`.
+klt `0.9.2`, OpenROAD `26Q3-1510-g6cb3f2b704`, Icarus 13.0, 2026-12-25. STA
+annotated **369 of 369 nets with 0 reader warnings** and reports −31.7431 ns
+worst setup slack. [STA request](item7-fullspef/sta.request.json) ·
+[STA report](item7-fullspef/sta.report.json) ·
+[input hashes](item7-fullspef/inputs.sha256) ·
+[archived SDF](item7-fullspef/logic_tile_routed.ss_125C_1v62.sdf.gz)
+
+**All 17 timed benches failed. All 17 zero-delay controls passed.** `top_io`
+failed 173 of 5,409 checks with SDF. Item 7 grades **`unmet / check_failed`**
+on these reports. [Per-case verdicts](item7-fullspef/run.json) ·
+[Functional reports](item7-fullspef/reports/)
+
+Net annotation is complete, SDF annotation in Icarus is not: per run klt still
+dropped 3,912 conditional IOPATH entries, 40 edge-sensitive `ifnone` IOPATH
+entries, four TIMINGCHECK sections and 370 zero-delay interconnects.
+
+`run.sh` replays the archived SDF (`measurements/item7-fullspef/run.sh
+NEW_DIRECTORY`; exit 3 when a bench fails). `replay.py` there runs
+`item7/replay.py` against this directory and adds the DEF and SPEF hashes to
+`run.json`. The SDF is re-emitted as in the `item7/` section, with this
+directory's request.
+
 ## item7/ — post-route bitstream verification at the binding corner
 
-The 2026-12-02 run uses the 24 µm-pitch routed tile and its item 5 SPEF at
+Superseded as the cited item 7 evidence by `item7-fullspef/` above; kept as
+recorded. The 2026-12-02 run uses the 24 µm-pitch routed tile and its item 5 SPEF at
 `ss_125C_1v62`. At the 20 ns constraint, OpenROAD `26Q2-1164-g08f67ee5ec`
 reproduced −25.9176 ns worst setup slack. STA found 333 of 369 design nets
 in the SPEF and reported 1,037 reader warnings. The SDF is the output of
@@ -403,8 +430,8 @@ that partially annotated STA run. [STA request](item7/sta.request.json) ·
 **All 17 timed benches failed. All 17 zero-delay controls passed.** Each
 ran the stamped fixtures with `+mutate`, including the 15 corpus entries,
 `top_io` and `top_reg`. For example, `top_io` passed all 5,409 checks in
-the control and failed 179 with SDF. Item 7 grades **`unmet / check_failed`**
-with all 17 timed reports cited. [Per-case verdicts](item7/run.json) ·
+the control and failed 179 with SDF. Item 7 graded **`unmet / check_failed`**
+on these 17 timed reports. [Per-case verdicts](item7/run.json) ·
 [Functional reports](item7/reports/) · [Signoff record](../manifests/gf180-fpga.signoff.json)
 
 Each timed report records partial annotation. Per run, klt dropped 3,912
