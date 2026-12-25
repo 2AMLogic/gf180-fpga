@@ -8,6 +8,16 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-25
+
+- **PR #359**: Run the PDK-native DRC deck on the routed tile and 2x2 fabric
+- **PR #356**: Run LVS and supply ERC on the assembled 2x2 fabric (#352)
+- **PR #357**: Re-emit routed-tile SDF from fully annotated parasitics and re-run the 17 timed benches
+- **Issue #353** (closed): Run the PDK-native DRC deck on the routed tile and the 2x2 fabric
+- **Issue #352** (closed): Run LVS and supply ERC on the assembled 2x2 fabric against rtl/fabric_2x2.v
+- **Issue #351** (closed): Re-emit the routed-tile SDF from fully annotated parasitics and re-run the 17 timed bitstream benches
+- **Issue #339** (closed): flow records do not carry the resolved librelane the run used
+
 ### 2026-12-24
 
 - **PR #349**: feat(stepa): build and time the ADR-0007 Step A two-stage tile
