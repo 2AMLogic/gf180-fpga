@@ -20,7 +20,7 @@ Single local run; not a grid.
 |---|---|
 | `make-request.py` | emits `par.json` for a given core size (pin windows included) |
 | `par.json` | the request: explicit floorplan, `power.pdn: true`, preset `gf180mcu_7t_6M`, tapcell pitch 24 µm (`power.tapcell.distance_um`; the master is **not** pinned here — see below), `library.route_layers` Metal2–Metal4, `io` Metal3/Metal2 |
-| `records/step0-par.json` | the `klt place-and-route` response (ladder step 0); its `pin_abutment` is the pin-alignment abutment evidence |
+| `records/step0-par.json` | the `klt place-and-route` response (ladder step 0), regenerated at the `klt_spec` pin on 2026-12-25 (#363); its `pin_abutment` is the pin-alignment abutment evidence |
 | `records/abutment.json` | frozen record (2026-11-14, klt 0.9.0) of the renamed-copy `klt interface-check` on two seams; no longer regenerated (see below) |
 | `logic_tile_routed.gds` / `.def` | routed stream (dbu 0.001 µm since #358, see below) and DEF consumed by items 3, 4, 11 |
 | `rescale.sh` / `rescale.py` | the last step of `run-par.sh`: moves the routed stream onto the PDK's 0.001 µm unit exactly and proves it (#358); `--check` re-derives the committed stream from the source retained in git |
@@ -52,7 +52,7 @@ master stays tool-owned under the exact `klt_spec` pin and the pitch stays the
 one measured key — the decision and its rationale are ADR-0003
 (`spec/decisions/0003-tapcell-master-not-pinned.md`).
 
-## Result: ladder step 0 closes, tap-distance clean (2026-11-14, klt 0.9.0)
+## Result: ladder step 0 closes, tap-distance clean (2026-11-14, klt 0.9.0; response regenerated at klt 0.9.2 on 2026-12-25, #363)
 
 Re-run of the same floorplan with the tapcell pitch brought under the MV
 tap-distance limit (issue #55). **The floorplan is unchanged** — same die, same
@@ -81,6 +81,19 @@ in µm². Per spec row 4 no µm² ceiling is ratified; 11261 µm² core remains 
 figure of record. Congestion stayed low (peak layer 44.4 %, Metal4 nearly
 unused), so the extra 29 tie cells did not make the switch matrix the limit.
 This is still one seed (`seed: 1`) at one floorplan, not a utilization sweep.
+
+**The committed response is the klt 0.9.2 one (2026-12-25, #363).** The table
+above is the 2026-11-14 result; `records/step0-par.json` is now the response
+of a fresh `layout/run-par.sh` at the `flow/pdk.json` pin, run on the engine
+the klt 0.9.0 response records (OpenROAD `26Q3-1510-g6cb3f2b704`). Against
+that response (`layout/records/step0-par.json` at `e143192`) the new one
+differs in no figure. Outside `engine_logs` only three `provenance` fields
+moved (`klt_version`, `klt_git_commit`, `klt_reinstall_spec`), and 0.9.2 adds
+`overflow_regions` (`null`, with its entry in `null_reasons`) under
+`congestion.global_route` at the top level and in `stages[3]`. Every timing,
+area, wirelength, violation and status field has the same value in both. The
+run left the GDS, the DEF, the as-built netlist and `par.json` unchanged (see
+"Stream database unit" below).
 
 ### Tapcell pitch and MV tap distance
 
@@ -138,16 +151,36 @@ Reproducibility: `run-par.sh --check` returns `match`. Stream SHA-256
 was moved onto the PDK's 0.001 µm unit by #358 with no shape moved — see
 "Stream database unit" below). `--check` verifies the request inputs (netlist,
 liberty) against the record and re-derives the committed stream from that
-retained source byte for byte; it does not re-run the flow. A second full run
-has been byte-compared once, on 2026-12-25: see "Stream database unit" below.
+retained source byte for byte; it does not re-run the flow. Full runs have
+been byte-compared against the committed artifacts on 2026-12-25: see "Stream
+database unit" below.
+
+`--check` does not take klt's full mode, `klt place-and-route --check
+--rerun`, which re-runs the flow and diffs the verdict-bearing fields against
+the committed response (#363). At the pin it cannot return `match` against a
+record as this repo commits it: run on 2026-12-25 against the committed
+response it reported `drifted` (exit 3) on five fields, all of them paths —
+`def_path`, `gds_path`, `verilog_path`, `power.placed.def_path` and
+`layer_map.path` — because it compares path strings and the committed record
+carries the portable spelling `report_path_rewrite` writes. With that rewrite
+applied to the re-run's response, nothing differed outside `engine_logs`. klt
+compares those fields by file name from the release that carries
+klayout-tools#5863 on (in the source at 0.10.10, not at 0.9.2). The full mode
+also needs OpenROAD as well as the PDK, takes about as long as a run (94 s that
+day), and overwrites `.klt/place-and-route/`; `manifests/run-signoff.sh` calls
+`--check` for its item 2 gate, and the `signoff` CI job, which has neither
+OpenROAD nor the PDK, runs only the rescale check. Until the pin moves, a fresh
+`layout/run-par.sh` whose artifacts are compared by hash is the full re-run
+check.
 
 STA in the response (15 liberty corners, post-route, 20 ns clock) shows 0
 setup/hold violations, worst setup slack 3.08 ns (was 3.28 ns). That is a tool
 figure, not the timing claim: spec row 5 needs parasitics from a pre-registered
 run (separate item).
 
-**Engine pin.** This run is klt `0.9.0` with KLayout pinned to `0.30.12`
-(`klayout_spec` in `flow/pdk.json`). The pin was added here: `flow/klt.sh`
+**Engine pin.** The 2026-11-14 run was klt `0.9.0` with KLayout pinned to
+`0.30.12` (`klayout_spec` in `flow/pdk.json`); the committed response is klt
+`0.9.2` on that same KLayout pin (#363). The pin was added here: `flow/klt.sh`
 pinned klt but not its engine, so uvx resolved a freshly released KLayout
 `0.30.13` and the first re-run of this tile carried
 `provenance.klayout_version_mismatch: true` — klt's own warning that report
@@ -228,7 +261,8 @@ The abutment evidence for spec row 4 is two records:
   0.01 µm. The signoff manifest cites the response for item 11
   (`manifests/gf180-fpga.json`) and CI byte-compares the rendered signoff
   record (`manifests/run-signoff.sh --check`); `layout/run-par.sh --check`
-  re-runs place-and-route against it where the PDK is installed.
+  verifies the response's request inputs and the rescale where the PDK is
+  installed, and does not re-run the flow.
 - The seam scan in `records/fabric-2x2.json`: connectivity on the written
   2×2 stream at all four seams, 32 of 32 pairs connected and 0 unexpected
   conductors (fabric section below). CI replays it with a negative control
@@ -683,8 +717,9 @@ see "Supply ERC"), fabric LVS (the same four verdicts), PDK-native DRC (7 findin
 on each stream, `DBU` gone, densities unchanged), the item 2 attestation and
 the signoff record. Deliberately **not** re-run: the timing and extraction
 measurements under `measurements/` (append-only, and bound to the DEF, which
-did not change), `records/lvs-vs-synth.json` (frozen, issue #106) and
-`records/step0-par.json`. The reports among them that name the 0.0005 µm tile
+did not change) and `records/lvs-vs-synth.json` (frozen, issue #106).
+`records/step0-par.json`, also left alone here, was regenerated afterwards in
+#363 (below). The reports left as recorded that name the 0.0005 µm tile
 `ecf5be0a…` still describe that stream, which is the same layout in
 micrometres.
 
@@ -702,11 +737,30 @@ as-built netlist and, through this step, the committed 0.001 µm stream
 `ef7d3a2b…`, each byte for byte. Its response matched `records/step0-par.json`
 in every figure and differed only in what a klt 0.9.0 → 0.9.2 record picks
 up: the klt version, the `overflow_regions` field 0.9.2 adds, and the per-run
-engine-log ids and script hashes. The committed response is kept as recorded. `layout/run-par.sh --check` runs it after `klt place-and-route
---check`, and the `signoff` CI job runs it with a full checkout;
-`layout/test-rescale.py` there is the regression net (an off-grid stream is
-refused with nothing written, a copy that differs from its source fails the
-proof). The fabric follows from `layout/assemble-fabric.sh --check`.
+engine-log ids and script hashes. The response it was compared with is the klt
+0.9.0 one, kept at `e143192`.
+
+**Response regenerated at the pin (2026-12-25, #363).** A further full
+`layout/run-par.sh`, on a worker host with klt 0.9.2 at the pin and OpenROAD
+`26Q3-1510-g6cb3f2b704`, reproduced every artifact byte for byte: the
+place-and-route stream `ecf5be0a…`, the DEF `0b8fa71b…`, the as-built netlist
+`0e6d3f57…` and, through this step, the committed 0.001 µm stream
+`ef7d3a2b…`; `par.json` did not change either. Its response, with the path
+rewrite the script applies, is the committed `records/step0-par.json`; the
+fields in which it differs from the klt 0.9.0 one are listed under "Result"
+above. The one other file a fresh run rewrites is `records/rescale.json`:
+`layout/rescale.sh` retains a run's source only while HEAD still holds that
+stream at `layout/logic_tile_routed.gds`, and since #358 HEAD holds the 0.001
+µm target instead. The rewritten record loses `source.git`, and `--check` on
+it could no longer re-derive the tile from history. The committed record
+therefore stays the one #358 wrote: its target hash is `ef7d3a2b…`, which this
+run reproduced.
+
+`layout/run-par.sh --check` runs `klt place-and-route --check` and then this
+rescale check, and the `signoff` CI job runs the rescale check with a full
+checkout; `layout/test-rescale.py` there is the regression net (an off-grid
+stream is refused with nothing written, a copy that differs from its source
+fails the proof). The fabric follows from `layout/assemble-fabric.sh --check`.
 `records/step0-par.json` still records `gds_dbu_um: 0.0005`: that is the
 stream place-and-route wrote, the source of the rescale, not the one
 committed.

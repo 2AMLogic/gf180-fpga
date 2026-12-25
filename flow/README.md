@@ -345,8 +345,10 @@ place_and_route.py:2474:            # Issue #4802: range given to `set_routing_l
 place_and_route.py:2475:            "signal_layers": _signal_layer_range(cell_library, library),
 ```
 
-T3 corroboration, from a record this repo ran on the pin itself —
-`layout/records/step0-par.json` carries `provenance.klt_version: "0.9.0"` with
+T3 corroboration, from a record this repo ran on the pin itself — the klt
+0.9.0 `layout/records/step0-par.json` (kept at `e143192`;
+the committed response has been the klt 0.9.2 one since #363, with the same
+`applied.signal_layers`) carries `provenance.klt_version: "0.9.0"` with
 `applied.signal_layers: "Metal2-Metal4"`, against `layout/par.json`'s
 `library.route_layers` `{"low": "Metal2", "high": "Metal4"}`. That is run-level
 proof, stronger than the source grep.
