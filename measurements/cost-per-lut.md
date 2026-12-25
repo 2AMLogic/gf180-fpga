@@ -16,7 +16,7 @@ Rendered from these committed files, by sha256 of the file bytes:
 
 | role | file | sha256 |
 |---|---|---|
-| measured tile area | `layout/records/step0-par.json` | `bbad28f707d74d59743dbe7b46f13cb9129fad040e85402a16c4ed9f43505191` |
+| measured tile area | `layout/records/step0-par.json` | `94d9d9dbc1623016ad3352f7aa501f02024d7b1968948bf3dbb13deca9090bb5` |
 | routed DEF (independent cross-check) | `layout/logic_tile_routed.def` | `0b8fa71bfd1b285638a633ad422cfb8fa108dffc2a3f8604af86ac98529a388c` |
 
 The pricing inputs (slot price, die quantity, slot core area, retrieval
