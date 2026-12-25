@@ -29,6 +29,8 @@ Single local run; not a grid.
 | `records/fabric-2x2.json` | the fabric record: tile revision and hash, PDK pin, placements, output hash and the seam connectivity scan |
 | `drc/tile.drc.json` | `klt drc` report on `logic_tile_routed.gds` (T1 item 3; **clean** on the curated deck, see below) |
 | `drc/fabric.drc.json` | `klt drc` report on `fabric_2x2.gds`, top cell `fabric_2x2` (spec row 8 fabric DRC, #53; **clean** on the curated deck, see below) |
+| `drc-native/tile.drc.json` / `fabric.drc.json` | PDK-native deck reports on the two streams (#353; **not clean**, see below) |
+| `drc-native/m1-negative.gds` / `.drc.json` | negative control for the native deck and its report (#353) |
 | `make-fabric-reference.py` | derives the fabric LVS references, their requests and the fabric ERC spec from `rtl/fabric_2x2.v`, the tile netlist, the tile ERC spec and the fabric record |
 | `run-fabric-lvs.sh` / `records/fabric-lvs/` | fabric LVS: extracted netlist, references, requests and reports (**`mismatch` against the RTL as written**; `match` with the clock split per tile, see below) |
 | `run-fabric-erc.sh` / `records/fabric-erc.json` | supply ERC on `fabric_2x2.gds` with four islands per supply (`records/fabric-erc-supply-spec.json`; **clean**, see below) |
@@ -444,10 +446,10 @@ Coverage, verbatim from the report and identical to the tile report's:
 **Read "clean" as deck-scoped, exactly as for the tile.** It means none of the
 72 rules the curated deck models fires on the flattened fabric. It is not the
 foundry deck: the 210 `unmodeled_rules`, the 54 skipped rules and the 8
-rule-free drawn layers above are unchecked, and the PDK-native crosscheck is
-still open (#23). The spec row 8 target also needs LVS on the assembled
-fabric; see "Fabric LVS" below for why it is not claimed. Fabric timing is not
-claimed.
+rule-free drawn layers above are unchecked by this run; the PDK-native result
+is in "PDK-native DRC" below, and it is not clean. The spec row 8 target also
+needs LVS on the assembled fabric; see "Fabric LVS" below for why it is not
+claimed. Fabric timing is not claimed.
 
 The signoff CI job runs `klt drc --check` on every `layout/drc/*.drc.json`.
 Full replay (`klt drc --check --rerun`) also reproduces the fabric verdict,
@@ -673,7 +675,8 @@ without waivers. See “Tapcell pitch and MV tap distance” above.
 
 T1 item 3 grades **`met`** in `manifests/gf180-fpga.signoff.json`, citing
 the active tile report. Scope of that verdict is the curated
-deck only — see "The PDK-native deck did not run" below.
+deck only — the PDK-native deck does not return clean (see "PDK-native DRC"
+below).
 
 Coverage, verbatim from the report:
 
@@ -695,22 +698,12 @@ Coverage, verbatim from the report:
 
 The curated deck lists 210 `unmodeled_rules`; it is not the full PDK deck.
 
-**The PDK-native deck still has not run, so read "clean" as deck-scoped.**
-`klt signoff` grades item 3 on `status: "clean"` alone, and this deck lists 210
-`unmodeled_rules` plus the 54 skipped and 8 rule-free drawn layers quoted above
-— it is not the full PDK deck. A clean curated-deck verdict is therefore
-evidence that nothing in those **72** rules fires, and not evidence that the
-tile passes the foundry deck. The crosscheck remains open under #23; its
-envelope is also not committable yet (2AMLogic/klayout-tools#4986: `klt drc
---check` does not accept its nested shape).
-
-What has changed since #23 recorded this as blocked: that run's `--engine both`
-returned `comparison.state: engine_failed` because the host's standalone KLayout
-was 0.28.16 against a deck needing >= 0.30.9. **This host now has KLayout
-0.30.12**, above that floor, so the native run is no longer blocked by the
-worker spec. Actually running and analysing it is out of scope here (it is a
-result in its own right, and #23 owns item 3's full claim); it was not attempted
-in this change.
+**Read "clean" as deck-scoped.** `klt signoff` grades item 3 on
+`status: "clean"` alone, and this deck lists 210 `unmodeled_rules` plus the 54
+skipped and 8 rule-free drawn layers quoted above — it is not the full PDK deck.
+A clean curated-deck verdict is evidence that nothing in those **72** rules
+fires, and not evidence that the tile passes the foundry deck. The PDK's own
+deck is reported separately in "PDK-native DRC" below.
 
 **Reading the fix.** Both rules were the MV (15 µm) tap-distance rules, selected
 because the 5V library carries Dualgate (55/0), and they were evaluated on the
@@ -719,6 +712,82 @@ The fix was denser well ties, **not** a floorplan or area change: the die and
 core are byte-identical inputs (`floorplan.method: explicit`) and the tile cell
 set is unchanged, so no spec decision was needed or taken. The fabric-level
 check is #53.
+
+## PDK-native DRC (issue #353): 8 findings on each stream
+
+Run on 2026-12-25 with the PDK's own
+`libs.tech/klayout/tech/drc/gf180mcu.drc` (open_pdks `f6eeac7`), through klt
+`0.9.2` and a standalone KLayout `0.30.12` (the deck needs 0.30.9 or newer).
+Neither stream is clean: each report has `status: "violations"` with 8
+findings, one marker per rule, each covering the whole die. No finding is
+waived.
+
+| | tile, `drc-native/tile.drc.json` | fabric, `drc-native/fabric.drc.json` |
+|---|---|---|
+| input hash | `sha256:ecf5be0a...1eea2f56b662` | `sha256:d18debd9...6b03e81` |
+| deck hash | `sha256:e7c7d259...4bc65d8` | same |
+| deck include tree (6 files) | `sha256:8af3b487...0fbc4` | same |
+| deck options | `variant=gf180mcuD`, `threads=2` | same |
+
+`variant=gf180mcuD` selects the deck's defaults: 5 metal layers, 11K top metal,
+MIM option B, all rule decks, `run_mode=deep`. The reports list 771 declared
+rule categories in `coverage.rule_categories`. klt records
+`coverage.known: false` for a native deck: it cannot measure which rules
+evaluated geometry, so a category without a marker is "no marker", not proof
+that the rule was exercised.
+
+### Findings
+
+| rule ID | tile count | fabric count | group | measured, both streams | reason |
+|---|---|---|---|---|---|
+| `DCF.1b` | 1 | 1 | expected at tile level | COMP 14.91 % (rule: >= 25 %) | global density; needs chip-level dummy COMP fill |
+| `M1.4` | 1 | 1 | expected at tile level | Metal1 27.50 % (rule: > 30 %) | whole-die coverage; chip-level dummy metal fill |
+| `M2.4` | 1 | 1 | expected at tile level | Metal2 18.01 % | same |
+| `M3.4` | 1 | 1 | expected at tile level | Metal3 17.68 % | same |
+| `M4.4` | 1 | 1 | expected at tile level | Metal4 18.00 % | same |
+| `M5.4` | 1 | 1 | expected at tile level | Metal5 7.13 % | same |
+| `MT.3` | 1 | 1 | expected at tile level | top metal (Metal5 on this stack) 7.13 % | same |
+| `DBU` | 1 | 1 | tool behaviour | database unit 0.0005 µm (rule: 0.001) | the unit the P&R stream writer used; the PDK's cell libraries use 0.001. Not a shape defect, but a real property of the streams that must change before submission (#358, 2AMLogic/klayout-tools#11211) |
+
+**Real tile geometry: none.** No width, spacing, enclosure, off-grid or
+antenna category has a marker on either stream. The densities are the area of
+drawn plus dummy shapes over the top cell's bounding box, measured with the
+`klayout` Python module; they are diagnostics, not part of the reports. The
+streams carry no dummy fill. `DBU` was not fixed here: it changes the stream
+bytes and every report bound to them.
+
+### Negative control
+
+`drc-native/m1-negative.gds` is one 0.10 × 5 µm Metal1 (34/0) box in top cell
+`m1_negative`, database unit 0.001 µm. `drc-native/m1-negative.drc.json` has
+`M1.1` in `rule_counts` (it also has the density rules that fire on a
+near-empty stream). Both stream runs also passed it as `--negative-control`, so
+each report's `negative_control` block records that the same deck and options
+flagged `M1.1` (`status: "passed"`).
+
+### Reproducing
+
+From the repo root, with `flow/klt.sh` sourced and the PDK root set by
+`pdk_init` as in the fabric run above (the commands exit 3, violations):
+
+```bash
+N=layout/drc-native
+run=(--engine klayout --pdk gf180mcuD --pdk-root "$PDK_ROOT" \
+     --deck-var threads=2 --format json)
+ctl=(--negative-control $N/m1-negative.gds --negative-control-categories M1.1)
+klt drc $N/m1-negative.gds "${run[@]}" -o $N/m1-negative.drc.json
+klt drc layout/logic_tile_routed.gds "${run[@]}" "${ctl[@]}" -o $N/tile.drc.json
+klt drc layout/fabric_2x2.gds "${run[@]}" "${ctl[@]}" -o $N/fabric.drc.json
+for r in $N/*.drc.json; do klt drc --check "$r"; done   # status: match
+```
+
+No `--top` is passed because each stream has one top cell and the control's
+differs from the tile's. Each run took under a minute on a worker host.
+
+These reports sit outside `layout/drc/` on purpose: the `signoff` CI job checks
+every report there and has no PDK, and a native report names its deck by the
+producing host's absolute path (`/home/ubuntu/.ciel/...`). So CI does not check
+them, and `klt drc --check` matches only where the PDK is at that path.
 
 ## LVS (T1 item 4, issue #24)
 
@@ -835,9 +904,8 @@ or EM result.
 - LVS (#24) consumes `logic_tile_routed.gds`; DRC result above (#23).
 - Tap distance (#55): **closed** — 46 → 0 violations at a 24 µm tapcell pitch,
   see the result and DRC sections above.
-- PDK-native DRC deck crosscheck (#23): still not run. The host KLayout floor is
-  no longer the blocker (0.30.12 >= 0.30.9); `klt drc --check` on crosscheck
-  reports: 2AMLogic/klayout-tools#4986.
+- PDK-native DRC (#353): run, **not clean** — 7 density rules for chip-level
+  fill and the `DBU` rule (#358). See "PDK-native DRC" above.
 - Fabric DRC (#53): **done** — `clean` on the curated deck
   (`drc/fabric.drc.json`, see the fabric section).
 - Fabric LVS (#352): **run; `mismatch` against the RTL** because the layout

@@ -13,9 +13,13 @@ The tile RTL, FABulous description and bitstream-level tests are vendored from
 `sky130-fpga`. The [tapcell fix](../../issues/55) reduced tile violations on
 the curated gf180mcu deck from 46 to zero, meeting [T1 item 3](../../issues/23).
 The [assembled 2×2 fabric](../../issues/53) also has zero violations
-on that deck and passes an RTL-level bitstream assembly bench. Its LVS/ERC
-([#352](../../issues/352)) and the PDK-native DRC crosscheck
-([#353](../../issues/353)) remain open.
+on that deck and passes an RTL-level bitstream assembly bench. The
+[PDK-native deck](layout/README.md#pdk-native-drc-issue-353-8-findings-on-each-stream)
+is not clean on either: seven metal and active density rules, and the stream
+database unit. [Fabric LVS](layout/README.md#fabric-lvs-spec-row-8-issue-352)
+is `mismatch` against the RTL as written, because the layout routes no common
+clock, and `match` with the clock split per tile. Fabric supply ERC is `clean`
+with four separate islands per supply.
 At the pre-registered 20 ns clock, the [tile timing results](measurements/characterization.md)
 show that hold passes at all 15 corners. With fully annotated extracted
 parasitics, setup passes at 12 of 15: it fails at the two slow-slow (ss)
@@ -85,10 +89,12 @@ and fabric description passing bitstream-level tests → tile layout
 DRC/LVS-clean → tile timing characterized → demonstration fabric assembled
 and re-verified → shuttle seat → measured silicon.
 **Current position.** The routed tile and assembled 2×2 fabric pass curated-deck
-DRC. The tile also passes LVS and supply ERC. The PDK-native DRC crosscheck
-remains unrun, and the fabric has no LVS record. At 20 ns with extracted
-parasitics, the tile misses setup at the two ss 1.62 V corners and at
-`tt_025C_1v80`, and passes hold at all 15 corners. [T1 signoff record](manifests/gf180-fpga.signoff.json).
+DRC. The tile also passes LVS and supply ERC. The PDK-native deck reports
+density and database-unit violations on both. Fabric LVS is `mismatch` against
+the RTL (`match` with the clock split per tile); fabric supply ERC is `clean`
+with four islands per supply.
+At 20 ns with extracted parasitics, the tile misses setup at the two ss 1.62 V
+corners and at `tt_025C_1v80`, and passes hold at all 15 corners. [T1 signoff record](manifests/gf180-fpga.signoff.json).
 
 ## Tool flow
 
