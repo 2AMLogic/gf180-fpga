@@ -756,11 +756,24 @@ it could no longer re-derive the tile from history. The committed record
 therefore stays the one #358 wrote: its target hash is `ef7d3a2b…`, which this
 run reproduced.
 
+**Retention rule (2026-12-25, #366).** `layout/rescale.sh` records HEAD when it
+holds the caller's input stream at the target's path. On a re-run, it reuses
+the recorded commit if the source hash and path match and the commit is a
+reachable ancestor holding those bytes. Otherwise it searches the visible
+history of the path, including merged side branches. If that search finds no
+match, a shallow clone can keep a matching record whose commit or ancestry
+is missing from the clone. A source with no retained commit has `source.git`
+set to `null`. The rescale step was then re-run on
+`5771205d…:layout/logic_tile_routed.gds` (`ecf5be0a…`) as `run-par.sh` runs it:
+it wrote `records/rescale.json` byte-identical to the committed one, and
+`--check` on it re-derived the tile from `5771205d…` and matched.
+
 `layout/run-par.sh --check` runs `klt place-and-route --check` and then this
 rescale check, and the `signoff` CI job runs the rescale check with a full
 checkout; `layout/test-rescale.py` there is the regression net (an off-grid
 stream is refused with nothing written, a copy that differs from its source
-fails the proof). The fabric follows from `layout/assemble-fabric.sh --check`.
+fails the proof, and a re-run after the landing keeps the commit that retains
+the source). The fabric follows from `layout/assemble-fabric.sh --check`.
 `records/step0-par.json` still records `gds_dbu_um: 0.0005`: that is the
 stream place-and-route wrote, the source of the rescale, not the one
 committed.

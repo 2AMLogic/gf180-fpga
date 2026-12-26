@@ -14,11 +14,11 @@
 # of the copy times the factor equals SRC's, and the flattened streams XOR to
 # nothing. DST is replaced only after both hold.
 #
-# RECORD.json binds SRC to DST by SHA-256. When SRC is the stream DST's path
-# held at HEAD before this run, the record names that commit and --check
-# re-derives DST from it and compares bytes; a source no commit retains (the
-# place-and-route output of a fresh run) is checked by hash and dbu only.
-# Run from anywhere. Paths are recorded as given: pass repo-relative paths.
+# RECORD.json binds SRC to DST by SHA-256. When a commit reachable from HEAD
+# retains SRC at DST's path, the record names that commit and --check re-derives
+# DST from it and compares bytes; a source no commit retains is checked by hash
+# and dbu only. Relative inputs resolve from the caller's directory. To write
+# the committed record, run from the repo root with repo-relative paths.
 set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,7 +28,7 @@ kbin="$(klt_bin_dir)" || exit 1
 dbu="$(jq -er .stream_dbu_um "$root/flow/pdk.json")" || exit 2
 work="$root/layout/.klt/rescale"
 
-sha256() { sha256sum -- "$1" | cut -d' ' -f1; }
+sha256() { sha256sum < "$1" | cut -d' ' -f1; }
 
 if [[ "${1:-}" == "--check" ]]; then
   dst="$2" rec="$3"
@@ -71,27 +71,63 @@ klt_rescale "$src" --dbu "$dbu" -o "$stage" --format json > "$work/klt-rescale.j
   exit 1
 }
 
-# The source is retained iff it is the stream dst's path held at HEAD.
-retain=null
-dst_rel="$(python3 -I -c 'import os,sys; print(os.path.relpath(os.path.realpath(sys.argv[1]), sys.argv[2]).replace(os.sep, "/"))' "$dst" "$root")"
-head_blob="$(git -C "$root" rev-parse --verify --quiet "HEAD:$dst_rel")"
-if [[ "$dst_rel" != ..* && -n "$head_blob" && "$head_blob" == "$(git -C "$root" hash-object --no-filters -- "$src")" ]]; then
-  retain="$(jq -cn --arg commit "$(git -C "$root" rev-parse HEAD)" --arg path "$dst_rel" '{commit: $commit, path: $path}')"
-fi
+src_sha="$(jq -er .finer.sha256 "$work/proof.json")" || exit 1
+src_blob="$(git -C "$root" hash-object --stdin < "$src")" || exit 1
+dst_blob="$(git -C "$root" hash-object --stdin < "$stage")" || exit 1
+dst_rel="$(python3 -I -c 'import os,sys; print(os.path.relpath(os.path.realpath(sys.argv[1]), sys.argv[2]).replace(os.sep, "/"))' "$dst" "$root")" || exit 1
 
-# A retained source is named by where git holds it, not by this run's scratch path.
-[[ "$retain" != null ]] && src="$dst_rel"
+blob_at() { git -C "$root" rev-parse --verify --quiet "$1:$dst_rel"; }
+retaining_commit() {
+  local recorded object_type commit
+  if [[ "$(blob_at HEAD)" == "$src_blob" ]]; then
+    git -C "$root" rev-parse HEAD
+    return
+  fi
+
+  recorded="$(jq -r --arg sha "$src_sha" --arg path "$dst_rel" \
+    '.source | select(.sha256 == $sha and .git.path == $path) | .git.commit | strings' "$rec" 2>/dev/null)"
+  if [[ ${#recorded} -ne ${#src_blob} || "$recorded" == *[!0-9a-f]* ]]; then
+    recorded=
+  elif object_type="$(git -C "$root" cat-file -t "$recorded" 2>/dev/null)"; then
+    if [[ "$object_type" != commit || "$(blob_at "$recorded")" != "$src_blob" ]]; then
+      recorded=
+    elif git -C "$root" merge-base --is-ancestor "$recorded" HEAD; then
+      echo "$recorded"
+      return
+    fi
+  fi
+
+  # Include side branches even if the merge discarded their changes to this path.
+  git -C "$root" --literal-pathspecs rev-list --full-history HEAD -- "$dst_rel" > "$work/commits" || return 1
+  while IFS= read -r commit; do
+    if [[ "$(blob_at "$commit")" == "$src_blob" ]]; then
+      echo "$commit"
+      return
+    fi
+  done < "$work/commits"
+
+  # A shallow boundary may hide the recorded commit or its ancestry.
+  if [[ -n "$recorded" && "$(git -C "$root" rev-parse --is-shallow-repository)" == true ]]; then
+    echo "$recorded"
+  fi
+}
+
+commit=
+if [[ "$dst_rel" != .. && "$dst_rel" != ../* ]]; then
+  commit="$(retaining_commit)" || exit 1
+  [[ -n "$commit" ]] && src="$dst_rel"
+fi
 jq -n --slurpfile k "$work/klt-rescale.json" --slurpfile p "$work/proof.json" \
   --arg src "$src" --arg dst "$dst" \
-  --arg src_sha "$(sha256 "$src")" --arg dst_sha "$(sha256 "$stage")" \
-  --arg blob "$(git -C "$root" hash-object --no-filters -- "$stage")" \
+  --arg src_sha "$src_sha" --arg blob "$dst_blob" \
   --arg klt "$(klt_rescale_version)" --arg klt_spec "$KLT_RESCALE_SPEC" --arg klayout_spec "$KLAYOUT_SPEC" \
-  --argjson retain "$retain" '
+  --arg commit "$commit" '
   {schema: "gf180-fpga.rescale/1",
    generated_by: "layout/rescale.sh",
    tool: {klt_version: $klt, klt_spec: $klt_spec, klayout_spec: $klayout_spec},
-   source: {path: $src, dbu_um: $k[0].source_dbu_um, sha256: $src_sha, git: $retain},
-   target: {path: $dst, dbu_um: $k[0].target_dbu_um, sha256: $dst_sha, git_blob: $blob},
+   source: {path: $src, dbu_um: $k[0].source_dbu_um, sha256: $src_sha,
+            git: (if $commit == "" then null else {commit: $commit, path: $src} end)},
+   target: {path: $dst, dbu_um: $k[0].target_dbu_um, sha256: $p[0].coarser.sha256, git_blob: $blob},
    factor: $k[0].factor,
    cell_count: $k[0].cell_count,
    equivalence: ($p[0] | .finer.path = $src | .coarser.path = $dst)}' > "$work/record.json" || exit 1
