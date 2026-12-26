@@ -74,31 +74,47 @@ klt_rescale "$src" --dbu "$dbu" -o "$stage" --format json > "$work/klt-rescale.j
 # The source is retained iff a commit reachable from HEAD holds it at dst's path.
 # On the first landing that is HEAD. Once the target has replaced the source there,
 # the existing record names the commit that retains this same stream, by hash: kept
-# when this clone holds the source at that commit and path, or when the clone is
-# too shallow to say (a full clone's --check confirms it), and never kept for
-# another stream. A record that names none is recovered from the path's history.
+# when it is reachable from HEAD and holds the source at dst's path. A shallow
+# clone may be unable to say either (the commit, or the ancestry to it, is cut
+# off), so there it is kept on the record's word (a full clone's --check confirms
+# it); a full clone never is. It is never kept for another stream or path.
+# Otherwise every commit reachable from HEAD is asked what it holds at the path:
+# a path-limited `git log` omits side branches that a merge discarded.
 retain=null
 src_sha="$(sha256 "$src")"
 src_blob="$(git -C "$root" hash-object --no-filters -- "$src")"
 dst_rel="$(python3 -I -c 'import os,sys; print(os.path.relpath(os.path.realpath(sys.argv[1]), sys.argv[2]).replace(os.sep, "/"))' "$dst" "$root")"
 blob_at() { git -C "$root" rev-parse --verify --quiet "$1:$2"; }
 git_ref() { jq -cn --arg commit "$1" --arg path "$2" '{commit: $commit, path: $path}'; }
+is_shallow() { [[ "$(git -C "$root" rev-parse --is-shallow-repository)" == true ]]; }
+# Succeeds when the recorded commit $1 may be reused for this source.
+reusable() {
+  if git -C "$root" cat-file -e "$1^{commit}" 2>/dev/null; then
+    [[ "$(blob_at "$1" "$dst_rel")" == "$src_blob" ]] || return 1
+    git -C "$root" merge-base --is-ancestor "$1" HEAD 2>/dev/null || is_shallow
+  else
+    is_shallow
+  fi
+}
+# Prints the newest commit reachable from HEAD that holds the source at dst's path.
+find_in_history() {
+  git -C "$root" rev-list HEAD > "$work/commits"
+  awk -v path="$dst_rel" '{print $0 ":" path}' "$work/commits" \
+    | git -C "$root" cat-file --batch-check='%(objectname)' \
+    | paste -d' ' - "$work/commits" \
+    | awk -v blob="$src_blob" '$1 == blob && !found {print $NF; found = 1}'
+}
 if [[ -n "$src_blob" && "$dst_rel" != ..* ]]; then
   if [[ "$(blob_at HEAD "$dst_rel")" == "$src_blob" ]]; then
     retain="$(git_ref "$(git -C "$root" rev-parse HEAD)" "$dst_rel")"
   else
-    kept="$(jq -c --arg sha "$src_sha" '.source | select(.sha256 == $sha) | .git // empty | select(.commit and .path)' "$rec" 2>/dev/null)"
-    if [[ -n "$kept" ]]; then
-      kept_commit="$(jq -r .commit <<< "$kept")"
-      if [[ "$(blob_at "$kept_commit" "$(jq -r .path <<< "$kept")")" == "$src_blob" ]] \
-         || ! git -C "$root" cat-file -e "$kept_commit^{commit}" 2>/dev/null; then
-        retain="$kept"
-      fi
-    fi
-    if [[ "$retain" == null ]]; then
-      for commit in $(git -C "$root" log --format=%H -- "$dst_rel"); do
-        [[ "$(blob_at "$commit" "$dst_rel")" == "$src_blob" ]] && { retain="$(git_ref "$commit" "$dst_rel")"; break; }
-      done
+    kept="$(jq -c --arg sha "$src_sha" --arg path "$dst_rel" \
+      '.source | select(.sha256 == $sha) | .git // empty | select(.commit and .path == $path)' "$rec" 2>/dev/null)"
+    if [[ -n "$kept" ]] && reusable "$(jq -r .commit <<< "$kept")"; then
+      retain="$kept"
+    else
+      commit="$(find_in_history)"
+      [[ -n "$commit" ]] && retain="$(git_ref "$commit" "$dst_rel")"
     fi
   fi
 fi

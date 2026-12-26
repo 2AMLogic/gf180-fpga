@@ -10,7 +10,9 @@ The step is then landed in a throwaway git repository (issue #366): the source
 committed where the target will replace it. A re-run after that landing must
 keep the commit that retains the source, so --check still re-derives the target
 from history, in a full clone, in a shallow one, and from a record that lost or
-mislaid the commit; a different source is never given that commit.
+mislaid the commit; a different source is never given that commit. A source
+held only on a side branch that a merge discarded is still found, and a full
+clone never keeps a recorded commit that is absent or not reachable from HEAD.
 
 Run on the pinned klt interpreter (flow/klt.sh), as .github/workflows/signoff.yml does.
 """
@@ -55,6 +57,11 @@ def rescale(root, *args):
 
 def git(cwd, *args):
     return subprocess.run([*GIT, *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def rederived(repo, dst, rec):
+    checked = rescale(repo, "--check", dst, rec)
+    assert checked.returncode == 0 and "re-derived from" in checked.stdout and "byte-compared" in checked.stdout, checked
 
 
 def landed(root, tmp, source):
@@ -143,6 +150,44 @@ def main():
             assert recovered.returncode == 0 and json.loads(rec.read_text())["source"]["git"] == record["source"]["git"], (name, recovered)
         print("A record that lost or mislaid source.git has it recovered from the path's history")
 
+        absent = {"commit": "0" * 40, "path": DST}
+        rec.write_text(json.dumps({**record, "source": {**record["source"], "git": absent}}))
+        repaired = rescale(repo, src, dst, rec)
+        assert repaired.returncode == 0 and rec.read_bytes() == first, (repaired, rec.read_text())
+        rederived(repo, dst, rec)
+        print("A full clone replaces a recorded commit it does not hold with the reachable one")
+
+        # A release branch carries the target and record, but not the commit that holds the source.
+        git(repo, "checkout", "-q", "-b", "release", f"{holds}^")
+        git(repo, "checkout", "-q", "main", "--", DST, "layout/rec.json")
+        git(repo, "commit", "-q", "-m", "the target and record, without their history")
+        single = Path(tmp) / "single"
+        git(tmp, "clone", "-q", "--single-branch", "--branch", "release", repo.as_uri(), str(single))
+        for name, clone in (("the object is present on another branch", repo), ("single-branch clone", single)):
+            dst_there, rec_there = clone / DST, clone / "layout/rec.json"
+            unreachable = rescale(clone, src, dst_there, rec_there)
+            assert unreachable.returncode == 0, (name, unreachable)
+            assert json.loads(rec_there.read_text())["source"]["git"] is None, (name, rec_there.read_text())
+            assert rescale(clone, "--check", dst_there, rec_there).returncode == 0, name
+        git(repo, "checkout", "-q", "-f", "main")
+        print("A recorded commit that is not reachable from HEAD is dropped, with the object present or absent")
+
+        # The source exists only on a side branch whose merge leaves the path as it was.
+        git(repo, "checkout", "-q", "-b", "side")
+        shutil.copy(grown, dst)
+        git(repo, "commit", "-q", "-a", "-m", "a second source")
+        second = git(repo, "rev-parse", "HEAD")
+        git(repo, "checkout", "-q", "main", "--", DST)
+        git(repo, "commit", "-q", "-m", "restore the target")
+        git(repo, "checkout", "-q", "main")
+        git(repo, "merge", "-q", "--no-ff", "-m", "merge the side branch", "side")
+        merged = rescale(repo, grown, dst, rec)
+        assert merged.returncode == 0, merged
+        assert json.loads(rec.read_text())["source"]["git"] == {"commit": second, "path": DST}, rec.read_text()
+        rederived(repo, dst, rec)
+        print("A source held only on a merged side branch is found, and --check re-derives from it")
+
+        draw(grown, odd_vertex=False, grown=True, path_width=8)
         other = rescale(repo, grown, dst, rec)
         assert other.returncode == 0 and json.loads(rec.read_text())["source"]["git"] is None, other
         print("A source no commit retains gets source.git null, whatever the record held for another stream")

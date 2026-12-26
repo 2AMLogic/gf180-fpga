@@ -760,10 +760,12 @@ run reproduced.
 HEAD alone: a run's source is retained when a commit reachable from HEAD holds
 it at the target's path. The first landing still names HEAD. A re-run after the
 target has replaced the source takes the commit from the existing record when
-that record names the same stream by hash, and otherwise from the path's
-history; a source with another hash gets none. The record's commit is confirmed
-against the clone where the clone holds it, and kept on the record's word in a
-shallow clone, which cannot. The rescale step was then re-run on
+that record names the same stream by hash, and otherwise from any commit
+reachable from HEAD, merged side branches included; a source with another hash
+gets none. The record's commit is reused only if it is reachable from HEAD and
+holds the source at the target's path. A shallow clone may be unable to
+establish that, and there it is kept on the record's word; a full clone never
+does so. The rescale step was then re-run on
 `5771205d…:layout/logic_tile_routed.gds` (`ecf5be0a…`) as `run-par.sh` runs it:
 it wrote `records/rescale.json` byte-identical to the committed one, and
 `--check` on it re-derived the tile from `5771205d…` and matched.
