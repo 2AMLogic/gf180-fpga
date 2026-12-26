@@ -756,16 +756,14 @@ it could no longer re-derive the tile from history. The committed record
 therefore stays the one #358 wrote: its target hash is `ef7d3a2b…`, which this
 run reproduced.
 
-**Retention rule (2026-12-25, #366).** `layout/rescale.sh` no longer looks to
-HEAD alone: a run's source is retained when a commit reachable from HEAD holds
-it at the target's path. The first landing still names HEAD. A re-run after the
-target has replaced the source takes the commit from the existing record when
-that record names the same stream by hash, and otherwise from any commit
-reachable from HEAD, merged side branches included; a source with another hash
-gets none. The record's commit is reused only if it is reachable from HEAD and
-holds the source at the target's path. A shallow clone may be unable to
-establish that, and there it is kept on the record's word; a full clone never
-does so. The rescale step was then re-run on
+**Retention rule (2026-12-25, #366).** `layout/rescale.sh` records HEAD when it
+holds the caller's input stream at the target's path. On a re-run, it reuses
+the recorded commit if the source hash and path match and the commit is a
+reachable ancestor holding those bytes. Otherwise it searches the visible
+history of the path, including merged side branches. If that search finds no
+match, a shallow clone can keep a matching record whose commit or ancestry
+is missing from the clone. A source with no retained commit has `source.git`
+set to `null`. The rescale step was then re-run on
 `5771205d…:layout/logic_tile_routed.gds` (`ecf5be0a…`) as `run-par.sh` runs it:
 it wrote `records/rescale.json` byte-identical to the committed one, and
 `--check` on it re-derived the tile from `5771205d…` and matched.

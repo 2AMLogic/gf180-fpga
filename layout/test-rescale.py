@@ -6,16 +6,16 @@ vertex, and one whose path outline falls between the coarser grid lines, are
 refused with nothing written; a copy that does not match its source fails the
 proof, and --check rejects a stream that is not the one the record binds.
 
-The step is then landed in a throwaway git repository (issue #366): the source
-committed where the target will replace it. A re-run after that landing must
-keep the commit that retains the source, so --check still re-derives the target
-from history, in a full clone, in a shallow one, and from a record that lost or
-mislaid the commit; a different source is never given that commit. A source
-held only on a side branch that a merge discarded is still found, and a full
-clone never keeps a recorded commit that is absent or not reachable from HEAD.
+In a throwaway repository (issue #366), a re-run must identify the caller's
+source and retain a reachable commit holding it at the target path. --check
+then re-derives and byte-compares the target. Cases include subdirectory
+inputs, missing or stale records, and sources on merged side branches. A
+shallow clone prefers a visible copy and can preserve the recorded commit
+when its history is too short to verify it.
 
 Run on the pinned klt interpreter (flow/klt.sh), as .github/workflows/signoff.yml does.
 """
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -51,8 +51,8 @@ def draw(path, *, odd_vertex=False, path_width=WIDTH_OK, grown=False):
     layout.write(str(path), opts)
 
 
-def rescale(root, *args):
-    return subprocess.run([str(root / "layout/rescale.sh"), *map(str, args)], capture_output=True, text=True)
+def rescale(root, *args, cwd=None):
+    return subprocess.run([str(root / "layout/rescale.sh"), *map(str, args)], cwd=cwd, capture_output=True, text=True)
 
 
 def git(cwd, *args):
@@ -86,6 +86,51 @@ def landed(root, tmp, source):
     git(repo, "add", DST, "layout/rec.json")
     git(repo, "commit", "-q", "-m", "the target, and the record that binds it")
     return repo, dst, rec, holds
+
+
+def check_relative_inputs(repo, src, other, holds):
+    clone = repo.parent / "relative-input"
+    git(repo, "clone", "-q", str(repo), str(clone))
+    layout = clone / "layout"
+    rec = layout / "rec.json"
+
+    shutil.copy(src, layout / "input.gds")
+    retained = rescale(clone, "input.gds", "dst.gds", "rec.json", cwd=layout)
+    assert retained.returncode == 0, retained
+    assert json.loads(rec.read_bytes())["source"]["git"] == {"commit": holds, "path": DST}, rec.read_text()
+    rederived(clone, clone / DST, rec)
+
+    shutil.copy(src, clone / "input.gds")
+    shutil.copy(other, layout / "input.gds")
+    changed = rescale(clone, "input.gds", "dst.gds", "rec.json", cwd=layout)
+    assert changed.returncode == 0, changed
+    source = json.loads(rec.read_bytes())["source"]
+    assert source["sha256"] == hashlib.sha256(other.read_bytes()).hexdigest() and source["git"] is None, source
+    print("Relative inputs use the caller's directory, including when the repo root holds a different stream")
+
+
+def check_shallow_history(repo, src, holds):
+    # Land the source independently on release, then import main's target and record.
+    git(repo, "switch", "-q", "-c", "release-copy", f"{holds}^")
+    shutil.copy(src, repo / DST)
+    git(repo, "add", DST)
+    git(repo, "commit", "-q", "-m", "release copy of the source")
+    release_source = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "main", "--", DST, "layout/rec.json")
+    git(repo, "commit", "-q", "-m", "import the target and record from main")
+    shallow = repo.parent / "shallow-release"
+    git(repo, "clone", "-q", "--branch", "release-copy", "--depth", "2", repo.as_uri(), str(shallow))
+    git(repo, "switch", "-q", "main")
+
+    dst, rec = shallow / DST, shallow / "layout/rec.json"
+    assert json.loads(rec.read_bytes())["source"]["git"] == {"commit": holds, "path": DST}
+    assert git(shallow, "rev-parse", "HEAD^") == release_source
+    assert subprocess.run([*GIT, "cat-file", "-e", holds], cwd=shallow, capture_output=True).returncode != 0
+    rerun = rescale(shallow, src, dst, rec)
+    assert rerun.returncode == 0, rerun
+    assert json.loads(rec.read_bytes())["source"]["git"] == {"commit": release_source, "path": DST}, rec.read_text()
+    rederived(shallow, dst, rec)
+    print("A shallow release clone re-derives from its own parent when the recorded main commit is absent")
 
 
 def main():
@@ -143,6 +188,9 @@ def main():
         cloned = rescale(shallow, src, shallow / DST, shallow_rec)
         assert cloned.returncode == 0 and json.loads(shallow_rec.read_text())["source"]["git"] == record["source"]["git"], cloned
         print("A re-run in a shallow clone, which lacks that commit, keeps the record's source.git")
+
+        check_relative_inputs(repo, src, grown, holds)
+        check_shallow_history(repo, src, holds)
 
         for name, lost in (("lost", None), ("mislaid", {"commit": git(repo, "rev-parse", f"{holds}^"), "path": DST})):
             rec.write_text(json.dumps({**record, "source": {**record["source"], "git": lost}}))
