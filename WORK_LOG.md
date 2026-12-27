@@ -8,8 +8,22 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-26
+
+- **PR #370**: chore(loom): resync installed Loom to v0.20.187
+- **PR #368**: fix(layout): retain a re-run's source from the record and history, not HEAD alone
+- **PR #369**: chore(loom): resync installed Loom to v0.20.186
+- **Issue #362** (closed): Retire the pre-tile bring-up smoke in flow/smoke (runner and its 473-line stub test); keep its records
+- **Issue #354** (closed): Retire the one-off flow/pdk-check fleet harness (built for #62, last recorded run 2026-12-07); keep its records
+- **Issue #366** (closed): layout/rescale.sh: a re-run after #358 rewrites records/rescale.json without source.git, and --check then skips the re-derivation from history
+
 ### 2026-12-25
 
+- **PR #367**: Re-record the place-and-route response at the klt 0.9.2 pin
+- **PR #365**: Move the routed tile and fabric streams onto the PDK's 0.001 um database unit
+- **PR #361**: chore(loom): resync installed Loom to v0.20.184
+- **Issue #363** (closed): Regenerate layout/records/step0-par.json at the pinned klt 0.9.2: a 0.9.2 re-run reproduces every place-and-route artifact byte for byte
+- **Issue #358** (closed): Routed tile and fabric streams use 0.0005 um dbu; PDK-native DRC requires 0.001 um
 - **PR #359**: Run the PDK-native DRC deck on the routed tile and 2x2 fabric
 - **PR #356**: Run LVS and supply ERC on the assembled 2x2 fabric (#352)
 - **PR #357**: Re-emit routed-tile SDF from fully annotated parasitics and re-run the 17 timed benches
