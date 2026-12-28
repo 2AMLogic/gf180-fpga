@@ -240,8 +240,12 @@ case "$PHASE" in
       > "$here_rel/reports/$RUN/par.json" 2> "$here_rel/reports/$RUN/par.stderr.txt" || true
     # A failed run reports its error as JSON on stderr: keep that as the record.
     # klt >= 0.10 answers `ok_partial` when the run completed but OpenROAD
-    # skipped a tech-LEF rule (LEF58_EOLENCLOSURE here, issue #376).
-    if ! jq -e '.status == "ok" or .status == "ok_partial"' "$here_rel/reports/$RUN/par.json" >/dev/null 2>&1; then
+    # skipped a tech-LEF rule. Accept that only when every skipped rule is the
+    # known LEF58_EOLENCLOSURE (issue #376); a new skip fails the run.
+    if ! jq -e '.status == "ok" or (.status == "ok_partial"
+        and ((.lef_rule_coverage.skipped_rules // []) | length > 0
+          and all(.[]; .property == "LEF58_EOLENCLOSURE")))' \
+        "$here_rel/reports/$RUN/par.json" >/dev/null 2>&1; then
       if jq -e . "$here_rel/reports/$RUN/par.stderr.txt" >/dev/null 2>&1; then
         mv "$here_rel/reports/$RUN/par.stderr.txt" "$here_rel/reports/$RUN/par.json"
       fi
