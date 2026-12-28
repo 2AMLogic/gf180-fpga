@@ -30,6 +30,8 @@
 #
 # <lib> is 7t or 9t; <run> is <lib>-<floorplan> (7t-190x27, 9t-205x25: the
 # site columns x rows of the core), naming requests/par-<run>.request.json.
+# A Step A repair variant of issue #373 appends its knobs to the run name
+# (7t-190x27-p18: repair period 18 ns; the request records them).
 #
 # The flow is the one ADR-0007 Step A names: synthesis at ss_125C_1v62 with
 # clock_period_ns 20, and P&R at ss_125C_1v62 with input_delay_ns 0 and
@@ -43,11 +45,20 @@
 # Usage (from anywhere in the repo checkout):
 #   measurements/item5-stepa/run.sh TREE PHASE RUN [ARG]
 #     TREE  scratch tree to build (re-created on first use)
-#     PHASE synth | par | sta | spef | anatomy | stages
+#     PHASE synth | size | par | sta | spef | anatomy | stages
 #     RUN   <lib> for synth, <lib>-<floorplan> for the rest
 #   synth LIB            requests/synth-LIB.request.json -> work/LIB/
-#   par RUN NCOLS NROWS  makes requests/par-RUN.request.json (make-par-request.py)
-#                        and routes work/LIB/'s netlist -> work/RUN/
+#   size LIB             work/LIB/<top>_synth.v upsized by size-output-drivers.py
+#                        (the BEL-output cones' final two drivers) ->
+#                        work/LIB/<top>_synth_sized.v, pinned in
+#                        reports/LIB/synth-sized.json (issue #373)
+#   par RUN NCOLS NROWS [KEY=VALUE ...]
+#                        makes requests/par-RUN.request.json (make-par-request.py)
+#                        and routes work/LIB/'s netlist -> work/RUN/; SIZED=1 routes
+#                        the sized netlist (needs `size` first); a KEY=VALUE
+#                        (SEED=, PERIOD_NS=, PLACEMENT_DENSITY=,
+#                        INTERCONNECT_CORNER=, MAX_FANOUT=) is a repair
+#                        variant of issue #373, recorded in the request
 #   sta RUN              15 corners, LEF-only, over work/RUN/'s routed DEF
 #   spef RUN             extract + 15 corners with the SPEF
 #   anatomy RUN [CORNER] CORNER (default ss_125C_1v62) with the SPEF
@@ -189,10 +200,30 @@ case "$PHASE" in
     cp "$net" "$here_rel/work/$RUN/${top}_synth.v"
     keep_klt "$RUN" synthesize
     ;;
+  size)
+    say "size output drivers $RUN"
+    in="$here_rel/work/$RUN/${top}_synth.v"
+    [[ -f "$in" ]] || { echo "::error::no synthesized netlist $in; run the synth phase first" >&2; exit 2; }
+    out="$here_rel/work/$RUN/${top}_synth_sized.v"
+    python3 "$src_here/size-output-drivers.py" "$in" "$out"
+    jq -n --arg source "$in" --arg source_sha256 "$(sha256sum "$in" | cut -d' ' -f1)" \
+      --arg netlist "$out" --arg netlist_sha256 "$(sha256sum "$out" | cut -d' ' -f1)" \
+      '{source: $source, source_sha256: $source_sha256, netlist: $netlist,
+        netlist_sha256: $netlist_sha256, script: "measurements/item5-stepa/size-output-drivers.py",
+        upsized: {aoi21_1_to_aoi21_2: 16, nor2_1_to_nor2_2: 16}}' \
+      > "$here_rel/reports/$RUN/synth-sized.json"
+    ;;
   par)
     if [[ -n "$ARG" ]]; then
+      # KEY=VALUE overrides after NCOLS NROWS (SEED, PERIOD_NS,
+      # PLACEMENT_DENSITY; make-par-request.py) name the repair variants of
+      # issue #373; without one the request is the issue #346 baseline's.
+      netlist="../work/$(lib_of "$RUN")/${top}_synth.v"
+      for kv in "${@:6}"; do
+        if [[ "$kv" == "SIZED=1" ]]; then netlist="../work/$(lib_of "$RUN")/${top}_synth_sized.v"; fi
+      done
       python3 "$src_here/make-par-request.py" "$req_rel/par-$RUN.request.json" \
-        "../work/$(lib_of "$RUN")/${top}_synth.v" "$(lib_of "$RUN")" "$ARG" "$ARG2" 24
+        "$netlist" "$(lib_of "$RUN")" "$ARG" "$ARG2" 24 $(printf '%s\n' "${@:6}" | grep -v '^SIZED=' || true)
     fi
     say "place-and-route $RUN"
     clear_req_klt

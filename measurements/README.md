@@ -399,6 +399,14 @@ revised tile is `verification/stepa/` (21 of 21 runs pass, 21 of 21 negative
 controls fail). Nothing under `item5/`, `item5-24um/`,
 `item5-timing-iteration/`, `layout/` or `manifests/` is changed.
 
+**Output-stage repair (issue #373).** Twelve re-routes of the two-stage
+7-track tile kept the committed floorplan and pin order. All twelve routed
+cleanly and passed hold at every corner. The best output-stage result,
+`7t-190x27-p18s3`, still misses SPEF setup at `ss_125C_1v62` on three
+ports. The slacks are −0.341 ns on `s_out[2]`, −0.29 ns on `w_out[2]`
+and −0.23 ns on `e_out[2]`. These ports leave the ADR-0007 §2.2 gate
+unmet. Step B was skipped. [Repair settings and per-stage timing](item5-stepa/summary.md#repair-attempts-of-the-output-stage-issue-373)
+
 ## item7-fullspef/ — item 7 replayed with every net annotated (issue #351)
 
 Same stream, netlist, benches, corner and 20 ns constraint as `item7/`; the
