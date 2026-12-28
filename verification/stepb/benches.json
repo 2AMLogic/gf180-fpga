@@ -1,0 +1,159 @@
+{
+  "_comment": [
+    "Bench table for the three-stage Step B tile (ADR-0007 Step B, rtl/stepb/, issue #373), run with",
+    "verification/runner.py --vvp verification/stepb/benches.json (replay: verification/stepb/run.sh).",
+    "The DUT is rtl/stepb/logic_tile_routed_3stage.v plus the stamped switch matrix; the bench",
+    "verification/stepb/tb_logic_tile_3stage_bitstream.v is the Step A bench (itself the stamped bitstream",
+    "bench) adapted to the tile's three clocks per BEL, with the stamped streams, map and wiring",
+    "manifests of verification/common/bitstream/ (nothing under a common/ tree is edited).",
+    "'negative_control' swaps DUT sources for a deliberately broken copy kept outside common/,",
+    "rtl/stepa/ and rtl/stepb/; that run must FAIL at simulation:",
+    "  - the stamped UNPIPELINED composition under the three-stage module name (every run: the",
+    "    adapted tests must fail on the tile the streams were mapped for);",
+    "  - the Step A TWO-STAGE tile under the three-stage module name (one clock short per BEL: the",
+    "    'outputs still previous after two clocks' checks and the back-to-back model);",
+    "  - the Step B BEL with EN / SR left one cycle early (the regbel runs: their back-to-back check",
+    "    changes EN and SR between consecutive cycles);",
+    "  - the Step B BEL whose level-2 select is not aligned with the registered level-1 results (the",
+    "    regbel runs: data changes every clock there)."
+  ],
+  "iverilog_args": [
+    "-g2012"
+  ],
+  "runs": [
+    {
+      "id": "stepb_{case}",
+      "cases_from": "verification/common/bitstream/corpus/index.txt",
+      "bench": "verification/stepb/tb_logic_tile_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepb/lut4_slice_midreg.v"
+      ],
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/{case}.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/{case}.wiring",
+        "+design={design}",
+        "+mutate"
+      ],
+      "negative_control": {
+        "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/unpipelined_as_3stage.v",
+        "rtl/stepb/lut4_slice_midreg.v": "rtl/common/rtl/lut4_slice.v"
+      }
+    },
+    {
+      "id": "stepb_top_io",
+      "bench": "verification/stepb/tb_logic_tile_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepb/lut4_slice_midreg.v"
+      ],
+      "plusargs": [
+        "+bin=verification/common/bitstream/top_io.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/top_io.wiring",
+        "+design=comb",
+        "+mutate"
+      ],
+      "negative_control": {
+        "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/unpipelined_as_3stage.v",
+        "rtl/stepb/lut4_slice_midreg.v": "rtl/common/rtl/lut4_slice.v"
+      }
+    },
+    {
+      "id": "stepb_top_reg",
+      "bench": "verification/stepb/tb_logic_tile_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepb/lut4_slice_midreg.v"
+      ],
+      "plusargs": [
+        "+bin=verification/common/bitstream/top_reg.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/top_reg.wiring",
+        "+design=reg",
+        "+mutate"
+      ],
+      "negative_control": {
+        "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/unpipelined_as_3stage.v",
+        "rtl/stepb/lut4_slice_midreg.v": "rtl/common/rtl/lut4_slice.v"
+      }
+    },
+    {
+      "id": "stepb_{case}_2stage",
+      "cases_from": "verification/common/bitstream/corpus/index.txt",
+      "bench": "verification/stepb/tb_logic_tile_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepb/lut4_slice_midreg.v"
+      ],
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/{case}.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/{case}.wiring",
+        "+design={design}",
+        "+mutate"
+      ],
+      "negative_control": {
+        "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/stepa_as_3stage.v",
+        "rtl/stepb/lut4_slice_midreg.v": "rtl/stepa/lut4_slice_reg.v"
+      }
+    },
+    {
+      "id": "stepb_{case}_en_early",
+      "cases_from": "verification/stepb/regbel_cases.txt",
+      "bench": "verification/stepb/tb_logic_tile_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepb/lut4_slice_midreg.v"
+      ],
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/{case}.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/{case}.wiring",
+        "+design={design}",
+        "+mutate"
+      ],
+      "negative_control": {
+        "rtl/stepb/lut4_slice_midreg.v": "verification/stepb/negative_control/lut4_slice_midreg_en_early.v"
+      }
+    },
+    {
+      "id": "stepb_{case}_sel_early",
+      "cases_from": "verification/stepb/regbel_cases.txt",
+      "bench": "verification/stepb/tb_logic_tile_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepb/lut4_slice_midreg.v"
+      ],
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/{case}.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/{case}.wiring",
+        "+design={design}",
+        "+mutate"
+      ],
+      "negative_control": {
+        "rtl/stepb/lut4_slice_midreg.v": "verification/stepb/negative_control/lut4_slice_midreg_sel_early.v"
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "bench": "verification/common/tb_logic_tile_bitstream.v with +design=blinky",
+      "status": "not adapted",
+      "reason": "the stamp holds no blinky stream (corpus/index.txt has no blinky case) and a feedback design needs the same EN tie as any combinational mapping on this tile, which is mapper work for an adoption record (ADR-0007 Step A, issue #346)."
+    },
+    {
+      "bench": "verification/common/tb_logic_tile_bitstream.v with +design=fan4",
+      "status": "not runnable: input missing",
+      "reason": "corpus/index.txt holds no fan4 case; the stamped bench's fan4 oracle is carried over unexercised, as in verification/item9/benches.json."
+    }
+  ]
+}

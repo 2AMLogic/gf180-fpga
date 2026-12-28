@@ -1,0 +1,61 @@
+===KLT_STA_DELAY_PRE_BEGIN===
+Startpoint: cfg[81] (input port clocked by clk)
+Endpoint: e_out[0] (output port clocked by clk)
+Path Group: clk
+Path Type: min
+
+      Delay        Time   Description
+-----------------------------------------------------------------
+   0.000000    0.000000   clock clk (rise edge)
+   0.000000    0.000000   clock network delay (ideal)
+   0.000000    0.000000 ^ input external delay
+   0.000000    0.000000 ^ cfg[81] (in)
+   0.031165    0.031165 v u_sm/_143_/ZN (gf180mcu_fd_sc_mcu7t5v0__aoi21_1)
+   0.000000    0.031165 v e_out[0] (out)
+               0.031165   data arrival time
+
+   0.000000    0.000000   clock clk (rise edge)
+   0.000000    0.000000   clock network delay (ideal)
+   0.000000    0.000000   clock reconvergence pessimism
+   0.000000    0.000000   output external delay
+               0.000000   data required time
+-----------------------------------------------------------------
+               0.000000   data required time
+              -0.031165   data arrival time
+-----------------------------------------------------------------
+               0.031165   slack (MET)
+
+
+Startpoint: g_slice[2].u_slice/_21_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: g_slice[2].u_slice/_16_
+          (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+      Delay        Time   Description
+-----------------------------------------------------------------
+   0.000000    0.000000   clock clk (rise edge)
+   0.000000    0.000000   clock network delay (ideal)
+   0.000000    0.000000 ^ g_slice[2].u_slice/_21_/CLK (gf180mcu_fd_sc_mcu7t5v0__dffq_2)
+   0.428843    0.428843 v g_slice[2].u_slice/_21_/Q (gf180mcu_fd_sc_mcu7t5v0__dffq_2)
+   0.394864    0.823707 ^ g_slice[2].u_slice/_12_/Z (gf180mcu_fd_sc_mcu7t5v0__mux4_2)
+   0.074381    0.898088 v g_slice[2].u_slice/_13_/ZN (gf180mcu_fd_sc_mcu7t5v0__clkinv_1)
+   0.122209    1.020298 ^ g_slice[2].u_slice/_15_/ZN (gf180mcu_fd_sc_mcu7t5v0__aoi211_1)
+   0.000000    1.020298 ^ g_slice[2].u_slice/_16_/D (gf180mcu_fd_sc_mcu7t5v0__dffq_2)
+               1.020298   data arrival time
+
+  20.000000   20.000000   clock clk (rise edge)
+   0.000000   20.000000   clock network delay (ideal)
+   0.000000   20.000000   clock reconvergence pessimism
+              20.000000 ^ g_slice[2].u_slice/_16_/CLK (gf180mcu_fd_sc_mcu7t5v0__dffq_2)
+  -0.170469   19.829531   library setup time
+              19.829531   data required time
+-----------------------------------------------------------------
+              19.829531   data required time
+              -1.020298   data arrival time
+-----------------------------------------------------------------
+              18.809235   slack (MET)
+
+
+===KLT_STA_DELAY_PRE_END===

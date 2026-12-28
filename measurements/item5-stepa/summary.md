@@ -159,3 +159,63 @@ Worst hold slack per stage at `ff_n40C_5v50` (ns, LEF / SPEF):
 - `output`: +0.9120 / +1.0612; SPEF path `g_slice[0].u_slice/_34_` -> `s_out[2]`: dffq_1 0.62 -> and2_1 0.27 -> aoi22_1 0.13 -> aoi21_1 0.05.
 - `track-hop`: +0.0283 / +0.0354; SPEF path `cfg[99]` -> `s_out[2]`: aoi21_1 0.04.
 
+## Repair attempts of the output stage (issue #373)
+
+Every attempt is the two-stage tile of this record re-routed on the committed core (190 x 27 sites, 11261.4 um2) with the committed pin constraints and the `v5` flow; only the settings in the request differ (`requests/par-<run>.request.json`). The graded STA is unchanged: 20 ns on `clk`, I/O delays 0, ideal clock, all 15 corners, no exclusion. The repair period is the P&R request's own clock period, the target `repair_timing` sizes against; it is not the graded period.
+
+| run | settings | core (um2) | die (um2) | utilization | route DRC | antenna | unrouted | GR overflow | detailed route | SPEF nets annotated |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+| `7t-190x27-p16` | seed 1, repair period 16 ns | 11261.4 | 13368.8 | 81.23 % | 0 | 0 | 0 | 0 | 4 iterations, 245 -> 0, converged=True | 431 of 431 (0 without; 0 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18` | seed 1, repair period 18 ns | 11261.4 | 13368.8 | 81.23 % | 0 | 0 | 0 | 0 | 4 iterations, 215 -> 0, converged=True | 431 of 431 (0 without; 0 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18cts8` | seed 1, repair period 18 ns, CTS buffer buf_8 | 11261.4 | 13368.8 | 81.93 % | 0 | 0 | 0 | 0 | 4 iterations, 221 -> 0, converged=True | 431 of 431 (0 without; 0 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18icmax` | seed 1, repair period 18 ns, interconnect corner max | 11261.4 | 13368.8 | 77.66 % | 0 | 0 | 0 | 0 | 4 iterations, 249 -> 0, converged=True | 427 of 427 (0 without; 1 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18mf8` | seed 1, repair period 18 ns, max fanout 8 | 11261.4 | 13368.8 | 83.26 % | 0 | 0 | 0 | 0 | 5 iterations, 242 -> 0, converged=True | 439 of 439 (0 without; 3 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18rc20` | seed 1, repair period 18 ns, route critical nets 20 % | 11261.4 | 13368.8 | 81.23 % | 0 | 0 | 0 | 0 | 4 iterations, 215 -> 0, converged=True | 431 of 431 (0 without; 0 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18s2` | seed 2, repair period 18 ns | 11261.4 | 13368.8 | 80.19 % | 0 | 0 | 0 | 0 | 4 iterations, 314 -> 0, converged=True | 430 of 430 (0 without; 1 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18s3` | seed 3, repair period 18 ns | 11261.4 | 13368.8 | 81.29 % | 0 | 0 | 0 | 0 | 4 iterations, 212 -> 0, converged=True | 431 of 431 (0 without; 1 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-p18s4` | seed 4, repair period 18 ns | 11261.4 | 13368.8 | 80.14 % | 0 | 0 | 0 | 0 | 4 iterations, 258 -> 0, converged=True | 430 of 430 (0 without; 1 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-s2` | seed 2, repair period 20 ns | 11261.4 | 13368.8 | 78.67 % | 0 | 0 | 0 | 0 | 5 iterations, 232 -> 0, converged=True | 429 of 429 (0 without; 1 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-sized18` | seed 1, repair period 18 ns, sized netlist (`size-output-drivers.py`) | 11261.4 | 13368.8 | 83.16 % | 0 | 0 | 0 | 0 | 5 iterations, 249 -> 0, converged=True | 431 of 431 (0 without; 1 unannotated drivers, 0 reader warnings) |
+| `7t-190x27-sized20` | seed 1, repair period 20 ns, sized netlist (`size-output-drivers.py`) | 11261.4 | 13368.8 | 83.00 % | 0 | 0 | 0 | 0 | 4 iterations, 233 -> 0, converged=True | 431 of 431 (0 without; 1 unannotated drivers, 0 reader warnings) |
+
+### Worst setup slack per stage, with the SPEF
+
+| run | `ss_125C_1v62` `stage1-port` | `ss_125C_1v62` `lut` | `ss_125C_1v62` `lut-cfg` | `ss_125C_1v62` `output` | `ss_125C_1v62` `track-hop` | `ss_n40C_1v62` `stage1-port` | `ss_n40C_1v62` `lut` | `ss_n40C_1v62` `lut-cfg` | `ss_n40C_1v62` `output` | `ss_n40C_1v62` `track-hop` | min hold, 15 corners |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `7t-190x27` | +5.541 | -8.170 (4) | +0.824 | -0.655 (13) | +7.280 | +6.291 | -6.518 (4) | +1.795 | +0.336 | +7.644 | +0.0398 |
+| `7t-190x27-p16` | +5.516 | -7.990 (4) | +0.824 | -0.417 (5) | +8.162 | +6.270 | -6.241 (4) | +2.094 | +0.486 | +8.336 | +0.0412 |
+| `7t-190x27-p18` | +5.511 | -8.069 (4) | +0.760 | -0.433 (5) | +8.161 | +6.265 | -6.381 (4) | +1.968 | +0.472 | +8.335 | +0.0417 |
+| `7t-190x27-p18cts8` | +5.480 | -8.018 (4) | +0.812 | -0.436 (5) | +8.159 | +6.239 | -6.273 (4) | +2.066 | +0.467 | +8.334 | +0.0412 |
+| `7t-190x27-p18icmax` | +5.634 | -7.888 (4) | +1.344 | -3.467 (16) | +7.501 | +6.370 | -5.833 (4) | +2.290 | -2.321 (16) | +7.862 | +0.0408 |
+| `7t-190x27-p18mf8` | +4.036 | -7.819 (4) | +1.164 | -1.659 (16) | +4.864 | +4.602 | -6.393 (4) | +2.037 | -0.491 (3) | +5.358 | +0.0384 |
+| `7t-190x27-p18rc20` | +5.511 | -8.069 (4) | +0.760 | -0.433 (5) | +8.161 | +6.265 | -6.381 (4) | +1.968 | +0.472 | +8.335 | +0.0417 |
+| `7t-190x27-p18s2` | +5.564 | -8.434 (4) | +0.681 | -0.478 (6) | +7.548 | +6.310 | -6.203 (4) | +2.189 | +0.542 | +7.929 | +0.0381 |
+| `7t-190x27-p18s3` | +5.805 | -8.072 (4) | +0.804 | -0.341 (3) | +8.129 | +6.518 | -5.890 (4) | +2.348 | +0.541 | +8.201 | +0.0379 |
+| `7t-190x27-p18s4` | +5.688 | -7.948 (4) | +1.042 | -0.370 (5) | +7.709 | +6.417 | -5.916 (4) | +2.393 | +0.535 | +8.076 | +0.0381 |
+| `7t-190x27-s2` | +5.563 | -7.874 (4) | +1.042 | -0.866 (15) | +7.452 | +6.309 | -6.285 (4) | +2.066 | +0.076 | +7.808 | +0.0381 |
+| `7t-190x27-sized18` | +5.486 | -8.033 (4) | +0.763 | -1.742 (14) | +7.199 | +6.244 | -6.605 (4) | +1.654 | -0.277 (1) | +7.721 | +0.0391 |
+| `7t-190x27-sized20` | +5.355 | -8.046 (4) | +0.689 | -1.578 (16) | +7.223 | +6.133 | -6.683 (4) | +1.591 | -0.154 (2) | +7.719 | +0.0391 |
+
+Slack in ns with the SPEF; `(n)` is the number of endpoints of that stage with setup slack <= 0 (`reports/<run>/anatomy/stages-<corner>-spef.txt`).
+
+
+The first row is the issue #346 baseline (`7t-190x27`, seed 1, repair period 20 ns), for comparison.
+
+### The Step B gate
+
+The gate of issue #373: with the SPEF, nonnegative setup on every non-LUT path (`stage1-port`, `stage1-loop`, `output`, `track-hop`) and nonnegative hold across all 15 corners, the LUT stage (`lut`, `lut-cfg`) alone failing setup at `ss_125C_1v62`. Checked on both graded runs (LEF-only and SPEF), every corner, every stage's violating-endpoint list.
+
+- `7t-190x27` (seed 1, repair period 20 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.170 ns on 4 endpoints; whole tile SPEF -8.170 ns, 17 violating endpoints, worst hold +0.0398 ns. Unmet: `output` 13 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-p16` (seed 1, repair period 16 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -7.990 ns on 4 endpoints; whole tile SPEF -7.990 ns, 9 violating endpoints, worst hold +0.0412 ns. Unmet: `output` 5 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-p18` (seed 1, repair period 18 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.069 ns on 4 endpoints; whole tile SPEF -8.069 ns, 9 violating endpoints, worst hold +0.0417 ns. Unmet: `output` 5 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-p18cts8` (seed 1, repair period 18 ns, CTS buffer buf_8): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.018 ns on 4 endpoints; whole tile SPEF -8.018 ns, 9 violating endpoints, worst hold +0.0412 ns. Unmet: `output` 5 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-p18icmax` (seed 1, repair period 18 ns, interconnect corner max): **not met**. LUT stage at `ss_125C_1v62` SPEF -7.888 ns on 4 endpoints; whole tile SPEF -7.888 ns, 20 violating endpoints, worst hold +0.0408 ns. Unmet: `output` 16 violating endpoint(s) at `ss_125C_1v62` (spef); `output` 16 violating endpoint(s) at `ss_n40C_1v62` (spef).
+- `7t-190x27-p18mf8` (seed 1, repair period 18 ns, max fanout 8): **not met**. LUT stage at `ss_125C_1v62` SPEF -7.819 ns on 4 endpoints; whole tile SPEF -7.819 ns, 20 violating endpoints, worst hold +0.0384 ns. Unmet: `output` 16 violating endpoint(s) at `ss_125C_1v62` (spef); `output` 3 violating endpoint(s) at `ss_n40C_1v62` (spef).
+- `7t-190x27-p18rc20` (seed 1, repair period 18 ns, route critical nets 20 %): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.069 ns on 4 endpoints; whole tile SPEF -8.069 ns, 9 violating endpoints, worst hold +0.0417 ns. Unmet: `output` 5 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-p18s2` (seed 2, repair period 18 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.434 ns on 4 endpoints; whole tile SPEF -8.434 ns, 10 violating endpoints, worst hold +0.0381 ns. Unmet: `output` 6 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-p18s3` (seed 3, repair period 18 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.072 ns on 4 endpoints; whole tile SPEF -8.072 ns, 7 violating endpoints, worst hold +0.0379 ns. Unmet: `output` 3 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-p18s4` (seed 4, repair period 18 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -7.948 ns on 4 endpoints; whole tile SPEF -7.948 ns, 9 violating endpoints, worst hold +0.0381 ns. Unmet: `output` 5 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-s2` (seed 2, repair period 20 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -7.874 ns on 4 endpoints; whole tile SPEF -7.874 ns, 19 violating endpoints, worst hold +0.0381 ns. Unmet: `output` 15 violating endpoint(s) at `ss_125C_1v62` (spef).
+- `7t-190x27-sized18` (seed 1, repair period 18 ns, sized netlist (`size-output-drivers.py`)): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.033 ns on 4 endpoints; whole tile SPEF -8.033 ns, 18 violating endpoints, worst hold +0.0391 ns. Unmet: `output` 14 violating endpoint(s) at `ss_125C_1v62` (spef); `output` 1 violating endpoint(s) at `ss_n40C_1v62` (spef).
+- `7t-190x27-sized20` (seed 1, repair period 20 ns, sized netlist (`size-output-drivers.py`)): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.046 ns on 4 endpoints; whole tile SPEF -8.046 ns, 20 violating endpoints, worst hold +0.0391 ns. Unmet: `output` 16 violating endpoint(s) at `ss_125C_1v62` (spef); `output` 2 violating endpoint(s) at `ss_n40C_1v62` (spef).
+
