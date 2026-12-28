@@ -366,3 +366,40 @@ ADR-0007 §2.2 requires the input and output switch matrices to close at
 20 ns with the LUT stage alone failing setup at `ss_125C_1v62`. The
 three output failures on the selected route leave this condition unmet.
 Step B was skipped. See the [per-run gate results](summary.md#the-step-b-gate).
+
+## 10. The setup-margin experiment at klt 0.10.14 (issue #377)
+
+Full tables: [`setup-margin.md`](setup-margin.md), generated from the records
+by [`summarize-setup-margin.py`](summarize-setup-margin.py). All runs use the
+committed 7-track netlist, the 190 x 27 floorplan, the same pin constraints and
+seed 3. Each is graded at 20 ns on its own routed DEF and SPEF, 15 corners.
+
+**Control.** The `p18s3` request (18 ns repair period, no margin) at klt 0.10.14
+gives -0.306 ns output-stage setup on 3 ports at `ss_125C_1v62`, against
+-0.341 ns on 3 ports at klt 0.9.2. The LUT stage moved the other way, -8.072 to
+-8.447 ns. Worst hold is +0.0379 ns in both.
+
+**Margins on that base change nothing.** `setup_margin_ns` of 0.5, 1 and 2
+reach `repair_timing` (klt echoes each with `parasitic_basis: placement`) and
+each produces the control's routed DEF. At an 18 ns repair period all 20
+endpoints already violate on the placement estimate, so the margin adds none
+(`reports/7t-sm377-*/repair-log.txt`).
+
+**Supplementary group at a 20 ns repair period.** This is beyond the issue's
+sweep, run to separate "the margin does nothing" from "it does nothing here".
+It has its own no-margin control. Output-stage setup at `ss_125C_1v62` goes
+-0.713 ns (7 ports) with no margin, -0.247 ns (4) at 1 ns, and -0.216 ns (4) at
+2 and 4 ns, which give one routed DEF. The margin works there and then
+saturates.
+
+**Outcome.** No attempt closes the output stage. The best is -0.216 ns,
+`g_slice[1].u_slice/_34_` to `w_out[2]` at `ss_125C_1v62`, with 4 violating
+ports. All eight runs route with 0 DRC, 0 antenna and 0 unrouted, annotate every
+design net with 0 reader warnings, and pass hold at all 15 corners. The LUT
+stage stays near -8 ns, so ADR-0007 §2.2 is still not met. No tile, spec or
+signoff file changes.
+
+One operator error is on the record: the first 2 ns run failed in the route
+stage because another run's STA phases shared its scratch tree and removed
+`requests/.klt` under it. It was rerun alone in its own tree; only the rerun is
+committed.

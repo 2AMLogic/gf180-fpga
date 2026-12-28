@@ -1,0 +1,23 @@
+== place stage
+call: repair_timing -setup_margin 1.0
+[INFO RSZ-0094] Found 20 endpoints with setup violations.
+[INFO RSZ-0099] Repairing 20 out of 20 (100.00%) violating endpoints...
+   Iter   | Removed | Resized | Inserted | Cloned |  Pin  |   Area   |    WNS   |   StTNS    |   EnTNS    |  Viol  |  Worst  
+    final |       0 |      45 |        0 |      1 |    34 |    +2.8% |   -5.792 |      -67.1 |      -22.7 |      4 | g_slice\[3\].u_slice/_34_/D
+[INFO RSZ-0051] Resized 45 instances: 45 up, 0 up match, 0 down, 0 VT
+[WARNING RSZ-0062] Unable to repair all setup violations.
+== cts stage
+call: repair_timing -setup_margin 1.0
+call: repair_timing -hold -setup_margin 1.0
+[INFO RSZ-0094] Found 20 endpoints with setup violations.
+[INFO RSZ-0099] Repairing 20 out of 20 (100.00%) violating endpoints...
+   Iter   | Removed | Resized | Inserted | Cloned |  Pin  |   Area   |    WNS   |   StTNS    |   EnTNS    |  Viol  |  Worst  
+    final |       0 |      20 |        1 |      1 |    10 |    +3.2% |   -6.398 |      -82.7 |      -73.9 |     20 | g_slice\[2\].u_slice/_34_/D
+[INFO RSZ-0051] Resized 20 instances: 20 up, 0 up match, 0 down, 0 VT
+[WARNING RSZ-0062] Unable to repair all setup violations.
+[INFO RSZ-0046] Found 20 endpoints with hold violations.
+    final |       0 |       0 |            0 |    +0.0% |  -1.588 | -18.362 | _04_/D
+[WARNING RSZ-0066] Unable to repair all hold violations.
+[INFO RSZ-0046] Found 20 endpoints with hold violations.
+    final |       0 |       0 |            0 |    +0.0% |  -1.588 | -18.362 | _04_/D
+[WARNING RSZ-0066] Unable to repair all hold violations.

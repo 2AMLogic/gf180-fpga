@@ -57,8 +57,10 @@
 #                        and routes work/LIB/'s netlist -> work/RUN/; SIZED=1 routes
 #                        the sized netlist (needs `size` first); a KEY=VALUE
 #                        (SEED=, PERIOD_NS=, PLACEMENT_DENSITY=,
-#                        INTERCONNECT_CORNER=, MAX_FANOUT=) is a repair
-#                        variant of issue #373, recorded in the request
+#                        INTERCONNECT_CORNER=, MAX_FANOUT=, SETUP_MARGIN_NS=) is
+#                        a repair variant (issues #373, #377), recorded in the
+#                        request. Runs sharing a TREE must not overlap: each
+#                        phase wipes requests/.klt
 #   sta RUN              15 corners, LEF-only, over work/RUN/'s routed DEF
 #   spef RUN             extract + 15 corners with the SPEF
 #   anatomy RUN [CORNER] CORNER (default ss_125C_1v62) with the SPEF
@@ -225,13 +227,25 @@ case "$PHASE" in
       python3 "$src_here/make-par-request.py" "$req_rel/par-$RUN.request.json" \
         "$netlist" "$(lib_of "$RUN")" "$ARG" "$ARG2" 24 $(printf '%s\n' "${@:6}" | grep -v '^SIZED=' || true)
     fi
+    # A tree that did not run `synth` routes the committed netlist, so a
+    # sweep compares P&R settings on one netlist (issue #377).
+    mkdir -p "$here_rel/work/$(lib_of "$RUN")"
+    for net in "$src_here/work/$(lib_of "$RUN")"/*.v; do
+      [[ -f "$here_rel/work/$(lib_of "$RUN")/$(basename "$net")" ]] || cp "$net" "$here_rel/work/$(lib_of "$RUN")/"
+    done
     say "place-and-route $RUN"
     clear_req_klt
     mkdir -p "$here_rel/reports/$RUN" "$here_rel/work/$RUN"
     klt place-and-route --format json "$req_rel/par-$RUN.request.json" \
       > "$here_rel/reports/$RUN/par.json" 2> "$here_rel/reports/$RUN/par.stderr.txt" || true
     # A failed run reports its error as JSON on stderr: keep that as the record.
-    if ! jq -e '.status == "ok"' "$here_rel/reports/$RUN/par.json" >/dev/null 2>&1; then
+    # klt >= 0.10 answers `ok_partial` when the run completed but OpenROAD
+    # skipped a tech-LEF rule. Accept that only when every skipped rule is the
+    # known LEF58_EOLENCLOSURE (issue #376); a new skip fails the run.
+    if ! jq -e '.status == "ok" or (.status == "ok_partial"
+        and ((.lef_rule_coverage.skipped_rules // []) | length > 0
+          and all(.[]; .property == "LEF58_EOLENCLOSURE")))' \
+        "$here_rel/reports/$RUN/par.json" >/dev/null 2>&1; then
       if jq -e . "$here_rel/reports/$RUN/par.stderr.txt" >/dev/null 2>&1; then
         mv "$here_rel/reports/$RUN/par.stderr.txt" "$here_rel/reports/$RUN/par.json"
       fi
