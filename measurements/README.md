@@ -93,7 +93,7 @@ them to the superseded runs.
 **No T1 claim rests on the superseded records, and no gate noticed the drift.**
 `manifests/gf180-fpga.signoff.json` grades item 5 `unmet` with `citation: null`
 and `detail.failed_citations` = the two `item5` STA reports; `t1_met_count` is 7
-(items 1, 2, 3, 4, 9, 10, 11). Item 5 is `unmet` against either stream, so this
+(items 1, 2, 3, 4, 8, 9, 10). Item 5 is `unmet` against either stream, so this
 disclosure moves no grade. Nothing detected the change because **the gate pins
 these measurement files' own bytes, not the layout stream they were measured
 against.** `manifests/gf180-fpga.json` cites and byte-pins exactly two files
@@ -616,7 +616,8 @@ populates and the 369-net tile did not; see the correction under
   flag is the upstream answer to
   [2AMLogic/klayout-tools#5816](https://github.com/2AMLogic/klayout-tools/issues/5816),
   and klayout-tools 0.10.0 is the first release carrying it. The pin,
-  `klayout-tools==0.9.2` (`flow/pdk.json:16`), lacks it:
+  `klayout-tools==0.9.2` when this was settled, lacked it (the pin is 0.10.14
+  since #376):
   `klt extract --help | grep -c -- --report-parasitics` prints `0` at the
   pin and `2` at 0.10.0. This section moves no pin.
 - The flag is passed **only when all three hold**: the run has no

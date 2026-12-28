@@ -48,7 +48,17 @@ echo "place-and-route exit=$rc"
 [[ $rc -eq 0 ]] || exit $rc
 
 out=layout/.klt/place-and-route
-layout/rescale.sh "$out/logic_tile_routed.gds" layout/logic_tile_routed.gds layout/records/rescale.json || exit $?
+# rescale.sh also rewrites the stream bytes, so compare after it, not before.
+# At the klt_spec pin place-and-route already writes the PDK unit, and a run that
+# reproduces the committed stream must leave rescale.json alone: it records how
+# that stream was derived from the 0.0005 um source retained in git, which a
+# factor-1 rewrite would drop (issue #376).
+layout/rescale.sh "$out/logic_tile_routed.gds" "$out/rescaled.gds" "$out/rescale.json" || exit $?
+if cmp -s "$out/rescaled.gds" layout/logic_tile_routed.gds; then
+  echo "run-par: the run reproduces layout/logic_tile_routed.gds; layout/records/rescale.json kept"
+else
+  layout/rescale.sh "$out/logic_tile_routed.gds" layout/logic_tile_routed.gds layout/records/rescale.json || exit $?
+fi
 cp "$out/logic_tile_routed.def" layout/logic_tile_routed.def
 cp "$out/logic_tile_routed.v" layout/logic_tile_routed_routed.v
 

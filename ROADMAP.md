@@ -5,7 +5,7 @@ gf180-fpga ports the `sky130-fpga` LUT4-class eFPGA tile to the gf180mcu open PD
 See the [signoff record](manifests/gf180-fpga.signoff.json) for item grades, the
 [README](README.md#target-specification-ratified--see-spectarget-specmd) for the
 current position on the maturity ladder, and the [work plan](WORK_PLAN.md) for
-the backlog. The [pinned evidence tiers](https://github.com/2AMLogic/klayout-tools/blob/v0.9.2/docs/design-evidence-tiers.md)
+the backlog. The [pinned evidence tiers](https://github.com/2AMLogic/klayout-tools/blob/v0.10.14/docs/design-evidence-tiers.md)
 define the T1 criteria.
 
 ## Sequencing

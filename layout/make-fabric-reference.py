@@ -179,7 +179,7 @@ def lvs_request(root, extract_report, reference, top_ports, tiles):
     record = load(root, FABRIC_RECORD)
     width, height = record["tile"]["size_um"]
     extract = load(root, extract_report)
-    netlist = extract["netlist_path"]
+    netlist = extract["netlist_path"]["path"]  # {path, scope} since klt 0.10
     pins = subckt_pins(os.path.join(root, netlist))
     refports = []
     for _, msb, name in top_ports:

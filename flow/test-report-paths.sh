@@ -266,6 +266,13 @@ for pdk in "$local_pdk" "$external_pdk"; do
     || fail "$rec is changed by the rewrite (pdk=$pdk)"
 done
 
+# A ciel store's resolved version directory folds back onto the variant path.
+rev=f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7
+got="$(printf '{"path": "%s/ciel/gf180mcu/versions/%s/gf180mcuD/x.spice"}\n' "$external_pdk" "$rev" \
+  | report_path_rewrite "$checkout" "$external_pdk")"
+[[ "$got" == '{"path": "$PDK_ROOT/gf180mcuD/x.spice"}' ]] \
+  || fail "a resolved ciel version directory was not folded onto \$PDK_ROOT: $got"
+
 # ---------------------------------------------------------------- 8. committed evidence round-trips
 # Put back what the P&R and LVS writers stripped -- the checkout prefix on
 # every repo-relative path, and a real PDK root in place of $PDK_ROOT -- and

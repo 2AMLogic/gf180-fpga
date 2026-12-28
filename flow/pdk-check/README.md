@@ -47,8 +47,8 @@ harness against stubs (CI `flow-scripts` job): no PDK, no network, no root.
   working set), and the root `flow/pdk-root.sh` demands carries all four
   gf180mcu variants. ciel 2.6.1 downloads the pinned open_pdks revision in
   about ten seconds.
-- **klt**: never the image's. `flow/klt.sh` resolves `klt_spec` (0.9.2) with
-  `klayout_spec` (0.30.12) through `uvx`.
+- **klt**: never the image's. `flow/klt.sh` resolves `klt_spec` with
+  `klayout_spec` through `uvx`.
 - **uv and ciel**: `requirements-fleet.txt`, installed by the repo-script
   runner into the job venv. The heavy image ships neither, and `flow/klt.sh`
   and `run-fabulous.sh` both call `uvx`.
