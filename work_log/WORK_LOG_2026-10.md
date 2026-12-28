@@ -2,6 +2,26 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-28
+
+- **PR #43**: build: pin klayout-tools to the 0.8.0 release and re-attest signoff
+
+### 2026-10-27
+
+- **Issue #42** (closed): Bump klayout-tools pin fc02bdf0b6aa → 0.8.0
+- **PR #40**: feat(signoff): cite item 9 testbench attestation from the block manifest
+- **PR #39**: feat(signoff): cite T1 item 6 as not_applicable in the block manifest
+- **Issue #34** (closed): Cite the item-9 attestation envelope from the #5 manifest once PR #10 merges
+- **Issue #26** (closed): T1 item 6 (Monte Carlo): record that no ratified gf180-fpga spec row is statistical
+- **PR #10**: feat: grade T1 state with klt signoff and gate the verdict record in CI
+- **Issue #5** (closed): Signoff scaffolding: block manifest, committed klt signoff record, and CI (T1 item 10)
+- **PR #36**: fix(verification): reject negative controls that fail to compile
+- **PR #33**: feat: run stamped plain-Verilog benches from a cold start and attest item 9
+- **PR #32**: feat(flow): synthesized gf180mcu 7t tile netlist and T1 item-1 attestation
+- **PR #31**: feat(manifests): add ratified spec row list and item 6 not-applicable statement
+- **Issue #25** (closed): T1 item 9 (testbenches shipped): wire the stamped bitstream-level testbenches into the runner and CI, then attest item 9
+- **Issue #35** (closed): Follow-on from PR #33: negative control should not pass on a compile error
+
 ### 2026-10-21
 
 - **PR #17**: Bump Repo Skills 0.24.3 -> 0.24.7
