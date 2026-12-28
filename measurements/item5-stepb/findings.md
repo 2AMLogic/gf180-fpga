@@ -92,8 +92,8 @@ was short at `ss_125C_1v62`.
 klt 0.9.2 spells a hierarchical *bus-bit* net as
 `g_slice\[0\]\.u_slice/_04_\[0\]` (separator and every bracket escaped), a
 spelling OpenSTA's SPEF reader resolves for scalar nets but not for bus
-bits (STA-1650, "net … not found"), and the mid-level register's nets are
-all bus bits. On klt's own file the STA reported 431 of 431 annotated with
+bits (STA-1650, "net … not found"; `2AMLogic/klayout-tools#11630`), and the
+mid-level register's nets are all bus bits. On klt's own file the STA reported 431 of 431 annotated with
 412 reader warnings and 47 unannotated drivers -- every net inside every
 slice -- and -0.546 ns at `ss_125C_1v62`: optimistic by 0.31 ns.
 [`rewrite-spef-names.py`](rewrite-spef-names.py) puts those names into the
