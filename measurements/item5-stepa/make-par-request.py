@@ -24,6 +24,9 @@ P&R-flow knob, none changes the graded constraint set):
   CTS_BUFFER=<cell>    the clock-tree buffer (`library.cts_buffer`; the
                       library's built-in is buf_4) -- the clock-pin slew it
                       leaves at a flip-flop sets that flop's clock-to-Q
+  SETUP_MARGIN_NS=x   `constraints.setup_margin_ns` (issue #377; klt >= 0.10):
+                      the setup slack `repair_timing` must leave at place and
+                      post-CTS repair; omitted from the request when not given
 The core is NCOLS sites wide and NROWS rows high, offset by one tapcell-sized
 margin (5.6 x row-height um) on each side; the die adds the same margin.
 
@@ -51,7 +54,7 @@ for kv in sys.argv[6:]:
     if "=" in kv:
         k, v = kv.split("=", 1)
         if k not in ("SEED", "PERIOD_NS", "PLACEMENT_DENSITY", "INTERCONNECT_CORNER", "MAX_FANOUT",
-                         "ROUTE_CRITICAL_PERCENT", "CTS_BUFFER"):
+                         "ROUTE_CRITICAL_PERCENT", "CTS_BUFFER", "SETUP_MARGIN_NS"):
             sys.exit(f"make-par-request.py: unknown override {kv}")
         over[k] = int(v) if k == "SEED" else v if k in ("INTERCONNECT_CORNER", "CTS_BUFFER") else float(v)
 
@@ -137,6 +140,8 @@ if "PLACEMENT_DENSITY" in over:
     req["placement_density"] = over["PLACEMENT_DENSITY"]
 if "INTERCONNECT_CORNER" in over:
     req["pdk"]["interconnect_corner"] = over["INTERCONNECT_CORNER"]
+if "SETUP_MARGIN_NS" in over:
+    req["constraints"]["setup_margin_ns"] = over["SETUP_MARGIN_NS"]
 if "MAX_FANOUT" in over:
     req["constraints"]["max_fanout"] = over["MAX_FANOUT"]
 if "ROUTE_CRITICAL_PERCENT" in over:
@@ -156,4 +161,5 @@ print(
     + (f", max fanout {over['MAX_FANOUT']:g}" if "MAX_FANOUT" in over else "")
     + (f", route critical nets {over['ROUTE_CRITICAL_PERCENT']:g} %" if "ROUTE_CRITICAL_PERCENT" in over else "")
     + (f", CTS buffer {over['CTS_BUFFER']}" if "CTS_BUFFER" in over else "")
+    + (f", setup margin {over['SETUP_MARGIN_NS']:g} ns" if "SETUP_MARGIN_NS" in over else "")
 )
