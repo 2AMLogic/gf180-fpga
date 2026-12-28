@@ -14,6 +14,31 @@ Run from the repo root inside `run-par.sh`: OpenROAD only mounts the
 invocation directory, so the request cannot sit above the netlist.
 Single local run; not a grid.
 
+## Current pin: klt 0.10.14, KLayout 0.30.14 (issue #376, 2026-12-28)
+
+The place-and-route, LVS, DRC, ERC and attestation records were regenerated at
+this pin. Sections below that are dated, or that name an earlier klt, describe
+the runs of that date. The tile GDS, DEF, as-built netlist, `par.json` and the
+fabric GDS are byte-identical to the previous ones.
+
+What differs from the klt 0.9.2 / KLayout 0.30.12 records (baseline `bb277f3`):
+
+| Record | Change |
+|---|---|
+| `records/step0-par.json` | `status` `ok` → **`ok_partial`**: klt now reports that OpenROAD skips `LEF58_EOLENCLOSURE` on `Via1`–`Via4` (`lef_rule_coverage`). **T1 item 11 goes `met` → `unmet` (`check_failed`)**, because the grader requires `ok` for this citation. `gds_dbu_um` 0.0005 → 0.001. STA figures moved slightly on the identical layout (worst setup slack 3.083 → 3.125 ns, worst hold 0.644 → 0.644 ns, still 0 violations); they are tool figures, not a timing claim |
+| `drc/*.drc.json` | still `clean`, 0 violations. Deck `c3f2cce4…` → `0cfbff58…`; rules checked 72 → 84, skipped 54 → 63, listed as unmodeled 210 → 730. The report now lists `approximated_rules`, including that the MV tap-distance rules select whole polygons and under-report, so 0 findings there does not establish the DRM's every-point form (`klt tap-distance` figures below are the measurement) |
+| `records/lvs.json`, `records/fabric-lvs/*.lvs.json` | verdicts and mismatch counts by severity and category unchanged. `body_verification.status` `verified` → `unchecked`: no MOS device exists in a cell-abstracted compare, so bodies were never checked |
+| `records/fabric-lvs/extract.spice`, `*.request.json` | anonymous net numbers and the `$n` suffixes of same-named per-tile nets (`cfg[84]`, `cfg[121]`, `cfg[147]`) are assigned differently; the requests' pin anchors follow |
+| `records/erc.json`, `records/fabric-erc.json` | still `clean`, 0 findings |
+| `drc-native/*.drc.json` | same findings and counts. The deck runs in the host's standalone KLayout `0.30.12`, which klt 0.10.14 was not tested against, so these three carry `klayout_version_mismatch: true` |
+| item 9 attestation | 10 → 17 checks (a `dependency_binding` check per testbench); verdict unchanged |
+
+Kept at an earlier pin: `records/rescale.json` (scoped klt 0.10.11; it records
+how the committed stream was derived from the 0.0005 µm source, and the
+`run-par.sh` rescale step is now a byte-preserving no-op that leaves it alone),
+`records/abutment.json` (frozen, klt 0.9.0) and `records/lvs-vs-synth.json`
+(frozen, #106). Append-only records under `measurements/` were not touched.
+
 ## Files
 
 | File | Content |
@@ -165,11 +190,12 @@ response it reported `drifted` (exit 3) on five fields, all of them paths —
 carries the portable spelling `report_path_rewrite` writes. With that rewrite
 applied to the re-run's response, nothing differed outside `engine_logs`. klt
 compares those fields by file name from the release that carries
-klayout-tools#5863 on (in the source at 0.10.10, not at 0.9.2). The full mode
+klayout-tools#5863 on (in the source at 0.10.10, not at 0.9.2; `--rerun` has
+not been re-tried at the 0.10.14 pin). The full mode
 also needs OpenROAD as well as the PDK, takes about as long as a run (94 s that
 day), and overwrites `.klt/place-and-route/`; `manifests/run-signoff.sh` calls
 `--check` for its item 2 gate, and the `signoff` CI job, which has neither
-OpenROAD nor the PDK, runs only the rescale check. Until the pin moves, a fresh
+OpenROAD nor the PDK, runs only the rescale check. A fresh
 `layout/run-par.sh` whose artifacts are compared by hash is the full re-run
 check.
 
@@ -335,7 +361,7 @@ candidate before replacing the published stream and record.
 |---|---|
 | Input tile | `layout/logic_tile_routed.gds`, top cell `logic_tile_routed`, 117.60 × 113.68 µm, dbu 0.001 µm, SHA-256 `ef7d3a2ba8718cb1f962f9182203aecdf88326e562921d1c62f103d89949dab8` |
 | Tile revision | git blob `9707c77ec290650398009ac2335122e7d91fac83`, written by #358 as the exact rescale of blob `34cfb56e5fe74ef83b360e4cc100e073b5920735`; the geometry was last written by `432f9196ba5205fcfe0ef69d14957ecbf1c2b929` (the 24 µm tapcell re-run). Replay computes the blob ID from the input bytes, including in a shallow checkout |
-| PDK pin | open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, variant `gf180mcuD`, library `gf180mcu_fd_sc_mcu7t5v0` at `tt_025C_5v00` (`flow/pdk.json`, `layout/par.json`); klt pin `klayout-tools==0.9.2`, KLayout `0.30.12` |
+| PDK pin | open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`, variant `gf180mcuD`, library `gf180mcu_fd_sc_mcu7t5v0` at `tt_025C_5v00` (`flow/pdk.json`, `layout/par.json`); klt pin `klayout-tools==0.9.2`, KLayout `0.30.12` (at that run; current pin above) |
 | Fabric stream | `layout/fabric_2x2.gds`, top cell `fabric_2x2`, dbu 0.001 µm, 235.20 × 227.36 µm, SHA-256 `0a655ac04cd02db0341862dd26661e600e44946fb0405891d4820295e8450d96` |
 | Record | `layout/records/fabric-2x2.json` |
 
@@ -999,6 +1025,11 @@ The report was made with the PDK at `$PDK_ROOT` (open_pdks `f6eeac7`, pinned in
 and the extraction deck; it does not re-run the compare.
 
 ## Supply ERC and power delivery (T1 item 11, issue #30)
+
+**Item 11 is `unmet` at klt 0.10.14 (#376).** The ERC and LVS evidence below is
+unchanged in verdict. The third citation, `records/step0-par.json`, reports
+`ok_partial` because OpenROAD does not enforce the tech LEF's via end-of-line
+enclosure, and the grader accepts only `ok`. Nothing here waives that.
 
 `layout/run-erc.sh` runs `klt erc` (klt `0.9.2`, `--deck gf180mcu
 --findings-only --compact`; re-run on the 0.001 µm stream for #358) on

@@ -4,7 +4,7 @@ This block's T1 state is graded by `klt signoff --manifest`, not read by hand.
 
 - `gf180-fpga.json` — the block manifest: `block: gf180-fpga`, `kind: digital`
   (an eFPGA tile, RTL to GDS), and one evidence citation per T1 item. Items 1,
-  2, 9 and 10 (attested), item 4 (`layout/records/lvs.json`, a `klt lvs` report; see `layout/README.md`), item 11 (`layout/records/erc.json` + `lvs.json` + `step0-par.json`, a compound citation; see `layout/README.md`) and item 6 (`not_applicable`: `spec.json` plus
+  2, 9 and 10 (attested), item 4 (`layout/records/lvs.json`, a `klt lvs` report; see `layout/README.md`), item 11 (`layout/records/erc.json` + `lvs.json` + `step0-par.json`, a compound citation, `unmet` since #376 because the place-and-route report is `ok_partial`; see `layout/README.md`) and item 6 (`not_applicable`: `spec.json` plus
   `item6-na-statement.json`, no statistical row) are cited in the manifest.
   Item 7 cites the individual SDF bitstream reports. The run record includes
   the paired control verdicts. [Item 7 run record](../measurements/item7-fullspef/run.json)
@@ -22,8 +22,8 @@ This block's T1 state is graded by `klt signoff --manifest`, not read by hand.
 - The T1 checklist is no longer vendored here: it comes from the pinned klt
   alone (`klt_spec` in `flow/pdk.json`), whose wheel bundles the ladder as
   package data when `--tiers-doc` is omitted. The document is
-  [`docs/design-evidence-tiers.md` in `2AMLogic/klayout-tools`](https://github.com/2AMLogic/klayout-tools/blob/v0.9.2/docs/design-evidence-tiers.md)
-  at the tag the pin names (v0.9.2 today); the revision actually graded
+  [`docs/design-evidence-tiers.md` in `2AMLogic/klayout-tools`](https://github.com/2AMLogic/klayout-tools/blob/v0.10.14/docs/design-evidence-tiers.md)
+  at the tag the pin names (v0.10.14 today); the revision actually graded
   against is identified by `source_doc` / `source_doc_content_hash` in the
   record. Vendoring it was removed by operator ruling (2026-11-23); see
   ADR-0006.
@@ -68,7 +68,7 @@ or record. `--check` (CI) needs no PDK and is unchanged.
 
 ## klt pin
 
-The pin is the PyPI release `klayout-tools==0.9.2` (`klt 0.9.2`, tag `v0.9.2`,
-commit `046ba74652fc`), run via `uvx --from` the `klt_spec` in `flow/pdk.json` (see `flow/klt.sh`); `--attest`
+The pin is the PyPI release `klayout-tools==0.10.14` (`klt 0.10.14`, tag `v0.10.14`,
+commit `06e558f07490`), run via `uvx --from` the `klt_spec` in `flow/pdk.json` (see `flow/klt.sh`); `--attest`
 (items 1, 2, 9, 10) ships in it. The committed record embeds the producing build, so regenerate
 with exactly that pin, and move the pin only together with a regenerated record.

@@ -277,7 +277,8 @@ records, per gap, whether the fix is in the pinned release and whether it is in
 the latest release — so the cost of a pin bump can be read off a table instead
 of guessed. It changes no pin: the bump itself, and retiring any workaround, are
 separate decisions. (2026-11-26: the bump has since been taken — issue #102
-moved `klt_spec` to 0.9.2; the column labels below are relabelled so they still
+moved `klt_spec` to 0.9.2 (it is `0.10.14` since issue #376, so "the pin"
+in the rest of this section means the pin of that time); the column labels below are relabelled so they still
 say which column is the pin. The probes themselves are unchanged 2026-11-14
 records.)
 

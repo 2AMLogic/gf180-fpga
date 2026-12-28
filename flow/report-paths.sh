@@ -15,6 +15,11 @@
 #   2. <scratch>/  -> removed, where a scratch directory is given
 #   3. <repo>/     -> removed
 #
+# klt 0.10 resolves symlinks, so under a ciel store $PDK_ROOT/<variant> comes
+# back as $PDK_ROOT/ciel/<family>/versions/<revision>/<variant>. That tail is
+# specific to how the PDK was installed, so it is folded back onto
+# $PDK_ROOT/<variant>, the path every install has (#376).
+#
 # The scratch prefix precedes the checkout prefix for the same reason: a
 # scratch directory under the checkout would otherwise lose its head first.
 #
@@ -93,7 +98,8 @@ report_path_rewrite() (
   pdk_pattern="$(_report_path_pattern "$pdk_root")" || return
   repo_pattern="$(_report_path_pattern "$repo")" || return
   local expr=( -e "s#$start${pdk_pattern%/}/#\\1\$PDK_ROOT/#g"
-               -e "s#$start$pdk_pattern(\"|$)#\\1\$PDK_ROOT\\2#g" )
+               -e "s#$start$pdk_pattern(\"|$)#\\1\$PDK_ROOT\\2#g"
+               -e 's#(\$PDK_ROOT)/ciel/[^/"]+/versions/[0-9a-f]{40}/#\1/#g' )
   if [[ -n "$scratch_dir" ]]; then
     scratch_pattern="$(_report_path_pattern "$scratch_dir")" || return
     expr+=( -e "s#$start${scratch_pattern%/}/#\\1#g" )
