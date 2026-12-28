@@ -12,11 +12,6 @@
 #   reports/<run>/sta-lef-only.report.json     graded 15-corner STA, no parasitics
 #   reports/<run>/extract.report.json          klt extract --parasitics --spef
 #   reports/<run>/logic_tile_routed_2stage.spef
-#                                             (Step B, whose tile directory carries
-#                                             rewrite-spef-names.py: that file with its
-#                                             hierarchical bus-bit names in the DEF
-#                                             spelling, klt's own as *.klt-0.9.2.spef
-#                                             beside it, both hashed in spef-names.json)
 #   reports/<run>/sta-spef.report.json         graded 15-corner STA with that SPEF
 #   reports/<run>/anatomy/sta-<corner>.report.json
 #                                             one corner at 20 ns with the SPEF;
@@ -33,10 +28,7 @@
 #                                             DEF/GDS, klt engine logs) --
 #                                             never committed
 #
-# <lib> is 7t or 9t for the two-stage tile of issue #346, 7tb or 9tb for the
-# three-stage Step B tile of issue #373 (rtl/stepb/, whose records, requests
-# and anatomy.tcl live under measurements/item5-stepb/ -- this one script
-# builds both tiles); <run> is <lib>-<floorplan> (7t-190x27, 9t-205x25: the
+# <lib> is 7t or 9t; <run> is <lib>-<floorplan> (7t-190x27, 9t-205x25: the
 # site columns x rows of the core), naming requests/par-<run>.request.json.
 # A Step A repair variant of issue #373 appends its knobs to the run name
 # (7t-190x27-p18: repair period 18 ns; the request records them).
@@ -53,7 +45,7 @@
 # Usage (from anywhere in the repo checkout):
 #   measurements/item5-stepa/run.sh TREE PHASE RUN [ARG]
 #     TREE  scratch tree to build (re-created on first use)
-#     PHASE synth | par | sta | spef | anatomy | stages
+#     PHASE synth | size | par | sta | spef | anatomy | stages
 #     RUN   <lib> for synth, <lib>-<floorplan> for the rest
 #   synth LIB            requests/synth-LIB.request.json -> work/LIB/
 #   size LIB             work/LIB/<top>_synth.v upsized by size-output-drivers.py
@@ -84,14 +76,9 @@ RUN="${3:?usage: run.sh TREE PHASE RUN [ARG]}"
 ARG="${4:-}"
 ARG2="${5:-}"
 
-# the tile a run name selects: 7tb / 9tb build the three-stage Step B tile
-# (records under measurements/item5-stepb/), anything else the two-stage one
-case "${RUN%%-*}" in
-  7tb|9tb) here_rel="measurements/item5-stepb"; top="logic_tile_routed_3stage" ;;
-  *)       here_rel="measurements/item5-stepa"; top="logic_tile_routed_2stage" ;;
-esac
+here_rel="measurements/item5-stepa"
 req_rel="$here_rel/requests"
-tile_dir="$(cd "$src_here/.." && pwd)/${here_rel#measurements/}"
+top="logic_tile_routed_2stage"
 
 stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
 say() { echo "[$(stamp)] $*"; }
@@ -128,7 +115,7 @@ scratch_repo="$(git rev-parse --show-toplevel)"
 # overlay the request documents over the tree's requests/ (never delete:
 # phases generate requests there)
 mkdir -p "$req_rel"
-cp -r "$tile_dir/requests/." "$req_rel/"
+cp -r "$src_here/requests/." "$req_rel/"
 git add -A >/dev/null
 
 sta_flags=(--pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json)
@@ -159,30 +146,30 @@ lib_of() { echo "${1%%-*}"; }
 
 cell_lib_of() {
   case "$(lib_of "$1")" in
-    7t|7tb) echo gf180mcu_fd_sc_mcu7t5v0 ;;
-    9t|9tb) echo gf180mcu_fd_sc_mcu9t5v0 ;;
+    7t) echo gf180mcu_fd_sc_mcu7t5v0 ;;
+    9t) echo gf180mcu_fd_sc_mcu9t5v0 ;;
     *) echo "::error::unknown library for run $1" >&2; return 2 ;;
   esac
 }
 
 make_sta_request() {  # make_sta_request RUN OUT [SPEF] [CORNER]
   local run="$1" out="$2" spef="${3:-}" corner="${4:-}"
-  python3 - "$run" "$out" "$spef" "$corner" "$(cell_lib_of "$run")" "$top" \
+  python3 - "$run" "$out" "$spef" "$corner" "$(cell_lib_of "$run")" \
     "$repo/measurements/item5-24um/sta-lef-only.request.json" <<'PY'
 import json, sys
 from pathlib import Path
-run, out, spef, corner, lib, top, graded_path = sys.argv[1:8]
+run, out, spef, corner, lib, graded_path = sys.argv[1:7]
 graded = json.loads(Path(graded_path).read_text())
 req = {
     "schema": graded["schema"],
-    "def": f"../work/{run}/{top}.def",
-    "hdl_toplevel": top,
+    "def": f"../work/{run}/logic_tile_routed_2stage.def",
+    "hdl_toplevel": "logic_tile_routed_2stage",
     "pdk": {"cell_library": lib, "corners": graded["pdk"]["corners"]},
     "constraints": graded["constraints"],
     "geometry_source": graded["geometry_source"],
 }
 if spef:
-    req["spef"] = f"../reports/{run}/{top}.spef"
+    req["spef"] = f"../reports/{run}/logic_tile_routed_2stage.spef"
 if corner:
     req["pdk"]["corners"] = [corner]
 Path(out).write_text(json.dumps(req, indent=2) + "\n")
@@ -282,23 +269,6 @@ case "$PHASE" in
     jq -er '.status' "$here_rel/reports/$RUN/extract.report.json" >/dev/null
     fixup "$here_rel/reports/$RUN/extract.report.json"
     keep_klt "$RUN" extract
-    # klt 0.9.2 spells a hierarchical bus-bit net so that OpenSTA's SPEF reader
-    # drops it (STA-1650); a tile directory may carry rewrite-spef-names.py,
-    # which puts those names into the DEF's spelling. klt's own file is kept
-    # beside the rewritten one and both hashes recorded (issue #373).
-    if [[ -f "$tile_dir/rewrite-spef-names.py" ]]; then
-      spef="$here_rel/reports/$RUN/$top.spef"
-      mv "$spef" "$here_rel/reports/$RUN/$top.klt-0.9.2.spef"
-      python3 "$tile_dir/rewrite-spef-names.py" "$here_rel/reports/$RUN/$top.klt-0.9.2.spef" "$spef"
-      jq -n --arg klt "$here_rel/reports/$RUN/$top.klt-0.9.2.spef" \
-        --arg klt_sha256 "$(sha256sum "$here_rel/reports/$RUN/$top.klt-0.9.2.spef" | cut -d' ' -f1)" \
-        --arg spef "$spef" --arg spef_sha256 "$(sha256sum "$spef" | cut -d' ' -f1)" \
-        --arg script "measurements/${here_rel#measurements/}/rewrite-spef-names.py" \
-        '{klt_spef: $klt, klt_spef_sha256: $klt_sha256, spef: $spef, spef_sha256: $spef_sha256,
-          script: $script, klt_version: "0.9.2",
-          reason: "hierarchical bus-bit net names the SPEF reader does not resolve (STA-1650)"}' \
-        > "$here_rel/reports/$RUN/spef-names.json"
-    fi
     make_sta_request "$RUN" "$req_rel/sta-$RUN-spef.request.json" spef
     say "sta $RUN spef"
     clear_req_klt
@@ -339,7 +309,7 @@ case "$PHASE" in
       if [[ "$m" == spef ]]; then
         echo "read_spef $scratch_repo/$here_rel/reports/$RUN/$top.spef" >> "$work/stages.tcl"
       fi
-      cat "$tile_dir/anatomy.tcl" >> "$work/stages.tcl"
+      cat "$src_here/anatomy.tcl" >> "$work/stages.tcl"
       ( cd "$(dirname "$tcl")" && openroad -exit -no_init "$work/stages.tcl" ) > "$work/raw.txt" 2>&1 || {
         echo "::error::openroad stages ($m) failed, see $work/raw.txt" >&2; cp "$work/raw.txt" "$out"; rm -rf "$work"; exit 1; }
       # The per-record SPEF reader warnings (the slice-internal nets, #347)

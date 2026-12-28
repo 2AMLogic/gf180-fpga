@@ -5,9 +5,7 @@
     python3 -I measurements/item5-stepa/summarize.py --check   # fail if stale
 
 Reads only the committed records under measurements/ (never the scratch tree
-they were produced in), writes summary.md beside this script and, with the
-same records, ../item5-stepb/summary.md for the three-stage Step B tile
-(issue #373):
+they were produced in) and writes summary.md beside this script:
 
   - one row per run: floorplan, utilization, routing / antenna results and
     the SPEF net-annotation counts;
@@ -21,10 +19,11 @@ same records, ../item5-stepb/summary.md for the three-stage Step B tile
     its request's settings, with the per-stage worst setup slack of each, and
     whether it meets the issue's Step B gate (every non-LUT path and hold
     nonnegative at all 15 corners, the LUT stage alone failing setup);
-  - the Step B run per corner and per stage (the LUT stage split at the
-    mid-level register), beside the committed baseline and the Step A run.
+  - per-corner timing and the SPEF setup and hold minima of every stage of
+    the selected repair, with the determining corner and path.
 """
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -33,27 +32,10 @@ HERE = Path(__file__).resolve().parent
 MEAS = HERE.parent
 OUT = HERE / "summary.md"
 RUNS = ("7t-190x27", "9t-205x25")
-# the Step A repair attempts (issue #373): every 7t-190x27-* run with a
-# completed place-and-route record
-REPAIR = tuple(sorted(
-    d.name for d in (HERE / "reports").glob("7t-190x27-*")
-    if (d / "sta-spef.report.json").exists() and (HERE / f"requests/par-{d.name}.request.json").exists()
-))
-STEPB = MEAS / "item5-stepb"
-STEPB_RUNS = tuple(sorted(
-    d.name for d in (STEPB / "reports").glob("7tb-*") if (d / "sta-spef.report.json").exists()
-)) if (STEPB / "reports").exists() else ()
-STEPB_STAGES = ("stage1-port", "stage1-loop", "lut1", "lut1-cfg", "lut2", "lut2-cfg", "output", "track-hop")
-STEPB_STAGE_DOC = {
-    "stage1-port": "input stage: port or cfg -> u_sm input mux -> input register",
-    "stage1-loop": "BEL output register -> u_sm input mux -> input register (no such path in the tile)",
-    "lut1": "LUT stage 1: input register -> LUT4 mux level 1 -> mid-level register",
-    "lut1-cfg": "LUT stage 1 from cfg: LUT-init port -> LUT4 mux level 1 -> mid-level register",
-    "lut2": "LUT stage 2: mid-level register -> LUT4 mux level 2, enable / reset network -> BEL output register",
-    "lut2-cfg": "LUT stage 2 from cfg: LUT-init port -> LUT4 mux level 2 -> BEL output register",
-    "output": "output stage: BEL output register -> u_sm output mux -> output port",
-    "track-hop": "track-to-track hop: input port -> u_sm output mux -> output port",
-}
+# Grade every repair request, so removing a report cannot drop that attempt.
+REPAIR = tuple(sorted(p.name.removeprefix("par-").removesuffix(".request.json")
+                      for p in (HERE / "requests").glob("par-7t-190x27-*.request.json")))
+SELECTED = "7t-190x27-p18s3"
 NON_LUT = ("stage1-port", "stage1-loop", "output", "track-hop")
 LUT_STAGES = ("lut", "lut-cfg")
 STEPB_GATE_CORNER = "ss_125C_1v62"
@@ -88,37 +70,69 @@ def corners(report):
     return {c["corner"]: c for c in report["corners"]}
 
 
+# Use the pre-registered request, independently of either timing report.
+GRADED_CORNERS = tuple(load(MEAS / "item5-24um/sta-lef-only.request.json")["pdk"]["corners"])
+
+
+def worst_path(section):
+    if section.strip() == "No paths found.":
+        return None
+    slack = re.search(r"^\s+(-?[\d.]+)\s+slack \((MET|VIOLATED)\)$", section, re.M)
+    start = re.search(r"^Startpoint: (\S+)", section, re.M)
+    end = re.search(r"^Endpoint: (\S+)", section, re.M)
+    arrival = re.search(r"^ +([\d.]+)\s+data arrival time$", section, re.M)
+    if not all((slack, start, end, arrival)):
+        raise ValueError("incomplete worst-path query")
+    cells = re.findall(r"^\s+([\d.]+)\s+[\d.]+ [\^v] (\S+) \((\S+)\)", section, re.M)
+    return {
+        "slack": float(slack[1]), "met": slack[2] == "MET",
+        "start": start[1], "end": end[1], "arrival": float(arrival[1]),
+        "cells": [(float(d), pin, cell.split("__")[-1]) for d, pin, cell in cells],
+    }
+
+
+def violating_endpoints(section):
+    if section.strip() == "No paths found.":
+        return set()
+    _, separator, rows = section.partition("------------------------------------------------------------\n")
+    if not separator or not rows.strip():
+        raise ValueError("incomplete endpoint listing")
+    endpoints = set()
+    for line in rows.strip().splitlines():
+        match = re.fullmatch(r"(\S+) \([^)]+\)\s+[-.\d]+\s+[-.\d]+\s+[-.\d]+ \((MET|VIOLATED)\)", line)
+        if not match:
+            raise ValueError(f"unrecognized endpoint row: {line}")
+        if match[2] == "VIOLATED":
+            endpoints.add(match[1])
+    return endpoints
+
+
 def parse_stages(path):
-    """Worst setup (slack, arrival, cells), violating endpoints and worst hold per stage."""
-    txt = Path(path).read_text()
+    """Read each of the three report_checks queries, including explicit no-path results."""
+    path = Path(path)
+    txt = path.read_text()
+    if "KLT_STAGES_END" not in txt.splitlines() or re.search(r"^(?:ERROR|\[ERROR)\b", txt, re.M):
+        raise ValueError(f"{path.name}: incomplete or failed stage query")
     out = {}
-    for block in re.split(r"===KLT_STAGE_BEGIN ", txt)[1:]:
-        name = block.split("===")[0]
-        body = block.split("===KLT_STAGE_END")[0]
-        setup, viol, hold = re.split(r"^--- ", body, flags=re.M)[0:3]
-
-        def worst(section):
-            slacks = re.findall(r"^\s+(-?[\d.]+)\s+slack \((MET|VIOLATED)\)", section, re.M)
-            if not slacks:
-                return None
-            start = re.search(r"^Startpoint: (.*)$", section, re.M)
-            end = re.search(r"^Endpoint: (.*)$", section, re.M)
-            arrival = re.findall(r"^ {4,}([\d.]+)\s+data arrival time", section, re.M)
-            cells = re.findall(r"^\s+([\d.]+)\s+[\d.]+ [\^v] (\S+) \((\S+)\)", section, re.M)
-            return {
-                "slack": float(slacks[-1][0]),
-                "met": slacks[-1][1] == "MET",
-                "start": start.group(1).split(" (")[0].strip() if start else "",
-                "end": end.group(1).split(" (")[0].strip() if end else "",
-                "arrival": float(arrival[0]) if arrival else None,
-                "cells": [(float(d), p, c.split("__")[-1]) for d, p, c in cells],
-            }
-
-        out[name] = {
-            "setup": worst(setup),
-            "violating": sum(1 for line in viol.splitlines() if "VIOLATED" in line and "(" in line),
-            "hold": worst(hold),
-        }
+    for block in txt.split("===KLT_STAGE_BEGIN ")[1:]:
+        name, _, body = block.partition("===\n")
+        body, end, _ = body.partition(f"===KLT_STAGE_END {name}===")
+        setup, listing, rest = body.partition(f"--- {name}: endpoints with setup slack <= 0 ---\n")
+        viol, minimum, hold = rest.partition(f"--- {name}: worst hold path ---\n")
+        if not all((end, listing, minimum)) or name in out:
+            raise ValueError(f"{path.name}: incomplete or duplicate {name} stage")
+        try:
+            setup, hold = worst_path(setup), worst_path(hold)
+            endpoints = violating_endpoints(viol)
+            if (setup is None) != (hold is None) or (setup is None and name != "stage1-loop"):
+                raise ValueError("missing setup or hold path")
+            if bool(endpoints) != bool(setup and (setup["slack"] < 0 or not setup["met"])):
+                raise ValueError("worst setup path disagrees with violating-endpoint listing")
+        except ValueError as exc:
+            raise ValueError(f"{path.name}: {name}: {exc}") from exc
+        out[name] = {"setup": setup, "endpoints": endpoints, "hold": hold}
+    if set(out) != set(STAGES):
+        raise ValueError(f"{path.name}: expected all six stage queries")
     return out
 
 
@@ -142,44 +156,65 @@ def settings(base, run):
     return ", ".join(parts)
 
 
-def gate(base, run, stages_list):
-    """The issue #373 Step B gate on one run: (met, [unmet conditions]).
+def grade_corner(directory, mode, c, non_lut):
+    """Return unmet conditions and whether a LUT setup failure was measured."""
+    corner = c["corner"]
+    where = f"at `{corner}` ({mode})"
+    if c["timing_status"] != "constrained" or c["constraint_completeness"]["status"] != "complete":
+        return [f"incomplete timing constraints {where}"], False
 
-    Nonnegative setup on every non-LUT path and nonnegative hold at all 15
-    corners, on both graded runs, with the LUT stage alone failing setup at
-    `STEPB_GATE_CORNER`. A corner whose whole-tile report counts no setup
-    violation has none in any stage; one that counts some is read from its
-    per-stage report (missing: the gate cannot be shown met there).
-    """
-    spef = corners(load(base / f"reports/{run}/sta-spef.report.json"))
-    lef = corners(load(base / f"reports/{run}/sta-lef-only.report.json"))
+    slack, hold = c["worst_slack_ns"], c["worst_hold_slack_ns"]
+    count, hold_count = c["setup_violation_count"], c["hold_violation_count"]
+    if (not all(type(v) in (int, float) and math.isfinite(v) for v in (slack, hold))
+            or not all(type(n) is int and n >= 0 for n in (count, hold_count))):
+        return [f"missing or invalid whole-tile timing metrics {where}"], False
     unmet = []
-    for corner, c in spef.items():
-        if c["worst_hold_slack_ns"] < 0:
-            unmet.append(f"hold {c['worst_hold_slack_ns']:+.3f} ns at `{corner}`")
-        if c["timing_status"] != "constrained":
-            unmet.append(f"`{corner}` not constrained")
-    lut_fails = False
-    for corner in spef:
-        for mode, reps in (("lef", lef), ("spef", spef)):
-            n = reps[corner]["setup_violation_count"]
-            if n == 0:
+    if hold < 0 or hold_count:
+        unmet.append(f"hold {hold:+.4f} ns, {hold_count} violating endpoint(s) {where}")
+    if (slack < 0) != (count > 0):
+        unmet.append(f"whole-tile setup slack and violation count inconsistent {where}")
+
+    path = directory / f"anatomy/stages-{corner}-{mode}.txt"
+    if not path.exists():
+        if count:
+            unmet.append(f"{count} violating endpoint(s) without a stage report {where}")
+        return unmet, False
+    stages = parse_stages(path)
+    # A BEL D pin can violate through both the registered and cfg LUT paths.
+    endpoints = set().union(*(stage["endpoints"] for stage in stages.values()))
+    if len(endpoints) != count:
+        unmet.append(f"stage queries account for {len(endpoints)} of {count} violating endpoints {where}")
+    for name, stage in stages.items():
+        if stage["hold"] and (stage["hold"]["slack"] < 0 or not stage["hold"]["met"]):
+            unmet.append(f"`{name}` fails hold {where}")
+        if name in non_lut and stage["endpoints"]:
+            unmet.append(f"`{name}` {len(stage['endpoints'])} violating endpoint(s) {where}")
+    return unmet, any(stages[name]["endpoints"] for name in LUT_STAGES)
+
+
+def gate(base, run, stages_list=NON_LUT):
+    """Only the SPEF measurement can establish the required slow-corner LUT failure."""
+    directory = base / "reports" / run
+    unmet = []
+    spef_lut_fails = False
+    for mode, filename in (("lef", "sta-lef-only.report.json"), ("spef", "sta-spef.report.json")):
+        try:
+            report = load(directory / filename)
+            by_corner = corners(report)
+            if (report["status"] != "ok" or len(report["corners"]) != len(GRADED_CORNERS)
+                    or set(by_corner) != set(GRADED_CORNERS)):
+                unmet.append(f"{mode} requires a successful report with all 15 distinct pre-registered corners")
                 continue
-            path = base / f"reports/{run}/anatomy/stages-{corner}-{mode}.txt"
-            if not path.exists():
-                unmet.append(f"{n} violating endpoint(s) at `{corner}` ({mode}) and no per-stage report to attribute them")
-                continue
-            st = parse_stages(path)
-            lut_v = sum(st[stage]["violating"] for stage in LUT_STAGES)
-            if corner == STEPB_GATE_CORNER and lut_v:
-                lut_fails = True
-            for stage in stages_list:
-                v = st[stage]["violating"]
-                if v:
-                    unmet.append(f"`{stage}` {v} violating endpoint(s) at `{corner}` ({mode})")
-    if not lut_fails:
-        unmet.append(f"the LUT stage does not fail at `{STEPB_GATE_CORNER}` (nothing for Step B to fix)")
-    return (not unmet), unmet
+            for corner, c in by_corner.items():
+                reasons, lut_fails = grade_corner(directory, mode, c, stages_list)
+                unmet.extend(reasons)
+                if mode == "spef" and corner == STEPB_GATE_CORNER:
+                    spef_lut_fails = lut_fails
+        except (OSError, KeyError, ValueError) as exc:
+            unmet.append(f"incomplete {mode} evidence: {exc}")
+    if not spef_lut_fails:
+        unmet.append(f"no demonstrated SPEF LUT setup failure at `{STEPB_GATE_CORNER}`")
+    return not unmet, unmet
 
 
 def fmt(value, digits=3):
@@ -292,8 +327,8 @@ def render():
             b_s = parsed[("ss_n40C_1v62", "spef")][stage]
             lines.append(
                 f"| `{stage}` | {fmt(a_l['setup']['slack'] if a_l['setup'] else None)} | {fmt(a_s['setup']['slack'] if a_s['setup'] else None)} | "
-                f"{a_l['violating']} / {a_s['violating']} | {fmt(b_l['setup']['slack'] if b_l['setup'] else None)} | "
-                f"{fmt(b_s['setup']['slack'] if b_s['setup'] else None)} | {b_l['violating']} / {b_s['violating']} |"
+                f"{len(a_l['endpoints'])} / {len(a_s['endpoints'])} | {fmt(b_l['setup']['slack'] if b_l['setup'] else None)} | "
+                f"{fmt(b_s['setup']['slack'] if b_s['setup'] else None)} | {len(b_l['endpoints'])} / {len(b_s['endpoints'])} |"
             )
         lines += ["", f"Worst SPEF path at `ss_125C_1v62`, stage by stage:", ""]
         for stage in STAGES:
@@ -338,19 +373,54 @@ def stage_table(base, runs, stages_list, title):
     ]
     for run in runs:
         spef = corners(load(base / f"reports/{run}/sta-spef.report.json"))
-        parsed = {(corner, mode): parse_stages(base / f"reports/{run}/anatomy/stages-{corner}-{mode}.txt")
-                  for corner in SETUP_CORNERS for mode in ("lef", "spef")}
+        parsed = {corner: parse_stages(base / f"reports/{run}/anatomy/stages-{corner}-spef.txt")
+                  for corner in SETUP_CORNERS}
         row = [f"`{run}`"]
         for corner in SETUP_CORNERS:
             for st in stages_list:
-                a = parsed[(corner, "spef")][st]
-                v = a["violating"]
+                a = parsed[corner][st]
+                v = len(a["endpoints"])
                 row.append(fmt(a["setup"]["slack"] if a["setup"] else None) + (f" ({v})" if v else ""))
         row.append(f"{min(c['worst_hold_slack_ns'] for c in spef.values()):+.4f}")
         lines.append("| " + " | ".join(row) + " |")
     lines += ["", "Slack in ns with the SPEF; `(n)` is the number of endpoints of that stage with setup slack <= 0 "
               "(`reports/<run>/anatomy/stages-<corner>-spef.txt`).", ""]
     return lines
+
+
+def selected_timing(directory):
+    lef = corners(load(directory / "sta-lef-only.report.json"))
+    spef = corners(load(directory / "sta-spef.report.json"))
+    lines = [
+        f"### Selected repair timing (`{directory.name}`)", "",
+        "Both 20 ns STA reports use the same routed DEF. Whole-tile slacks are in ns.", "",
+        "| corner | setup LEF | hold LEF | setup SPEF | hold SPEF |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    stages = {}
+    for corner in GRADED_CORNERS:
+        stages[corner] = parse_stages(directory / f"anatomy/stages-{corner}-spef.txt")
+        l, s = lef[corner], spef[corner]
+        lines.append(f"| `{corner}` | {l['worst_slack_ns']:+.5f} | {l['worst_hold_slack_ns']:+.5f} "
+                     f"| {s['worst_slack_ns']:+.5f} | {s['worst_hold_slack_ns']:+.5f} |")
+    lines += [
+        "", "Each minimum below is taken across all 15 SPEF stage reports. "
+        "The registered LUT and its configuration paths are reported separately.", "",
+        "| stage | worst setup (ns) | setup corner and path | worst hold (ns) | hold corner and path |",
+        "|---|---:|---|---:|---|",
+    ]
+    for stage in STAGES:
+        row = [f"`{stage}`"]
+        for check in ("setup", "hold"):
+            paths = [(corner, report[stage][check]) for corner, report in stages.items()
+                     if report[stage][check] is not None]
+            if paths:
+                corner, path = min(paths, key=lambda item: item[1]["slack"])
+                row.extend([f"{path['slack']:+.6f}", f"`{corner}` · `{path['start']}` → `{path['end']}`"])
+            else:
+                row.extend(["no path", "—"])
+        lines.append("| " + " | ".join(row) + " |")
+    return lines + [""]
 
 
 def repair_section():
@@ -384,20 +454,22 @@ def repair_section():
     lines += stage_table(HERE, all_runs, tuple(st for st in STAGES if st != "stage1-loop"),
                          "### Worst setup slack per stage, with the SPEF")
     lines += ["", "The first row is the issue #346 baseline (`7t-190x27`, seed 1, repair period 20 ns), for comparison.", ""]
+    lines += selected_timing(HERE / "reports" / SELECTED)
     lines += ["### The Step B gate", "",
               "The gate of issue #373: with the SPEF, nonnegative setup on every non-LUT path "
               f"({', '.join(f'`{s}`' for s in NON_LUT)}) and nonnegative hold across all 15 corners, the LUT stage "
               f"({', '.join(f'`{s}`' for s in LUT_STAGES)}) alone failing setup at `{STEPB_GATE_CORNER}`. Checked on "
-              "both graded runs (LEF-only and SPEF), every corner, every stage's violating-endpoint list.", ""]
+              "both graded runs (LEF-only and SPEF). At corners with setup violations, the distinct endpoints "
+              "in the stage reports must account for the whole-tile count.", ""]
     for run in all_runs:
-        met, unmet = gate(HERE, run, NON_LUT)
+        met, unmet = gate(HERE, run)
         spef = corners(load(HERE / f"reports/{run}/sta-spef.report.json"))
         lut = parse_stages(HERE / f"reports/{run}/anatomy/stages-{STEPB_GATE_CORNER}-spef.txt")["lut"]
         verdict = "met" if met else "not met"
         detail = "" if met else "; ".join(unmet[:4]) + (" ..." if len(unmet) > 4 else "")
         lines.append(
             f"- `{run}` ({settings(HERE, run)}): **{verdict}**. LUT stage at `{STEPB_GATE_CORNER}` SPEF "
-            f"{fmt(lut['setup']['slack'])} ns on {lut['violating']} endpoints; whole tile SPEF "
+            f"{fmt(lut['setup']['slack'])} ns on {len(lut['endpoints'])} endpoints; whole tile SPEF "
             f"{fmt(spef[STEPB_GATE_CORNER]['worst_slack_ns'])} ns, {spef[STEPB_GATE_CORNER]['setup_violation_count']} "
             f"violating endpoints, worst hold {min(c['worst_hold_slack_ns'] for c in spef.values()):+.4f} ns"
             + (f". Unmet: {detail}" if detail else "") + "."
@@ -406,144 +478,17 @@ def repair_section():
     return lines
 
 
-def render_stepb():
-    if not STEPB_RUNS:
-        return None
-    lines = [
-        "# ADR-0007 Step B summary (issue #373)", "",
-        "Generated by `measurements/item5-stepa/summarize.py` from the committed reports;",
-        "`--check` fails when this file is stale. Every number is read from a record;", "nothing here is typed by hand.", "",
-        "## Runs", "",
-        "| run | library | core (um2) | die (um2) | synth cell area (um2) | utilization | route DRC | antenna | unrouted | GR overflow | detailed route | SPEF nets annotated |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
-    ]
-    for run in STEPB_RUNS:
-        lib = run.split("-")[0]
-        synth = load(STEPB / f"reports/{lib}/synth.json")
-        par = load(STEPB / f"reports/{run}/par.json")
-        sta = corners(load(STEPB / f"reports/{run}/sta-spef.report.json"))
-        ann = next(iter(sta.values()))["spef_annotation"]
-        dr = par["congestion"]["detailed_route"]
-        nc, nr = run.split("-")[1].split("x")
-        lines.append(
-            f"| `{run}` ({nc} x {nr} sites) | `{LIB[lib.rstrip('b')]}:{lib}` | {par['core_area_um2']:.1f} | {par['die_area_um2']:.1f} | "
-            f"{synth['area_um2']:.2f} | {par['utilization_pct']:.2f} % | {par['route_drc_violation_count']} | "
-            f"{par['antenna_violation_count']} | {par['congestion']['completeness']['unrouted_net_count']} | "
-            f"{par['congestion']['global_route']['total_overflow']} | "
-            f"{dr['iteration_count']} iterations, {dr['first_iteration_drc_violation_count']} -> 0, converged={dr['converged']} | "
-            f"{ann['design_nets_annotated']} of {ann['design_nets_total']} ({ann['design_nets_total'] - ann['design_nets_annotated']} without) |"
-        )
-    synth = load(STEPB / "reports/7tb/synth.json")
-    stepa = load(HERE / "reports/7t/synth.json")
-    lines += [
-        "",
-        f"Synthesis (stepb: {synth['instance_count']} cells, "
-        f"{sum(v for k, v in synth['instance_counts_by_type'].items() if 'dff' in k)} flip-flops, {synth['area_um2']:.2f} um2; "
-        f"Step A: {stepa['instance_count']} cells, {stepa['area_um2']:.2f} um2): the {synth['area_um2'] - stepa['area_um2']:.2f} um2 "
-        f"are the mid-level registers -- per BEL four level-1 results, two select bits, the enable and the reset -- "
-        f"at {100 * synth['area_um2'] / 11261.4:.1f} % of the committed core before any repair (Step A: {100 * stepa['area_um2'] / 11261.4:.1f} %).",
-        "",
-    ]
-    for run in STEPB_RUNS:
-        base_lef = corners(load(BASE["7t-190x27"][0]))
-        base_spef = corners(load(BASE["7t-190x27"][1]))
-        lef = corners(load(STEPB / f"reports/{run}/sta-lef-only.report.json"))
-        spef = corners(load(STEPB / f"reports/{run}/sta-spef.report.json"))
-        lines += [
-            f"## Per corner: `{run}` next to the committed baseline", "",
-            f"Baseline: `{BASE_NAME['7t-190x27']}` (unpipelined committed tile, same library, same pre-registered "
-            "constraints: 20 ns on `clk`, I/O delays 0, ideal clock, all 15 corners, no exclusion). Slack in ns.", "",
-            "| corner | baseline setup LEF | Step B setup LEF | baseline setup SPEF | Step B setup SPEF | Step B hold LEF | Step B hold SPEF | Step B setup-violating endpoints LEF / SPEF | Step B worst setup path (SPEF) |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---|",
-        ]
-        for corner in lef:
-            b_l, b_s, l, c = base_lef[corner], base_spef[corner], lef[corner], spef[corner]
-            w = c["worst_setup_path"]
-            path = f"{w['startpoint']} -> {w['endpoint']}" if w["status"] == "ok" else w["status"]
-            lines.append(
-                f"| `{corner}` | {fmt(b_l['worst_slack_ns'])} | {fmt(l['worst_slack_ns'])} | {fmt(b_s['worst_slack_ns'])} | "
-                f"{fmt(c['worst_slack_ns'])} | {fmt(l['worst_hold_slack_ns'], 4)} | {fmt(c['worst_hold_slack_ns'], 4)} | "
-                f"{l['setup_violation_count']} / {c['setup_violation_count']} | `{path}` ({w['check_type']}) |"
-            )
-        for name, rep in (("LEF", lef), ("SPEF", spef)):
-            failing = [c for c in rep.values() if c["setup_violation_count"] > 0]
-            ann = next(iter(rep.values()))["spef_annotation"]
-            annot = (
-                f"SPEF annotation {ann['design_nets_annotated']} of {ann['design_nets_total']} design nets "
-                f"({ann['design_nets_total'] - ann['design_nets_annotated']} without; {ann['unannotated_driver_count']} unannotated "
-                f"drivers, {ann['reader_warning_count']} reader warnings, `annotation_complete` {str(ann['annotation_complete']).lower()})"
-                if ann else "no parasitics (LEF-only)"
-            )
-            lines.append(
-                f"\n{name}: {len(rep) - len(failing)} of {len(rep)} corners pass setup"
-                + ("" if not failing else " (fail: " + ", ".join(f"`{c['corner']}` {c['worst_slack_ns']:+.3f} ns, TNS {c['total_negative_slack_ns']:.3f} ns" for c in failing) + ")")
-                + f"; hold >= {min(c['worst_hold_slack_ns'] for c in rep.values()):+.4f} ns everywhere; "
-                f"{sum(1 for c in rep.values() if c['timing_status'] != 'constrained')} corners not `constrained`; "
-                f"{annot}."
-            )
-        lines.append("")
-    for run in STEPB_RUNS:
-        lines += [f"## Per stage: `{run}`", ""]
-        lines += [f"- `{st}`: {STEPB_STAGE_DOC[st]}." for st in STEPB_STAGES]
-        lines += ["", "Worst setup slack per stage in ns at the slow corners, LEF-only and with the SPEF "
-                  "(`reports/<run>/anatomy/stages-<corner>-{{lef,spef}}.txt`); the stage-by-stage cell delays "
-                  "of the worst SPEF path at `ss_125C_1v62` follow in ns.", "",
-                  "| stage | `ss_125C_1v62` LEF | `ss_125C_1v62` SPEF | violating endpoints | `ss_n40C_1v62` LEF | `ss_n40C_1v62` SPEF | violating endpoints |",
-                  "|---|---:|---:|---:|---:|---:|---:|"]
-        parsed = {(corner, mode): parse_stages(STEPB / f"reports/{run}/anatomy/stages-{corner}-{mode}.txt")
-                  for corner in SETUP_CORNERS for mode in ("lef", "spef")}
-        for stage in STEPB_STAGES:
-            a_l = parsed[("ss_125C_1v62", "lef")][stage]
-            a_s = parsed[("ss_125C_1v62", "spef")][stage]
-            b_l = parsed[("ss_n40C_1v62", "lef")][stage]
-            b_s = parsed[("ss_n40C_1v62", "spef")][stage]
-            lines.append(
-                f"| `{stage}` | {fmt(a_l['setup']['slack'] if a_l['setup'] else None)} | {fmt(a_s['setup']['slack'] if a_s['setup'] else None)} | "
-                f"{a_l['violating']} / {a_s['violating']} | {fmt(b_l['setup']['slack'] if b_l['setup'] else None)} | "
-                f"{fmt(b_s['setup']['slack'] if b_s['setup'] else None)} | {b_l['violating']} / {b_s['violating']} |"
-            )
-        for corner in SETUP_CORNERS:
-            lines += ["", f"Worst SPEF path at `{corner}`, stage by stage:", ""]
-            for stage in STEPB_STAGES:
-                st = parsed[(corner, "spef")][stage]["setup"]
-                if not st:
-                    lines.append(f"- `{stage}`: no path.")
-                    continue
-                lines.append(
-                    f"- `{stage}`: `{st['start']}` -> `{st['end']}`, arrival {st['arrival']:.3f} ns, slack {st['slack']:+.3f} ns: "
-                    f"{cells_text(st['cells'])}."
-                )
-        hold = {mode: parse_stages(STEPB / f"reports/{run}/anatomy/stages-{HOLD_CORNER}-{mode}.txt") for mode in ("lef", "spef")}
-        lines += ["", f"Worst hold slack per stage at `{HOLD_CORNER}` (ns, LEF / SPEF):", ""]
-        for stage in STEPB_STAGES:
-            h_l = hold["lef"][stage]["hold"]
-            h_s = hold["spef"][stage]["hold"]
-            if not h_l or not h_s:
-                lines.append(f"- `{stage}`: no path.")
-                continue
-            lines.append(f"- `{stage}`: {h_l['slack']:+.4f} / {h_s['slack']:+.4f}; SPEF path `{h_s['start']}` -> `{h_s['end']}`: {cells_text(h_s['cells'])}.")
-        lines.append("")
-    return "\n".join(lines) + "\n"
-
-
 def main():
-    outputs = [(OUT, render())]
-    stepb = render_stepb()
-    if stepb is not None:
-        outputs.append((STEPB / "summary.md", stepb))
+    text = render()
     if "--check" in sys.argv:
-        stale = False
-        for out, text in outputs:
-            current = out.read_text() if out.exists() else ""
-            if current != text:
-                print(f"ERROR: {out.relative_to(MEAS.parent)} is stale; regenerate with {Path(__file__).name}", file=sys.stderr)
-                stale = True
-            else:
-                print(f"{out.relative_to(MEAS.parent)} is current")
-        return 1 if stale else 0
-    for out, text in outputs:
-        out.write_text(text)
-        print(f"wrote {out}")
+        current = OUT.read_text() if OUT.exists() else ""
+        if current != text:
+            print(f"ERROR: {OUT.relative_to(MEAS.parent)} is stale; regenerate with {Path(__file__).name}", file=sys.stderr)
+            return 1
+        print(f"{OUT.name} is current")
+        return 0
+    OUT.write_text(text)
+    print(f"wrote {OUT}")
     return 0
 
 

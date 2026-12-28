@@ -201,9 +201,42 @@ Slack in ns with the SPEF; `(n)` is the number of endpoints of that stage with s
 
 The first row is the issue #346 baseline (`7t-190x27`, seed 1, repair period 20 ns), for comparison.
 
+### Selected repair timing (`7t-190x27-p18s3`)
+
+Both 20 ns STA reports use the same routed DEF. Whole-tile slacks are in ns.
+
+| corner | setup LEF | hold LEF | setup SPEF | hold SPEF |
+|---|---:|---:|---:|---:|
+| `ff_125C_1v98` | +13.54940 | +0.10711 | +12.92430 | +0.12812 |
+| `ff_125C_3v60` | +16.73860 | +0.06248 | +16.41750 | +0.07460 |
+| `ff_125C_5v50` | +17.66990 | +0.04891 | +17.44160 | +0.05868 |
+| `ff_n40C_1v98` | +15.29180 | +0.07248 | +14.79260 | +0.08743 |
+| `ff_n40C_3v60` | +17.78060 | +0.04028 | +17.56030 | +0.04870 |
+| `ff_n40C_5v50` | +18.39340 | +0.03117 | +18.22520 | +0.03790 |
+| `ss_125C_1v62` | -5.21584 | +0.33398 | -8.07165 | +0.39698 |
+| `ss_125C_3v00` | +11.91780 | +0.13445 | +11.14660 | +0.15948 |
+| `ss_125C_4v50` | +14.99170 | +0.09278 | +14.51860 | +0.11065 |
+| `ss_n40C_1v62` | -3.46383 | +0.25407 | -5.89012 | +0.30652 |
+| `ss_n40C_3v00` | +14.48100 | +0.08924 | +13.93420 | +0.10695 |
+| `ss_n40C_4v50` | +16.62530 | +0.06206 | +16.28930 | +0.07421 |
+| `tt_025C_1v80` | +9.73937 | +0.14372 | +8.63410 | +0.17240 |
+| `tt_025C_3v30` | +16.06150 | +0.06820 | +15.67420 | +0.08188 |
+| `tt_025C_5v00` | +17.37340 | +0.05038 | +17.11220 | +0.06052 |
+
+Each minimum below is taken across all 15 SPEF stage reports. The registered LUT and its configuration paths are reported separately.
+
+| stage | worst setup (ns) | setup corner and path | worst hold (ns) | hold corner and path |
+|---|---:|---|---:|---|
+| `stage1-port` | +5.805109 | `ss_125C_1v62` · `cfg[148]` → `_20_` | +0.152126 | `ff_n40C_5v50` · `cfg[141]` → `_12_` |
+| `stage1-loop` | no path | — | no path | — |
+| `lut` | -8.071653 | `ss_125C_1v62` · `_06_` → `g_slice[1].u_slice/_34_` | +0.506917 | `ff_n40C_5v50` · `_22_` → `g_slice[2].u_slice/_34_` |
+| `lut-cfg` | +0.803611 | `ss_125C_1v62` · `cfg[19]` → `g_slice[1].u_slice/_34_` | +0.540597 | `ff_n40C_5v50` · `cfg[48]` → `g_slice[2].u_slice/_34_` |
+| `output` | -0.340913 | `ss_125C_1v62` · `g_slice[1].u_slice/_34_` → `s_out[2]` | +1.000432 | `ff_n40C_5v50` · `g_slice[0].u_slice/_34_` → `w_out[0]` |
+| `track-hop` | +8.129157 | `ss_125C_1v62` · `cfg[107]` → `w_out[1]` | +0.037899 | `ff_n40C_5v50` · `cfg[81]` → `e_out[0]` |
+
 ### The Step B gate
 
-The gate of issue #373: with the SPEF, nonnegative setup on every non-LUT path (`stage1-port`, `stage1-loop`, `output`, `track-hop`) and nonnegative hold across all 15 corners, the LUT stage (`lut`, `lut-cfg`) alone failing setup at `ss_125C_1v62`. Checked on both graded runs (LEF-only and SPEF), every corner, every stage's violating-endpoint list.
+The gate of issue #373: with the SPEF, nonnegative setup on every non-LUT path (`stage1-port`, `stage1-loop`, `output`, `track-hop`) and nonnegative hold across all 15 corners, the LUT stage (`lut`, `lut-cfg`) alone failing setup at `ss_125C_1v62`. Checked on both graded runs (LEF-only and SPEF). At corners with setup violations, the distinct endpoints in the stage reports must account for the whole-tile count.
 
 - `7t-190x27` (seed 1, repair period 20 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -8.170 ns on 4 endpoints; whole tile SPEF -8.170 ns, 17 violating endpoints, worst hold +0.0398 ns. Unmet: `output` 13 violating endpoint(s) at `ss_125C_1v62` (spef).
 - `7t-190x27-p16` (seed 1, repair period 16 ns): **not met**. LUT stage at `ss_125C_1v62` SPEF -7.990 ns on 4 endpoints; whole tile SPEF -7.990 ns, 9 violating endpoints, worst hold +0.0412 ns. Unmet: `output` 5 violating endpoint(s) at `ss_125C_1v62` (spef).

@@ -4,10 +4,7 @@
 usage: make-par-request.py OUT.json NETLIST_REL LIB NCOLS NROWS [TAP_DISTANCE_UM] [KEY=VALUE ...]
 
 LIB is `7t` (gf180mcu_fd_sc_mcu7t5v0, site GF018hv5v_mcu_sc7, 0.56 x 3.92 um)
-or `9t` (gf180mcu_fd_sc_mcu9t5v0, site GF018hv5v_green_sc9, 0.56 x 5.04 um),
-for the two-stage tile; `7tb` / `9tb` name the three-stage Step B tile of
-issue #373 on the same library and site (logic_tile_routed_3stage).
-
+or `9t` (gf180mcu_fd_sc_mcu9t5v0, site GF018hv5v_green_sc9, 0.56 x 5.04 um).
 KEY=VALUE overrides (issue #373, the Step A repair attempt; every one is a
 P&R-flow knob, none changes the graded constraint set):
   SEED=n              placement / routing seed (default 1)
@@ -59,12 +56,10 @@ for kv in sys.argv[6:]:
         over[k] = int(v) if k == "SEED" else v if k in ("INTERCONNECT_CORNER", "CTS_BUFFER") else float(v)
 
 libs = {
-    "7t": ("gf180mcu_fd_sc_mcu7t5v0", "GF018hv5v_mcu_sc7", 3.92, "gf180mcu_7t_6M", "logic_tile_routed_2stage"),
-    "9t": ("gf180mcu_fd_sc_mcu9t5v0", "GF018hv5v_green_sc9", 5.04, "gf180mcu_9t_6M", "logic_tile_routed_2stage"),
-    "7tb": ("gf180mcu_fd_sc_mcu7t5v0", "GF018hv5v_mcu_sc7", 3.92, "gf180mcu_7t_6M", "logic_tile_routed_3stage"),
-    "9tb": ("gf180mcu_fd_sc_mcu9t5v0", "GF018hv5v_green_sc9", 5.04, "gf180mcu_9t_6M", "logic_tile_routed_3stage"),
+    "7t": ("gf180mcu_fd_sc_mcu7t5v0", "GF018hv5v_mcu_sc7", 3.92, "gf180mcu_7t_6M"),
+    "9t": ("gf180mcu_fd_sc_mcu9t5v0", "GF018hv5v_green_sc9", 5.04, "gf180mcu_9t_6M"),
 }
-cell_lib, site, sh, preset, top = libs[lib]
+cell_lib, site, sh, preset = libs[lib]
 sw = 0.56
 mx, my = 5.6, sh
 core = [mx, my, round(mx + ncols * sw, 4), round(my + nrows * sh, 4)]
@@ -112,7 +107,7 @@ req = {
     "schema": "klt.place_and_route.request/1",
     "engine": "openroad",
     "netlist": netlist,
-    "hdl_toplevel": top,
+    "hdl_toplevel": "logic_tile_routed_2stage",
     "pdk": {"cell_library": cell_lib, "corner": "ss_125C_1v62"},
     "floorplan": {
         "method": "explicit",
