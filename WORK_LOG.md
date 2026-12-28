@@ -8,6 +8,16 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-28
+
+- **PR #379**: measure: setup-margin sweep on the Step A output stage (#377)
+- **PR #378**: Move the klt pin to 0.10.14 and regenerate the committed records
+- **PR #375**: chore(loom): resync installed Loom to v0.20.196
+- **PR #374**: Step A output-stage repair attempts and timing gate (issue #373)
+- **Issue #377** (closed): Retry closing the output stage of the two-stage tile with the newer klt setup-repair controls
+- **Issue #376** (closed): Move the klt pin from 0.9.2 to 0.10.14 and regenerate the committed records
+- **Issue #373** (closed): Close the output stage of the two-stage tile, then try the pipeline step inside the LUT
+
 ### 2026-12-26
 
 - **PR #370**: chore(loom): resync installed Loom to v0.20.187
@@ -347,24 +357,4 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 ### 2026-11-01
 
 - **PR #46**: Bump Repo Skills 0.24.7 -> 0.25.1
-
-### 2026-10-28
-
-- **PR #43**: build: pin klayout-tools to the 0.8.0 release and re-attest signoff
-
-### 2026-10-27
-
-- **Issue #42** (closed): Bump klayout-tools pin fc02bdf0b6aa → 0.8.0
-- **PR #40**: feat(signoff): cite item 9 testbench attestation from the block manifest
-- **PR #39**: feat(signoff): cite T1 item 6 as not_applicable in the block manifest
-- **Issue #34** (closed): Cite the item-9 attestation envelope from the #5 manifest once PR #10 merges
-- **Issue #26** (closed): T1 item 6 (Monte Carlo): record that no ratified gf180-fpga spec row is statistical
-- **PR #10**: feat: grade T1 state with klt signoff and gate the verdict record in CI
-- **Issue #5** (closed): Signoff scaffolding: block manifest, committed klt signoff record, and CI (T1 item 10)
-- **PR #36**: fix(verification): reject negative controls that fail to compile
-- **PR #33**: feat: run stamped plain-Verilog benches from a cold start and attest item 9
-- **PR #32**: feat(flow): synthesized gf180mcu 7t tile netlist and T1 item-1 attestation
-- **PR #31**: feat(manifests): add ratified spec row list and item 6 not-applicable statement
-- **Issue #25** (closed): T1 item 9 (testbenches shipped): wire the stamped bitstream-level testbenches into the runner and CI, then attest item 9
-- **Issue #35** (closed): Follow-on from PR #33: negative control should not pass on a compile error
 
