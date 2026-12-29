@@ -1,6 +1,49 @@
 # ADR-0007 Step B evaluation
 
-**Step B closes 13 of 15 corners with extracted parasitics on each library.**
+**The 9-track `9t-388-launch2` route meets 20 ns in all 15 corners with
+both LEF-only and full-SPEF timing.** Worst extracted setup slack is
++1.94974 ns at `ss_125C_1v62`. Worst extracted hold slack is +0.03328 ns
+on the combinational `cfg[81]` → `e_out[0]` track hop at `ff_n40C_5v50`.
+Setup and hold TNS and violation counts are zero at every corner in both
+models. All 504 DEF design nets and all 193 DEF pins are covered.
+OpenROAD reports zero route DRC violations, antenna violations and
+unrouted nets. It skips `LEF58_EOLENCLOSURE` on Via1–Via4.
+The 2×2 functional and physical-deck evaluations are tracked in #386 and #387.
+
+## 9-track timing-repair sweep (#388)
+
+Five trials each change one input to the [9t-228x28 control](requests/par-9t-228x28.request.json).
+All use the same 228 × 28 site core, pin locations, seed 1 and
+`ss_125C_1v62` P&R corner. The margins below guide repair on estimated
+placement parasitics. Each completed route is graded independently on its
+routed DEF with an ideal 20 ns clock on `clk`, zero I/O delays and all
+configuration paths eligible.
+
+| Trial | Change from control | Outcome |
+| --- | --- | --- |
+| [hold025](summary.md#9t-388-hold025) | Add 0.25 ns of hold margin. | Both slow 1.62 V corners still fail extracted setup. |
+| [nobuf1](summary.md#9t-388-nobuf1) | Exclude `buf_1` as well as `dly*` from repair. | OpenROAD used `clkbuf_1` for hold repair. Extracted setup misses by 0.52159 ns hot and 0.00345 ns cold. |
+| [launch2](summary.md#9t-388-launch2) | Change eight LUT-address launch flops from `dffq_1` to `dffq_2`. | Both models pass 15/15. |
+| [setup2](summary.md#9t-388-setup2) | Add 2 ns of setup margin. | CTS stopped during hold repair after inserting 101 buffers (`RSZ-0060`). |
+| [setup05](summary.md#9t-388-setup05) | Retry setup repair with 0.5 ns of margin. | Cold extracted setup passes. Hot setup misses by 0.26066 ns at seven endpoints. |
+
+In each slice, the two low LUT address bits each drive four first-level
+mux selects. The launch trial strengthens just those two drivers in the
+mapped input. The checker reconstructs the eight substitutions from the
+control netlist and compares every other cell and connection. On the hot
+extracted `lut-level1` path from `_08_/Q` to `g_slice[2].u_mid/_10_/D`,
+clock-to-Q takes 6.436 ns, the mux 7.375 ns, the hold buffer 2.376 ns and
+library setup 1.863 ns. Cold 1.62 V setup slack rises to +2.57477 ns.
+LEF-only minima on this route are +3.54305 ns setup and +0.02831 ns hold.
+A second P&R run in a fresh tree reproduced its DEF and GDS byte for byte.
+With the 9-track PDK functional cell models, its routed Verilog also
+reproduced all 21 positive verdicts from the Step B bitstream suite.
+
+[Whole-tile slacks and violation counts, per-stage minima and raw reports](summary.md)
+
+## Initial Step B routes (#380)
+
+**The initial Step B routes close 13 of 15 corners with extracted parasitics on each library.**
 Both designs pass all 15 with LEF-only timing, and hold passes in both models.
 The middle-register input path sets the worst setup slack on both designs.
 
@@ -78,7 +121,7 @@ this tile. The worst setup and hold slack across these groups reconcile with
 whole-tile STA at every corner.
 
 OpenROAD reports zero route DRC, antenna and unrouted-net counts on all
-four DEFs. Its P&R status is `ok_partial` for the tech LEF's unsupported
+four #380 DEFs. Its P&R status is `ok_partial` for the tech LEF's unsupported
 `LEF58_EOLENCLOSURE` property on Via1–Via4. Every design net has a SPEF
 capacitance block and every DEF pin is a SPEF port. The STA reports separately
 identify the floating, netless clock-load outputs.
@@ -98,7 +141,7 @@ corners=$(jq -r '.pdk.corners[]' measurements/item5-24um/sta-lef-only.request.js
 replay() {
     local run=$1 tree="$scratch/$1"
     shift
-    if [[ ${1:-} == --stepb ]]; then
+    if [[ ${1:-} == --stepb && $run != 9t-388-* ]]; then
         "$flow" "$@" "$tree" synth "${run%%-*}"
     fi
     for phase in par sta spef; do
@@ -113,9 +156,19 @@ replay 9t-380-control
 replay 9t-380-nodly
 replay 7t-212x30 --stepb
 replay 9t-228x28 --stepb
+
+# The repair trials route the committed mapped input named in each request.
+for trial in hold025 nobuf1 launch2 setup05; do
+    replay "9t-388-$trial" --stepb
+done
 ```
 
-Each run uses `--report-parasitics slim` for its extraction JSON, stored with
+To reproduce the +2 ns setup-margin trial in the same shell, run
+`"$flow" --stepb "$scratch/9t-388-setup2" par 9t-388-setup2`.
+It exits at CTS with `RSZ-0060`. The klt error is in
+`measurements/item5-stepb/reports/9t-388-setup2/par.json` under its scratch tree.
+
+Each completed route uses `--report-parasitics slim` for its extraction JSON, stored with
 `gzip -n -9` beside the full SPEF. The summary check matches the extraction
 and SPEF STA reports to the committed SPEF and checks the P&R request's seed,
 clock period and timing repair margins against the route report. These
