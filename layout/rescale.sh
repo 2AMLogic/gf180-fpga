@@ -6,12 +6,11 @@
 #
 # klt place-and-route writes its merged GDS at 0.0005 um (klayout-tools#11211)
 # while the PDK's own deck requires 0.001 um and marks the whole die otherwise
-# (its DBU rule, issue #353). `klt rescale`, from the scoped klt_rescale_spec
-# pin because no PyPI release carries it, divides every stored database-unit
+# (its DBU rule, issue #353). `klt rescale` divides every stored database-unit
 # value of SRC by one whole factor and refuses, writing nothing, any value that
-# would round. layout/rescale.py --verify then proves the result on the pinned
-# PyPI klt's engine, independently of the klt that did it: every stored value
-# of the copy times the factor equals SRC's, and the flattened streams XOR to
+# would round. layout/rescale.py --verify then proves the result with its own
+# comparison on the pinned klt environment's KLayout engine, not taking the
+# verb's word for it: every stored value of the copy times the factor equals SRC's, and the flattened streams XOR to
 # nothing. DST is replaced only after both hold.
 #
 # RECORD.json binds SRC to DST by SHA-256. When a commit reachable from HEAD
@@ -49,7 +48,7 @@ if [[ "${1:-}" == "--check" ]]; then
       || fail "source blob $commit:$path is not in this clone (a shallow one has no history)"
     if [[ $rc -eq 0 ]]; then
       [[ "$(sha256 "$work/source.gds")" == "$(jq -r .source.sha256 "$rec")" ]] || fail "$commit:$path is not the source stream $rec names"
-      klt_rescale "$work/source.gds" --dbu "$dbu" -o "$work/rederived.gds" --format json > /dev/null \
+      klt rescale "$work/source.gds" --dbu "$dbu" -o "$work/rederived.gds" --format json > /dev/null \
         || fail "klt rescale refused the retained source $commit:$path"
       [[ -f "$work/rederived.gds" && "$(sha256 "$work/rederived.gds")" == "$(sha256 "$dst")" ]] \
         || fail "$dst is not the rescale of the retained source $commit:$path"
@@ -65,7 +64,7 @@ src="$1" dst="$2" rec="$3"
 rm -rf "$work"
 mkdir -p "$work"
 stage="$work/$(basename "$dst")"
-klt_rescale "$src" --dbu "$dbu" -o "$stage" --format json > "$work/klt-rescale.json" || exit $?
+klt rescale "$src" --dbu "$dbu" -o "$stage" --format json > "$work/klt-rescale.json" || exit $?
 "$kbin/python" -I "$root/layout/rescale.py" --verify "$src" "$stage" > "$work/proof.json" || {
   echo "rescale: $stage is not the same layout in micrometres as $src; $dst not replaced" >&2
   exit 1
@@ -120,7 +119,7 @@ fi
 jq -n --slurpfile k "$work/klt-rescale.json" --slurpfile p "$work/proof.json" \
   --arg src "$src" --arg dst "$dst" \
   --arg src_sha "$src_sha" --arg blob "$dst_blob" \
-  --arg klt "$(klt_rescale_version)" --arg klt_spec "$KLT_RESCALE_SPEC" --arg klayout_spec "$KLAYOUT_SPEC" \
+  --arg klt "$(klt --version | awk '{print $2}')" --arg klt_spec "$KLT_SPEC" --arg klayout_spec "$KLAYOUT_SPEC" \
   --arg commit "$commit" '
   {schema: "gf180-fpga.rescale/1",
    generated_by: "layout/rescale.sh",
