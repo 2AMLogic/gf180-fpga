@@ -11,4 +11,4 @@ PATH: id=ctl route="reset w_in[0] and enable s_in[1] > (0,0) > SEAM(y=0) > (1,0)
 CFG: id=loop t00=3fe00000000ffbfffffbfff00000000000005555 t10=00000000000fffffffffffa00000000000000000 t01=00000000000fffff9ffffff00000000000000000 t11=00000000000ffafffffffff00000000000000000
 PATH: id=loop route="(0,0).INV > SEAM(y=0) > (1,0) > SEAM(x=1) > (1,1) > SEAM(y=1) > (0,1) > SEAM(x=0) > (0,0).INV; (0,0).INV > w_out[0]; reset s_in[0]" expect="w_out[0](n) == reset(n-3) ? 0 : ~w_out[0](n-3), other outputs 0" warmup=3 checks=61 mismatches=0
 PASS: fabric_2x2_3stage cycle-accurate bitstream bench: 6 routes, 351 clocks compared, 0 mismatches
-verification/fabric_stepb/tb_fabric_2x2_3stage_bitstream.v:364: $finish called at 3841000 (1ps)
+verification/fabric_stepb/tb_fabric_2x2_3stage_bitstream.v:381: $finish called at 3841000 (1ps)

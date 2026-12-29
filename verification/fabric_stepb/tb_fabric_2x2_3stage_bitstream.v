@@ -5,8 +5,9 @@
 // timing. Bit positions of the 158-bit configuration are those of
 // verification/fabric/tb_fabric_2x2_bitstream.v.
 //
-// Clocking. Vector n of the inputs is driven at a falling edge and is different
-// for consecutive n; the outputs are compared 1 ns later, before the rising
+// Clocking. Vector n of the inputs is driven at a falling edge and differs from
+// vector n-1 (redrawn after the route's masks until it does, and checked on
+// every clock, warm-up included); the outputs are compared 1 ns later, before the rising
 // edge that captures vector n. The reference model never looks inside the DUT:
 // it counts STAGES = 3 clocks per BEL on a path and 0 for tracks and seams, so
 // an output behind k BELs shows a function of vector n - 3k.
@@ -27,8 +28,9 @@
 //         BELs balancing the shorter paths of c and d
 //   ctl   registered BELs whose clock enable and reset cross an E/W seam (tile
 //         (1,0)) and a N/S seam (tile (0,1))
-//   loop  one inverting BEL fed back to itself around all four seams: it
-//         updates once per 3 clocks, not once per clock
+//   loop  one inverting BEL fed back to itself around all four seams: each
+//         value recurs through the feedback 3 clocks later, so the output
+//         register holds 3 interleaved phases and may change on every clock
 //
 // Prints a CFG:/PATH: pair per route and a final PASS:/FAIL: verdict.
 
@@ -236,7 +238,13 @@ module tb_fabric_2x2_3stage_bitstream;
     task drive(input integer r, input integer n);
         reg [7:0] s, nn, w, e;
         reg       r0, r1;
+        integer   tries;
+        reg       again;
         begin
+            // redraw while the masked vector repeats the previous one; run()
+            // fails the route if it still does
+            tries = 0; again = 1'b1;
+            while (again) begin
             rand8(s); rand8(nn); rand8(w); rand8(e);
             case (r)
                 R_EW:   begin w = 8'hFF; e = 8'hFF; end
@@ -249,12 +257,17 @@ module tb_fabric_2x2_3stage_bitstream;
                     w[0] = r0;
                     s[0] = r1;
                 end
-                R_LOOP: begin
-                    rare(r0);
-                    s = {7'b0, r0 || n <= STAGES};
-                    w = 8'h01; nn = 8'b0; e = 8'b0;
+                R_LOOP: begin                    // only reset and EN matter;
+                    rare(r0);                    // the unused inputs vary
+                    s[0] = r0 || n <= STAGES;
+                    w = 8'h01;
                 end
             endcase
+            tries = tries + 1;
+            again = 1'b0;
+            if (n != 0)
+                again = ({s, nn, w, e} === {hs[n-1], hn[n-1], hw[n-1], he[n-1]}) && tries < 64;
+            end
             s_in = s; n_in = nn; w_in = w; e_in = e;
             hs[n] = s; hn[n] = nn; hw[n] = w; he[n] = e;
         end
@@ -318,6 +331,10 @@ module tb_fabric_2x2_3stage_bitstream;
                 if (n != 0) @(negedge clk);
                 drive(r, n);
                 #1;
+                if (n != 0 && {s_in, n_in, w_in, e_in} === {hs[n-1], hn[n-1], hw[n-1], he[n-1]}) begin
+                    nbad = nbad + 1;
+                    if (nbad <= 4) $display("FAIL: %0s vector=%0d repeats the previous input vector", id, n);
+                end
                 if (n >= warm) begin
                     model(r, n, x);
                     nchk = nchk + 1;

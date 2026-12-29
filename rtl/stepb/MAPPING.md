@@ -31,16 +31,20 @@ shown by `../../verification/fabric_stepb/`; they say nothing about timing.
 ## Start-up
 
 The input and middle registers have no reset. A feed-forward circuit's output
-is meaningless for 3 × (its deepest BEL count) clocks. State needs a reset held
-long enough to reach the output register (3 clocks).
+is meaningless for 3 × (its deepest BEL count) clocks. A reset reaches the
+output register 3 clocks after it is sampled. In a one-BEL feedback loop a
+one-clock reset initialises only one of the three interleaved phases (below);
+holding it for 3 clocks initialises all of them.
 
 ## Circuits that cannot be mapped as before
 
-- **Feedback loops.** A loop through *n* BELs updates once per 3*n* clocks, not
-  once per clock, and holds 3*n* independent interleaved states. Toggle
+- **Feedback loops.** In a loop through *n* BELs a value recurs through the
+  feedback after 3*n* clocks, not after one, so the loop holds 3*n* independent
+  interleaved states. This is the recurrence latency, not the output cadence:
+  the output register can change on every clock as the phases alternate. Toggle
   flip-flops, counters, accumulators, LFSRs, shift-register-fed state machines
   and the blinky demo cannot be mapped unchanged. They need a netlist
-  transformation that accepts the lower rate and initialises the interleaved
+  transformation that accepts the longer recurrence and initialises the interleaved
   states, or a clock-enable scheme; neither exists here. The `loop` route shows
   the one-BEL case.
 - **Unbalanced reconvergence** (above), and any design whose interface expects

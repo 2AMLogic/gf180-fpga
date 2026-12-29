@@ -143,13 +143,15 @@ python3 -I verification/runner.py --vvp verification/fabric_stepb/benches.json
 
 `fabric_stepb/tb_fabric_2x2_3stage_bitstream.v` runs
 `rtl/stepb/fabric_2x2_3stage.v`, four three-stage tiles on the seam map of
-`rtl/fabric_2x2.v`. Inputs change every clock, and all 32 boundary outputs are
+`rtl/fabric_2x2.v`. Each input vector differs from the previous one (the bench
+checks this after applying each route's masks), and all 32 boundary outputs are
 compared on every clock after a per-route warm-up (3 × the route's deepest BEL
 count) with a model that counts 3 clocks per BEL and 0 for tracks and seams.
 The routes cover every internal seam in both directions, a three-input function
 spread over all four tiles with buffer BELs balancing its unequal paths, clock
 enable and reset arriving across an E/W and a N/S seam, and a feedback loop
-that updates once per 3 clocks. EN and SR are tied from boundary tracks.
+whose values recur 3 clocks later (three interleaved phases; the output can
+still change on every clock). EN and SR are tied from boundary tracks.
 `fabric_stepb/benches.json` carries two negative controls, a crossed seam track
 and tile (1,1) alone replaced by the two-stage tile; both must fail at
 simulation. CI runs the table in the `verification` job. No PDK. What this
