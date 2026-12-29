@@ -3,8 +3,10 @@
 #
 #   layout/run-erc.sh           # regenerate layout/records/erc.json
 #   layout/run-erc.sh --check   # klt erc --check on the committed report
+#   layout/run-erc.sh STREAM TOP SPEC REPORT  # paths relative to the caller's directory
+#   layout/run-erc.sh --check REPORT
 #
-# Run from the repo root so the repo-relative layout/spec paths are the ones
+# The default run uses the repo root so the repo-relative layout/spec paths are the ones
 # klt records and --check re-hashes. One local single-cell run (not a grid).
 # Needs no PDK: the stackup is declared in layout/records/erc-supply-spec.json.
 # --findings-only --compact: the supply, tie and floating-gate findings are the
@@ -18,18 +20,31 @@
 set -uo pipefail
 
 root="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
-cd "$root" || exit 1
 source "$root/flow/klt.sh" || exit 2
+stream=layout/logic_tile_routed.gds
+top=logic_tile_routed
 spec=layout/records/erc-supply-spec.json
 report=layout/records/erc.json
 
+if [[ $# -le 1 ]]; then
+  cd "$root" || exit 1
+fi
 if [[ "${1:-}" == "--check" ]]; then
-  klt erc --check "$report"
+  [[ $# -le 2 ]] || exit 2
+  klt erc --check "${2:-$report}"
   exit $?
+elif [[ $# -eq 4 ]]; then
+  stream=$1
+  top=$2
+  spec=$3
+  report=$4
+elif [[ $# -ne 0 ]]; then
+  echo "usage: $0 [STREAM TOP SPEC REPORT | --check [REPORT]]" >&2
+  exit 2
 fi
 
 klt erc --validate-spec "$spec" > /dev/null || exit 1
-klt erc layout/logic_tile_routed.gds "$spec" --top logic_tile_routed \
+klt erc "$stream" "$spec" --top "$top" \
   --deck gf180mcu --findings-only --compact --format json > "$report"
 rc=$?
 status="$(jq -r .erc_status "$report")"
