@@ -26,9 +26,17 @@ parasitics, setup passes at 12 of 15: it fails at the two slow-slow (ss)
 1.62 V corners (worst `-31.7431 ns`) and at `tt_025C_1v80` (`-0.56155 ns`).
 LEF-only timing fails at the two ss corners alone. The committed
 [T1 signoff record](manifests/gf180-fpga.signoff.json) grades corner
-verification and post-layout verification as unmet. The committed LVS
-record reports a match, and [#290](../../issues/290) tracks its regeneration
-under the pinned tool version.
+verification (item 5), post-layout verification (item 7), and structural
+power delivery (item 11) as unmet. The tile supply ERC report is clean.
+Partial LEF rule coverage in the place-and-route record keeps
+[item 11 unmet](layout/README.md#supply-erc-and-power-delivery-t1-item-11-issue-30).
+The committed LVS record reports a match.
+
+At 20 ns with extracted parasitics, the experimental
+[ADR-0007 Step B tile](measurements/item5-stepb/README.md) passes hold
+at all 15 corners on both libraries. Setup passes at 13 of 15 corners on each
+library, with misses at the two slow-slow 1.62 V corners.
+
 Measured tile area and an estimated shuttle cost per LUT4:
 [`measurements/cost-per-lut.md`](measurements/cost-per-lut.md).
 
