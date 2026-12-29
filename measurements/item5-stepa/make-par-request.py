@@ -51,14 +51,18 @@ tap_distance = float(sys.argv[6]) if len(sys.argv) > 6 and "=" not in sys.argv[6
 if tap_distance.is_integer():
     tap_distance = int(tap_distance)
 
+types = {
+    "SEED": int, "PERIOD_NS": float, "PLACEMENT_DENSITY": float,
+    "INTERCONNECT_CORNER": str, "MAX_FANOUT": float, "ROUTE_CRITICAL_PERCENT": float,
+    "CTS_BUFFER": str, "SETUP_MARGIN_NS": float, "DONT_USE": str, "TOP": str,
+}
 over = {}
 for kv in sys.argv[6:]:
     if "=" in kv:
         k, v = kv.split("=", 1)
-        if k not in ("SEED", "PERIOD_NS", "PLACEMENT_DENSITY", "INTERCONNECT_CORNER", "MAX_FANOUT",
-                         "ROUTE_CRITICAL_PERCENT", "CTS_BUFFER", "SETUP_MARGIN_NS", "DONT_USE", "TOP"):
+        if k not in types:
             sys.exit(f"make-par-request.py: unknown override {kv}")
-        over[k] = int(v) if k == "SEED" else v if k in ("INTERCONNECT_CORNER", "CTS_BUFFER", "DONT_USE", "TOP") else float(v)
+        over[k] = types[k](v)
 
 libs = {
     "7t": ("gf180mcu_fd_sc_mcu7t5v0", "GF018hv5v_mcu_sc7", 3.92, "gf180mcu_7t_6M"),

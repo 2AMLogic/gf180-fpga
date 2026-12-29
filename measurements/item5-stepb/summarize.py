@@ -173,7 +173,7 @@ def render():
         floating = {p for c in sta["spef"].values() for p in c["spef_annotation"]["floating_driver_sample"]}
         lines += [f"All {ann['def_nets']} design nets carry extracted capacitance, all {ann['def_pins']} pins "
                   "match the SPEF ports, and every corner has zero reader warnings. "
-                  + ("Floating driver pins: " + ", ".join(sorted(floating)) + "." if floating else
+                  + ("Floating clock-load outputs are " + ", ".join(f"`{p}`" for p in sorted(floating)) + "." if floating else
                      "All driver pins are annotated."), ""]
         if base == STEPA:
             gate, reasons = stepa.gate(base, run)
