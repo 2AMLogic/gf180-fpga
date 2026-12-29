@@ -194,7 +194,7 @@ module tb_fabric_2x2_3stage_bitstream;
                     set_trk(T11, E, 3, bel(0));
                     tie(T00, W, N); tie(T10, E, S); tie(T01, W, N); tie(T11, E, N);
                 end
-                R_CTL: begin                             // w_in[7] unused
+                R_CTL: begin
                     // across the E/W seam into (1,0) BEL B: reset w_in[0],
                     // enable s_in[1]; data s_in[5]; out e_out[1]
                     set_trk(T00, E, 0, fwd(E, W));
