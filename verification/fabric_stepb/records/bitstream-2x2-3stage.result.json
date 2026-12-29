@@ -1,0 +1,42 @@
+{
+  "table": "verification/fabric_stepb/benches.json",
+  "commit": "1d78238732bdbf9533abea1a48ac4f27bb1b603b",
+  "tools": {
+    "icarus": "13.0",
+    "python": "3.12.3"
+  },
+  "runs": [
+    {
+      "id": "fabric_2x2_3stage_crossed_seam",
+      "bench": "verification/fabric_stepb/tb_fabric_2x2_3stage_bitstream.v",
+      "plusargs": [],
+      "good": {
+        "result": "pass",
+        "verdict": "PASS: fabric_2x2_3stage cycle-accurate bitstream bench: 6 routes, 351 clocks compared, 0 mismatches"
+      },
+      "negative_control": {
+        "expected": "fail",
+        "ok": true,
+        "result": "fail",
+        "reason": "FAIL: ew vector=7 got=22000d0f exp=21000d0f"
+      }
+    },
+    {
+      "id": "fabric_2x2_3stage_one_tile_2stage",
+      "bench": "verification/fabric_stepb/tb_fabric_2x2_3stage_bitstream.v",
+      "plusargs": [],
+      "good": {
+        "result": "pass",
+        "verdict": "PASS: fabric_2x2_3stage cycle-accurate bitstream bench: 6 routes, 351 clocks compared, 0 mismatches"
+      },
+      "negative_control": {
+        "expected": "fail",
+        "ok": true,
+        "result": "fail",
+        "reason": "FAIL: ew vector=6 got=2f000605 exp=ff000605"
+      }
+    }
+  ],
+  "excluded": [],
+  "overall": "pass"
+}
