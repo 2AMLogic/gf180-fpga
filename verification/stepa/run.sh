@@ -15,5 +15,5 @@ mkdir -p "$rec"
 python3 -I verification/runner.py --vvp verification/stepa/benches.json --result "$rec/stepa-2stage.result.json"
 for f in verification/stepa/sim_build/*/good/sim.log verification/stepa/sim_build/*/broken/sim.log; do
   echo "=== ${f#verification/stepa/sim_build/}"
-  grep -E "^(CFG|CFG_TIED|TIE|DROPPED|SURVIVED|PASS|FAIL|two-stage|baseline)" "$f" || true
+  grep -E "^(CFG|CFG_TIED|TIE|DROPPED|SURVIVED|PASS|FAIL|2-stage|baseline)" "$f" || true
 done > "$rec/stepa-2stage.log"
