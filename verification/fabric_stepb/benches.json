@@ -1,0 +1,50 @@
+{
+  "_comment": [
+    "Bench table for the 2x2 fabric of three-stage tiles (ADR-0007, issue #386), run with",
+    "verification/runner.py --vvp verification/fabric_stepb/benches.json (replay: verification/fabric_stepb/run.sh).",
+    "A table entry carries one negative control, so the good leg appears once per control:",
+    "crossed_seam (two tracks swapped at one seam) and one_tile_2stage (tile (1,1) only is the",
+    "two-stage tile). The rtl/stepa/ sources are elaborated only by the second control.",
+    "Nothing under a common/ tree is edited."
+  ],
+  "iverilog_args": [
+    "-g2012",
+    "-s",
+    "tb_fabric_2x2_3stage_bitstream"
+  ],
+  "runs": [
+    {
+      "id": "fabric_2x2_3stage_crossed_seam",
+      "bench": "verification/fabric_stepb/tb_fabric_2x2_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/fabric_2x2_3stage.v",
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/stepb/lut4_middle.v",
+        "rtl/stepb/lut4_output.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepa/logic_tile_routed_2stage.v",
+        "rtl/stepa/lut4_slice_reg.v"
+      ],
+      "negative_control": {
+        "rtl/stepb/fabric_2x2_3stage.v": "verification/fabric_stepb/negative_control/fabric_2x2_3stage_crossed_seam.v"
+      }
+    },
+    {
+      "id": "fabric_2x2_3stage_one_tile_2stage",
+      "bench": "verification/fabric_stepb/tb_fabric_2x2_3stage_bitstream.v",
+      "sources": [
+        "rtl/stepb/fabric_2x2_3stage.v",
+        "rtl/stepb/logic_tile_routed_3stage.v",
+        "rtl/stepb/lut4_middle.v",
+        "rtl/stepb/lut4_output.v",
+        "rtl/common/rtl/logic_tile_switch_matrix.v",
+        "rtl/stepa/logic_tile_routed_2stage.v",
+        "rtl/stepa/lut4_slice_reg.v"
+      ],
+      "negative_control": {
+        "rtl/stepb/fabric_2x2_3stage.v": "verification/fabric_stepb/negative_control/fabric_2x2_3stage_one_tile_2stage.v"
+      }
+    }
+  ],
+  "excluded": []
+}

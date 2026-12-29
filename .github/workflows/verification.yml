@@ -55,6 +55,13 @@ jobs:
         # The same verifier as item 9, without a pin: the fabric table is not
         # the attested cold start.
         run: python3 -I verification/check_result.py verification/fabric/sim_build/result.json
+      - name: Three-stage 2x2 fabric cycle-accurate bench with negative controls
+        # ADR-0007 evaluation (issue #386): the fabric of three-stage tiles
+        # against a model that counts pipeline stages; exits 0 only if it
+        # passes AND the crossed-seam and one-two-stage-tile controls fail.
+        run: python3 -I verification/runner.py --vvp verification/fabric_stepb/benches.json
+      - name: Assert three-stage fabric result and negative controls
+        run: python3 -I verification/check_result.py verification/fabric_stepb/sim_build/result.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
