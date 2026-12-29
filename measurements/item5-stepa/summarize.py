@@ -107,7 +107,7 @@ def violating_endpoints(section):
     return endpoints
 
 
-def parse_stages(path):
+def parse_stages(path, expected=STAGES):
     """Read each of the three report_checks queries, including explicit no-path results."""
     path = Path(path)
     txt = path.read_text()
@@ -131,8 +131,8 @@ def parse_stages(path):
         except ValueError as exc:
             raise ValueError(f"{path.name}: {name}: {exc}") from exc
         out[name] = {"setup": setup, "endpoints": endpoints, "hold": hold}
-    if set(out) != set(STAGES):
-        raise ValueError(f"{path.name}: expected all six stage queries")
+    if set(out) != set(expected):
+        raise ValueError(f"{path.name}: expected stage queries {expected}, got {tuple(out)}")
     return out
 
 

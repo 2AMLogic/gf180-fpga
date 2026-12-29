@@ -43,7 +43,7 @@
 # false_path_from. Every run is one local, serial OpenROAD invocation.
 #
 # Usage (from anywhere in the repo checkout):
-#   measurements/item5-stepa/run.sh TREE PHASE RUN [ARG]
+#   measurements/item5-stepa/run.sh [--stepb] TREE PHASE RUN [ARG]
 #     TREE  scratch tree to build (re-created on first use)
 #     PHASE synth | size | par | sta | spef | anatomy | stages
 #     RUN   <lib> for synth, <lib>-<floorplan> for the rest
@@ -72,15 +72,21 @@
 set -euo pipefail
 
 src_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+common="$src_here"
+top=logic_tile_routed_2stage
+if [[ "${1:-}" == --stepb ]]; then
+  shift
+  src_here="$(cd "$common/../item5-stepb" && pwd)"
+  top=logic_tile_routed_3stage
+fi
 TREE="${1:?usage: run.sh TREE PHASE RUN [ARG]}"
 PHASE="${2:?usage: run.sh TREE PHASE RUN [ARG]}"
 RUN="${3:?usage: run.sh TREE PHASE RUN [ARG]}"
 ARG="${4:-}"
 ARG2="${5:-}"
 
-here_rel="measurements/item5-stepa"
+here_rel="measurements/$(basename "$src_here")"
 req_rel="$here_rel/requests"
-top="logic_tile_routed_2stage"
 
 stamp() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
 say() { echo "[$(stamp)] $*"; }
@@ -118,7 +124,7 @@ scratch_repo="$(git rev-parse --show-toplevel)"
 # phases generate requests there)
 mkdir -p "$req_rel"
 cp -r "$src_here/requests/." "$req_rel/"
-git add -A >/dev/null
+git add -- rtl "$req_rel"/*.json
 
 sta_flags=(--pdk gf180mcuD --pdk-root "$PDK_ROOT" --format json)
 
@@ -156,22 +162,22 @@ cell_lib_of() {
 
 make_sta_request() {  # make_sta_request RUN OUT [SPEF] [CORNER]
   local run="$1" out="$2" spef="${3:-}" corner="${4:-}"
-  python3 - "$run" "$out" "$spef" "$corner" "$(cell_lib_of "$run")" \
+  python3 - "$run" "$out" "$spef" "$corner" "$(cell_lib_of "$run")" "$top" \
     "$repo/measurements/item5-24um/sta-lef-only.request.json" <<'PY'
 import json, sys
 from pathlib import Path
-run, out, spef, corner, lib, graded_path = sys.argv[1:7]
+run, out, spef, corner, lib, top, graded_path = sys.argv[1:]
 graded = json.loads(Path(graded_path).read_text())
 req = {
     "schema": graded["schema"],
-    "def": f"../work/{run}/logic_tile_routed_2stage.def",
-    "hdl_toplevel": "logic_tile_routed_2stage",
+    "def": f"../work/{run}/{top}.def",
+    "hdl_toplevel": top,
     "pdk": {"cell_library": lib, "corners": graded["pdk"]["corners"]},
     "constraints": graded["constraints"],
     "geometry_source": graded["geometry_source"],
 }
 if spef:
-    req["spef"] = f"../reports/{run}/logic_tile_routed_2stage.spef"
+    req["spef"] = f"../reports/{run}/{top}.spef"
 if corner:
     req["pdk"]["corners"] = [corner]
 Path(out).write_text(json.dumps(req, indent=2) + "\n")
@@ -221,15 +227,21 @@ case "$PHASE" in
       # PLACEMENT_DENSITY; make-par-request.py) name the repair variants of
       # issue #373; without one the request is the issue #346 baseline's.
       netlist="../work/$(lib_of "$RUN")/${top}_synth.v"
+      overrides=("TOP=$top")
       for kv in "${@:6}"; do
-        if [[ "$kv" == "SIZED=1" ]]; then netlist="../work/$(lib_of "$RUN")/${top}_synth_sized.v"; fi
+        case "$kv" in
+          SIZED=1) netlist="../work/$(lib_of "$RUN")/${top}_synth_sized.v" ;;
+          SIZED=0) ;;
+          *) overrides+=("$kv") ;;
+        esac
       done
-      python3 "$src_here/make-par-request.py" "$req_rel/par-$RUN.request.json" \
-        "$netlist" "$(lib_of "$RUN")" "$ARG" "$ARG2" 24 $(printf '%s\n' "${@:6}" | grep -v '^SIZED=' || true)
+      python3 "$common/make-par-request.py" "$req_rel/par-$RUN.request.json" \
+        "$netlist" "$(lib_of "$RUN")" "$ARG" "$ARG2" 24 "${overrides[@]}"
     fi
     # A tree that did not run `synth` routes the committed netlist, so a
     # sweep compares P&R settings on one netlist (issue #377).
     mkdir -p "$here_rel/work/$(lib_of "$RUN")"
+    shopt -s nullglob
     for net in "$src_here/work/$(lib_of "$RUN")"/*.v; do
       [[ -f "$here_rel/work/$(lib_of "$RUN")/$(basename "$net")" ]] || cp "$net" "$here_rel/work/$(lib_of "$RUN")/"
     done
@@ -272,10 +284,17 @@ case "$PHASE" in
   spef)
     say "extract $RUN"
     clear_req_klt
+    report_flags=()
+    # These lumped-RC runs commit the full SPEF alongside the extraction report.
+    case "$RUN" in
+      9t-380-control|9t-380-nodly|7t-212x30|9t-228x28)
+        report_flags=(--report-parasitics slim)
+        ;;
+    esac
     scratch_sp="$(mktemp -d)/${top}.sp"
     klt extract "$here_rel/work/$RUN/$top.gds" \
       --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" \
-      --parasitics --spef "$here_rel/reports/$RUN/$top.spef" \
+      --parasitics --spef "$here_rel/reports/$RUN/$top.spef" "${report_flags[@]}" \
       --def-net-names --def-net-connections "$here_rel/work/$RUN/$top.def" \
       --def-pins "$here_rel/work/$RUN/$top.def" \
       -o "$scratch_sp" --format json > "$here_rel/reports/$RUN/extract.report.json"
@@ -313,7 +332,10 @@ case "$PHASE" in
     # with anatomy.tcl appended: the worst setup path of each pipeline stage
     # ADR-0007 names, once without (lef) and once with (spef) read_spef.
     corner="${ARG:-ss_125C_1v62}"
-    tcl="$(find "$here_rel/work/$RUN/klt/anatomy-$corner" -name "sta_${top}__${corner}.tcl" | head -n1)"
+    mkdir -p "$here_rel/reports/$RUN/anatomy"
+    logs="$here_rel/work/$RUN/klt/anatomy-$corner"
+    [[ -d "$logs" ]] || logs="$here_rel/work/$RUN/klt/sta-spef"
+    tcl="$(find "$logs" -name "sta_${top}__${corner}.tcl" | head -n1)"
     [[ -n "$tcl" && -f "$tcl" ]] || { echo "::error::no anatomy script for $corner under work/$RUN/klt/anatomy-$corner; run the anatomy phase first" >&2; exit 2; }
     for m in lef spef; do
       say "stages $RUN $corner ($m)"
@@ -323,7 +345,7 @@ case "$PHASE" in
       if [[ "$m" == spef ]]; then
         echo "read_spef $scratch_repo/$here_rel/reports/$RUN/$top.spef" >> "$work/stages.tcl"
       fi
-      cat "$src_here/anatomy.tcl" >> "$work/stages.tcl"
+      cat "$common/stage-report.tcl" "$src_here/anatomy.tcl" >> "$work/stages.tcl"
       ( cd "$(dirname "$tcl")" && openroad -exit -no_init "$work/stages.tcl" ) > "$work/raw.txt" 2>&1 || {
         echo "::error::openroad stages ($m) failed, see $work/raw.txt" >&2; cp "$work/raw.txt" "$out"; rm -rf "$work"; exit 1; }
       # The per-record SPEF reader warnings (the slice-internal nets, #347)

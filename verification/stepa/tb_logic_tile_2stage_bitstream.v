@@ -1,31 +1,28 @@
-// tb_logic_tile_2stage_bitstream.v
+// Shared bitstream bench for the Step A and Step B tiles. STEPB_TILE selects
+// the three-stage DUT and a two-cycle history of each input transaction.
 //
-// Bitstream-level test of the TWO-STAGE tile rtl/stepa/logic_tile_routed_2stage.v
-// (ADR-0007 Step A, issue #346): the stamped FABulous streams, config map and
+// For the ADR-0007 Step A and Step B tiles, the stamped FABulous streams, config map and
 // wiring manifests of verification/common/bitstream/ are loaded into the
 // revised tile and the mapped designs are exercised with the revised cycle
 // semantics. Adapted from the stamped verification/common/
 // tb_logic_tile_bitstream.v (sky130-fpga 3af524c, reuse.lock.json), which
 // stays unmodified; the loader, the manifest / map readers and the harness
 // network below are that bench's, verbatim apart from the DUT instance and
-// the tie track. Bench table: verification/stepa/benches.json.
+// the tie track. Bench tables live in verification/stepa/ and verification/stepb/.
 //
 // What changed against the stamped bench, and why:
 //
-//   1. DUT: logic_tile_routed_2stage. Same ports and 158-bit cfg layout, so
+//   1. Both DUTs have the same ports and 158-bit cfg layout, so
 //      the stamped streams load unchanged (the loader is untouched).
-//   2. Latency. A BEL output reflects the tile inputs of two clocks earlier
-//      (input register, then the mandatory output register), so a path
-//      through d BELs takes 2d clocks from pad to pad. Every oracle keeps the
-//      stamped expected values and settles 2d clocks before it checks
-//      (`depth` is the BEL count of the longest pad-to-pad path of the
-//      design); combinational designs additionally check that the outputs are
-//      still the previous vector's one clock before they must change.
+//   2. Each BEL takes BEL_CYCLES rising edges: two for Step A and three
+//      for Step B. After a vector changes, even the shortest BEL path must
+//      hold its previous value during the first BEL_CYCLES-1 edges. Settle
+//      BEL_CYCLES*depth edges to compare the whole mapped design.
 //   3. Control inputs of combinational BELs. The stamped mapping
 //      programs some used BELs as combinational (reg_sel, cfg[17*i+16],
 //      = 0) and leaves their EN, and SR when no used BEL is registered,
 //      wherever the reset select fields point, because the stamped tile
-//      ignores EN and SR when reg_sel = 0. On the two-stage tile every
+//      ignores EN and SR when reg_sel = 0. On either pipelined tile every
 //      BEL output is registered, so such a BEL needs EN = 1 and, without
 //      a registered BEL, SR = 0: the harness holds the input track the
 //      select reads at that value (tin_kind 3 / 4: harness constants,
@@ -38,10 +35,10 @@
 //      printed per tie (`TIE:` lines), never applied silently.
 //   4. Back-to-back enable checks (regbel). The reference model of the
 //      single registered BEL is cycle-accurate -- the output register sees
-//      the enable, reset and LUT inputs of two clocks earlier -- and is
+//      the enable, reset and LUT inputs captured together -- and is
 //      driven one vector per clock, so EN changes between consecutive cycles.
 //      A tile whose bel_en reaches the output register one cycle early
-//      (negative_control/logic_tile_routed_2stage_en_early.v) fails it.
+//      fails it.
 //   5. Mutation rule. The stamped bench also flips reg_sel of every used BEL
 //      and requires every flip to be detected. reg_sel has no effect on this
 //      tile (the output register is mandatory), so that flip is dropped,
@@ -55,7 +52,13 @@
 // casc_fan|regcasc|regbel [+mutate] [+verbose], as the stamped bench.
 `timescale 1ns/1ps
 
+`ifdef STEPB_TILE
+module tb_logic_tile_3stage_bitstream;
+    localparam BEL_CYCLES = 3;
+`else
 module tb_logic_tile_2stage_bitstream;
+    localparam BEL_CYCLES = 2;
+`endif
 
     // ---------------------------------------------------------------- DUT
     reg          clk = 1'b0;
@@ -63,7 +66,11 @@ module tb_logic_tile_2stage_bitstream;
     reg  [15:0]  tin;           // tin[4*dir + idx], dir: 0=N 1=E 2=S 3=W
     wire [15:0]  tout;
 
+`ifdef STEPB_TILE
+    logic_tile_routed_3stage dut (
+`else
     logic_tile_routed_2stage dut (
+`endif
         .clk(clk), .cfg(cfg),
         .n_in(tin[3:0]),  .e_in(tin[7:4]),  .s_in(tin[11:8]),  .w_in(tin[15:12]),
         .n_out(tout[3:0]), .e_out(tout[7:4]), .s_out(tout[11:8]), .w_out(tout[15:12])
@@ -260,7 +267,7 @@ module tb_logic_tile_2stage_bitstream;
             for (i = 0; i < NFR; i = i + 1) mapped_mask[i] = 32'b0;
             for (i = 0; i < CFG_N; i = i + 1) cb_pos[i] = -1;
             fd = $fopen(f_map, "r");
-            if (fd == 0) begin $display("FAIL: tb_logic_tile_2stage_bitstream: cannot open map"); $finish; end
+            if (fd == 0) begin $display("FAIL: %m: cannot open map"); $finish; end
             r = $fscanf(fd, "%d %d", cb, pos);
             while (r == 2) begin
                 cb_pos[cb] = pos;
@@ -269,7 +276,7 @@ module tb_logic_tile_2stage_bitstream;
             end
             $fclose(fd);
             for (i = 0; i < CFG_N; i = i + 1)
-                if (cb_pos[i] < 0) begin $display("FAIL: tb_logic_tile_2stage_bitstream: map misses cfg bit %0d", i); $finish; end
+                if (cb_pos[i] < 0) begin $display("FAIL: %m: map misses cfg bit %0d", i); $finish; end
         end
     endtask
 
@@ -282,7 +289,7 @@ module tb_logic_tile_2stage_bitstream;
             slot_wired_in = 0; slot_wired_out = 0; nbel = 0; nsel = 0; n_loops = 0;
             ok_all = 1; end_seen = 0;
             fd = $fopen(f_wire, "r");
-            if (fd == 0) begin $display("FAIL: tb_logic_tile_2stage_bitstream: cannot open wiring manifest"); $finish; end
+            if (fd == 0) begin $display("FAIL: %m: cannot open wiring manifest"); $finish; end
             r = $fscanf(fd, "%s", kw);
             while (r == 1 && !end_seen) begin
                 if (kw == "GRID") r = $fscanf(fd, "%d %d", grid_cols, grid_rows);
@@ -310,7 +317,7 @@ module tb_logic_tile_2stage_bitstream;
                 if (!end_seen) r = $fscanf(fd, "%s", kw);
             end
             $fclose(fd);
-            if (!ok_all || !end_seen) begin $display("FAIL: tb_logic_tile_2stage_bitstream: bad wiring manifest"); $finish; end
+            if (!ok_all || !end_seen) begin $display("FAIL: %m: bad wiring manifest"); $finish; end
         end
     endtask
 
@@ -340,21 +347,21 @@ module tb_logic_tile_2stage_bitstream;
     endtask
 
 
-    // ------------------------------------------------- two-stage harness
-    // `settle` clocks the tile 2*depth times: after it, every register of the
+    // ------------------------------------------------- pipeline harness
+    // `settle` clocks the tile BEL_CYCLES*depth times: after it, every register of the
     // longest pad-to-pad path holds the values of the pads as they were set.
     task settle;
         integer k;
         begin
-            for (k = 0; k < 2*depth; k = k + 1) pulse;
+            for (k = 0; k < BEL_CYCLES*depth; k = k + 1) pulse;
         end
     endtask
 
-    // the remaining clocks of a settle whose first one was pulsed already
+    // Finish the settle after the first BEL reaches its penultimate edge.
     task settle_rest;
         integer k;
         begin
-            for (k = 1; k < 2*depth; k = k + 1) pulse;
+            for (k = BEL_CYCLES-1; k < BEL_CYCLES*depth; k = k + 1) pulse;
         end
     endtask
 
@@ -362,7 +369,7 @@ module tb_logic_tile_2stage_bitstream;
     // mapping programs some used BELs as combinational (reg_sel = 0) and
     // leaves their control inputs wherever the reset select fields point,
     // because the stamped tile ignores EN and SR when reg_sel = 0. On the
-    // two-stage tile every BEL output is registered:
+    // pipelined tiles every BEL output is registered:
     //   - such a BEL needs EN = 1. BEL b's EN comes from J_EN_BEGb: track b
     //     of one edge, chosen by cfg[151+2b:150+2b] (0=N 1=E 2=S 3=W).
     //   - if no used BEL is registered, SR (shared by the four BELs,
@@ -417,7 +424,7 @@ module tb_logic_tile_2stage_bitstream;
                     cand = pick_track(4, 0, 4, 1);        // N0, E0, S0, W0, unread first
                     if (cand < 0) cand = pick_track(4, 0, 4, 0);
                     if (cand < 0) begin
-                        $display("FAIL: tb_logic_tile_2stage_bitstream: no unused input track to tie SR low"); $finish;
+                        $display("FAIL: %m: no unused input track to tie SR low"); $finish;
                     end
                     cfg[148] = (cand / 4) % 2; cfg[149] = (cand / 4) / 2;
                     trk = cand; npatch = npatch + 1;
@@ -437,7 +444,7 @@ module tb_logic_tile_2stage_bitstream;
                     cand = pick_track(4, b, 4, 1);        // Nb, Eb, Sb, Wb, unread first
                     if (cand < 0) cand = pick_track(4, b, 4, 0);
                     if (cand < 0) begin
-                        $display("FAIL: tb_logic_tile_2stage_bitstream: no unused input track to tie the EN of BEL %0d", b); $finish;
+                        $display("FAIL: %m: no unused input track to tie the EN of BEL %0d", b); $finish;
                     end
                     cfg[150 + 2*b] = (cand / 4) % 2; cfg[151 + 2*b] = (cand / 4) / 2;
                     trk = cand; npatch = npatch + 1;
@@ -451,8 +458,7 @@ module tb_logic_tile_2stage_bitstream;
                 observed[trk] = 1'b1;
             end
             // a settle with the loopbacks forced to 0: every enabled output
-            // register captures a known value (one clock loads the input
-            // registers, the next the output registers), so none starts as X
+            // register captures a known value before the loopbacks are released
             flush = 1'b1; #1; settle; flush = 1'b0; #1;
         end
     endtask
@@ -465,11 +471,8 @@ module tb_logic_tile_2stage_bitstream;
 
     // ------------------------------------------- oracle 1: combinational design
     //   y = a ^ b ^ c ^ d        w = a & b & c
-    // Registered by the tile: after the first clock of a new vector only the
-    // input registers hold it (every output still shows the previous vector)
-    // and the outputs show it after 2*depth clocks. A pad that enters a later
-    // BEL of a cascade directly reaches the output sooner, so "not before
-    // 2*depth" is checked only over the input-register stage.
+    // A pad that enters a later BEL in a cascade can reach the output sooner
+    // than BEL_CYCLES*depth. Check the hold interval of the shortest BEL path.
     task run_comb;
         integer v;
         reg a, b, c, d;
@@ -480,10 +483,12 @@ module tb_logic_tile_2stage_bitstream;
                 {d, c, b, a} = v[3:0];
                 pad_in[0] = a; pad_in[1] = b; pad_in[2] = c; pad_in[3] = d;
                 #1;
-                pulse;              // after the first clock only the input registers hold v
-                if (v > 0) begin
-                    got = {pad_out(1), pad_out(0)};
-                    chk(got === prev, "outputs still previous after one clock");
+                repeat (BEL_CYCLES-1) begin
+                    pulse;
+                    if (v > 0) begin
+                        got = {pad_out(1), pad_out(0)};
+                        chk(got === prev, "outputs still previous before BEL capture");
+                    end
                 end
                 settle_rest;
                 chk(pad_out(0) === (a ^ b ^ c ^ d), "y = a^b^c^d");
@@ -516,8 +521,10 @@ module tb_logic_tile_2stage_bitstream;
                     pad_in[0] = a; pad_in[1] = b; pad_in[2] = c; pad_in[4] = en; pad_in[5] = rst;
                     #1;
                     chk(pad_out(2) === s[0], "q holds until the clock edge");
-                    pulse;          // the input register stage alone leaves q unchanged
-                    chk(pad_out(2) === s[0], "q holds after the first clock");
+                    repeat (BEL_CYCLES-1) begin
+                        pulse;
+                        chk(pad_out(2) === s[0], "q holds before BEL capture");
+                    end
                     settle_rest;
                     expect_q = rst ? 1'b0 : en ? (a ^ b ^ c) : s[0];
                     chk(pad_out(2) === expect_q, "q after the pipeline fills");
@@ -553,7 +560,7 @@ module tb_logic_tile_2stage_bitstream;
 
     // ------------------------------- oracles 3-6: routability corpus (issue #115)
     // The stamped oracles, exhaustive over every input vector, each vector
-    // settled 2*depth clocks. pad slots: a b c d en rst e f = 0..7;
+    // settled BEL_CYCLES*depth clocks. pad slots: a b c d en rst e f = 0..7;
     // outputs y w q v z = 0..4
     task run_corpus_comb;
         integer v;
@@ -573,10 +580,12 @@ module tb_logic_tile_2stage_bitstream;
                 {f, e, d, c, b, a} = v[5:0];
                 pad_in[0] = a; pad_in[1] = b; pad_in[2] = c; pad_in[3] = d; pad_in[6] = e; pad_in[7] = f;
                 #1;
-                pulse;              // after the first clock only the input registers hold v
-                if (v > 0) begin
-                    got = {pad_out(4), pad_out(3), pad_out(1), pad_out(0)} & mask;
-                    chk(got === prev, "outputs still previous after one clock");
+                repeat (BEL_CYCLES-1) begin
+                    pulse;
+                    if (v > 0) begin
+                        got = {pad_out(4), pad_out(3), pad_out(1), pad_out(0)} & mask;
+                        chk(got === prev, "outputs still previous before BEL capture");
+                    end
                 end
                 settle_rest;
                 t = a ^ b ^ c ^ d;
@@ -633,8 +642,10 @@ module tb_logic_tile_2stage_bitstream;
                     pad_in[4] = en; pad_in[5] = rst;
                     #1;
                     chk(pad_out(2) === s[0], "q holds until the clock edge");
-                    pulse;          // the input register stage alone leaves q unchanged
-                    chk(pad_out(2) === s[0], "q holds after the first clock");
+                    repeat (BEL_CYCLES-1) begin
+                        pulse;
+                        chk(pad_out(2) === s[0], "q holds before BEL capture");
+                    end
                     settle_rest;
                     expect_q = rst ? 1'b0 : en ? ((a ^ b ^ c ^ d) & e) : s[0];
                     chk(pad_out(2) === expect_q, "q after the pipeline fills");
@@ -661,13 +672,11 @@ module tb_logic_tile_2stage_bitstream;
     // vector settled. The random part is the back-to-back check (header,
     // item 4): one vector per clock against a cycle-accurate model of the
     // tile. The output register sees the enable, reset and LUT inputs that
-    // were on the tile two clocks earlier:
-    //   q(n) = sr(n-2) ? 0 : en(n-2) ? f(in(n-2)) : q(n-1)
-    // so the model keeps the pins of the previous clock (its input register).
+    // were sampled BEL_CYCLES-1 rising edges before the current edge.
     task run_regbel;
         integer s, v, i;
         reg a, b, c, d, en, rst, expect_q, refq;
-        reg m_rst, m_en, m_f;
+        reg [BEL_CYCLES-2:0] m_rst, m_en, m_f;
         begin
             for (s = 0; s < 2; s = s + 1)
                 for (v = 0; v < 64; v = v + 1) begin
@@ -683,8 +692,10 @@ module tb_logic_tile_2stage_bitstream;
                     pad_in[4] = en; pad_in[5] = rst;
                     #1;
                     chk(pad_out(2) === s[0], "q holds until the clock edge");
-                    pulse;          // the input register stage alone leaves q unchanged
-                    chk(pad_out(2) === s[0], "q holds after the first clock");
+                    repeat (BEL_CYCLES-1) begin
+                        pulse;
+                        chk(pad_out(2) === s[0], "q holds before BEL capture");
+                    end
                     settle_rest;
                     expect_q = rst ? 1'b0 : en ? ((a & b) ^ (c | d)) : s[0];
                     chk(pad_out(2) === expect_q, "q after the pipeline fills");
@@ -705,7 +716,7 @@ module tb_logic_tile_2stage_bitstream;
             chk(pad_out(2) === 1'b0, "seq: reset beats enable and data");
             // back to back: one vector per clock; EN, SR and data change
             // between consecutive cycles
-            refq = 1'b0; m_rst = 1'b1; m_en = 1'b0; m_f = 1'b0;
+            refq = 1'b0; m_rst = '1; m_en = '0; m_f = '0;
             pad_in[5] = 1; pad_in[4] = 0; #1; settle;
             for (i = 0; i < 300; i = i + 1) begin
                 {rst, en, d, c, b, a} = $random;
@@ -715,8 +726,9 @@ module tb_logic_tile_2stage_bitstream;
                 #1;
                 chk(pad_out(2) === refq, "back-to-back: q before edge");
                 pulse;
-                if (m_rst) refq = 1'b0; else if (m_en) refq = m_f;
-                m_rst = rst; m_en = en; m_f = (a & b) ^ (c | d);
+                if (m_rst[BEL_CYCLES-2]) refq = 1'b0;
+                else if (m_en[BEL_CYCLES-2]) refq = m_f[BEL_CYCLES-2];
+                m_rst = {m_rst, rst}; m_en = {m_en, en}; m_f = {m_f, (a & b) ^ (c | d)};
                 chk(pad_out(2) === refq, "back-to-back: q after edge");
             end
         end
@@ -755,7 +767,7 @@ module tb_logic_tile_2stage_bitstream;
         is_comb = 1'b1; do_mutate = 1'b0; expect_reject = 1'b0;
         if (!$value$plusargs("bin=%s", f_bin) || !$value$plusargs("map=%s", f_map) ||
             !$value$plusargs("wiring=%s", f_wire) || !$value$plusargs("design=%s", design_name)) begin
-            $display("FAIL: tb_logic_tile_2stage_bitstream: need +bin= +map= +wiring= +design=");
+            $display("FAIL: %m: need +bin= +map= +wiring= +design=");
             $finish;
         end
         is_comb = (design_name == "comb");
@@ -780,7 +792,7 @@ module tb_logic_tile_2stage_bitstream;
             "regbel":   need_ok = &slot_wired_in[5:0] && slot_wired_out[2];
             default:    need_ok = 1'b0;
         endcase
-        if (!need_ok) begin $display("FAIL: tb_logic_tile_2stage_bitstream[%0s]: manifest lacks required ports", design_name); $finish; end
+        if (!need_ok) begin $display("FAIL: %m[%0s]: manifest lacks required ports", design_name); $finish; end
         // BELs on the longest pad-to-pad path: one per BEL the design cascades
         case (design_name)
             "comb", "quad4", "fan4", "regbel": depth = 1;
@@ -791,20 +803,20 @@ module tb_logic_tile_2stage_bitstream;
 
         load_bitstream;
         if (expect_reject) begin
-            if (load_ok) $display("FAIL: tb_logic_tile_2stage_bitstream[%0s]: malformed stream was ACCEPTED", design_name);
-            else $display("PASS: tb_logic_tile_2stage_bitstream[%0s] loader rejected the malformed stream (%0s)", design_name, reject_reason);
+            if (load_ok) $display("FAIL: %m[%0s]: malformed stream was ACCEPTED", design_name);
+            else $display("PASS: %m[%0s] loader rejected the malformed stream (%0s)", design_name, reject_reason);
             $finish;
         end
         if (!load_ok) begin
-            $display("FAIL: tb_logic_tile_2stage_bitstream[%0s]: loader rejected a stream that must load: %0s", design_name, reject_reason);
+            $display("FAIL: %m[%0s]: loader rejected a stream that must load: %0s", design_name, reject_reason);
             $finish;
         end
         stamped_cfg = cfg;
         $display("CFG=%040h", {2'b00, cfg});
         tie_controls;
         $display("CFG_TIED=%040h", {2'b00, cfg});
-        $display("two-stage tile: depth %0d (%0d clocks pad to pad); %0d CAP loopbacks, %0d BELs used, %0d EN ties high, %0d SR tie low, %0d select fields patched",
-                 depth, 2*depth, n_loops, nbel, ntie_hi, ntie_lo, npatch);
+        $display("%0d-stage tile: depth %0d (%0d clocks pad to pad); %0d CAP loopbacks, %0d BELs used, %0d EN ties high, %0d SR tie low, %0d select fields patched",
+                 BEL_CYCLES, depth, BEL_CYCLES*depth, n_loops, nbel, ntie_hi, ntie_lo, npatch);
 
         // (1) the programmed tile implements the mapped design
         cur_fail = 0;
@@ -834,7 +846,7 @@ module tb_logic_tile_2stage_bitstream;
                 // has no effect, so its flip is dropped and named (header, item 5).
                 nper = (is_comb || design_name == "reg") ? 2 : 1;
                 ndrop = ndrop + 1;
-                $display("DROPPED: flip of BEL %0d reg_sel cfg[%0d] -- no effect on the two-stage tile (output register mandatory)",
+                $display("DROPPED: flip of BEL %0d reg_sel cfg[%0d] -- no effect on the pipelined tile (output register mandatory)",
                          bel_list[m], 17*bel_list[m] + 16);
                 for (i = 0; i < nper; i = i + 1) begin
                     flush_loops;
@@ -855,10 +867,10 @@ module tb_logic_tile_2stage_bitstream;
         end
 
         if (fails == 0)
-            $display("PASS: tb_logic_tile_2stage_bitstream[%0s] (%0d checks, 0 failures; %0d/%0d perturbations detected, %0d reg_sel flips dropped by name)",
+            $display("PASS: %m[%0s] (%0d checks, 0 failures; %0d/%0d perturbations detected, %0d reg_sel flips dropped by name)",
                      design_name, checks, det, nmut, ndrop);
         else
-            $display("FAIL: tb_logic_tile_2stage_bitstream[%0s] (%0d checks, %0d failures, %0d perturbations survived)",
+            $display("FAIL: %m[%0s] (%0d checks, %0d failures, %0d perturbations survived)",
                      design_name, checks, fails, surv);
         $finish;
     end

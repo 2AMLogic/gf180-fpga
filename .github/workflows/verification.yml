@@ -208,6 +208,19 @@ jobs:
           name: verification-result
           path: verification/**/sim_build/result.json
 
+  stepb-tile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-icarus
+      - name: Three-stage bitstream suite and negative controls
+        run: verification/stepb/run.sh
+      - name: Hold-repair and mid-LUT timing evidence regression tests
+        run: python3 -I -m unittest discover -s measurements/item5-stepb
+      - name: Verify hold-repair and mid-LUT timing evidence
+        run: python3 -I measurements/item5-stepb/summarize.py --check
+
   blinky:
     # Issue #144: the documented one-command blinky demo (./flow/blinky.sh,
     # the same command flow/README.md documents): RTL -> bitstream ->

@@ -403,3 +403,17 @@ One operator error is on the record: the first 2 ns run failed in the route
 stage because another run's STA phases shared its scratch tree and removed
 `requests/.klt` under it. It was rerun alone in its own tree; only the rerun is
 committed.
+
+## 11. 9-track hold repair at klt 0.10.14 (issue #380)
+
+The `9t-380-control` and `9t-380-nodly` runs use the same synthesis netlist
+and 205 × 25 site core. Excluding `__dly*` removes 20 delay instances. At
+`ss_125C_1v62` the extracted input-stage slack improves from −2.429523 ns
+to +9.545868 ns. The output stage passes at +2.591795 ns and the LUT stage
+fails at −2.845669 ns. All 15 corners pass hold. This run meets the Step B
+gate in ADR-0007 §2.2.
+
+The [three-stage evaluation](../item5-stepb/README.md) and
+[per-stage measurements](../item5-stepb/summary.md) record the resulting
+7-track and 9-track routes. Both still miss setup on the first LUT level at
+the two 1.62 V corners with extracted parasitics.

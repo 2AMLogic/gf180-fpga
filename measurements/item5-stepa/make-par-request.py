@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit a `klt place-and-route` request for the two-stage tile (ADR-0007 Step A).
+"""Emit a `klt place-and-route` request for the ADR-0007 Step A or B tile.
 
 usage: make-par-request.py OUT.json NETLIST_REL LIB NCOLS NROWS [TAP_DISTANCE_UM] [KEY=VALUE ...]
 
@@ -27,6 +27,8 @@ P&R-flow knob, none changes the graded constraint set):
   SETUP_MARGIN_NS=x   `constraints.setup_margin_ns` (issue #377; klt >= 0.10):
                       the setup slack `repair_timing` must leave at place and
                       post-CTS repair; omitted from the request when not given
+  DONT_USE=pattern    library cell pattern excluded during repair (issue #380)
+  TOP=name            use the three-stage HDL top for Step B
 The core is NCOLS sites wide and NROWS rows high, offset by one tapcell-sized
 margin (5.6 x row-height um) on each side; the die adds the same margin.
 
@@ -49,14 +51,18 @@ tap_distance = float(sys.argv[6]) if len(sys.argv) > 6 and "=" not in sys.argv[6
 if tap_distance.is_integer():
     tap_distance = int(tap_distance)
 
+types = {
+    "SEED": int, "PERIOD_NS": float, "PLACEMENT_DENSITY": float,
+    "INTERCONNECT_CORNER": str, "MAX_FANOUT": float, "ROUTE_CRITICAL_PERCENT": float,
+    "CTS_BUFFER": str, "SETUP_MARGIN_NS": float, "DONT_USE": str, "TOP": str,
+}
 over = {}
 for kv in sys.argv[6:]:
     if "=" in kv:
         k, v = kv.split("=", 1)
-        if k not in ("SEED", "PERIOD_NS", "PLACEMENT_DENSITY", "INTERCONNECT_CORNER", "MAX_FANOUT",
-                         "ROUTE_CRITICAL_PERCENT", "CTS_BUFFER", "SETUP_MARGIN_NS"):
+        if k not in types:
             sys.exit(f"make-par-request.py: unknown override {kv}")
-        over[k] = int(v) if k == "SEED" else v if k in ("INTERCONNECT_CORNER", "CTS_BUFFER") else float(v)
+        over[k] = types[k](v)
 
 libs = {
     "7t": ("gf180mcu_fd_sc_mcu7t5v0", "GF018hv5v_mcu_sc7", 3.92, "gf180mcu_7t_6M"),
@@ -110,7 +116,7 @@ req = {
     "schema": "klt.place_and_route.request/1",
     "engine": "openroad",
     "netlist": netlist,
-    "hdl_toplevel": "logic_tile_routed_2stage",
+    "hdl_toplevel": over.get("TOP", "logic_tile_routed_2stage"),
     "pdk": {"cell_library": cell_lib, "corner": "ss_125C_1v62"},
     "floorplan": {
         "method": "explicit",
@@ -147,8 +153,9 @@ if "MAX_FANOUT" in over:
 if "ROUTE_CRITICAL_PERCENT" in over:
     req["route_critical_nets_percentage"] = int(over["ROUTE_CRITICAL_PERCENT"])
 if "CTS_BUFFER" in over:
-    req.setdefault("library", {}).update({"route_layers": {"low": "Metal2", "high": "Metal4"},
-                                          "cts_buffer": f"{cell_lib}__{over['CTS_BUFFER']}"})
+    req["library"]["cts_buffer"] = f"{cell_lib}__{over['CTS_BUFFER']}"
+if "DONT_USE" in over:
+    req["library"]["dont_use"] = [over["DONT_USE"]]
 with open(out, "w") as f:
     json.dump(req, f, indent=2)
     f.write("\n")

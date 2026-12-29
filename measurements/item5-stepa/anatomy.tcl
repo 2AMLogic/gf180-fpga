@@ -31,24 +31,7 @@ foreach klt_ff [get_cells -hierarchical -filter {ref_name =~ *dff*}] {
 set pipe_d   [get_pins -of_objects $pipe_ffs  -filter {full_name =~ */D}]
 set slice_d  [get_pins -of_objects $slice_ffs -filter {full_name =~ */D}]
 set slice_q  [get_pins -of_objects $slice_ffs -filter {full_name =~ */Q}]
-set inputs_noclk {}
-foreach klt_port [all_inputs] {
-    if {[get_full_name $klt_port] ne "clk"} { lappend inputs_noclk $klt_port }
-}
 puts "KLT_STAGES input_register_flops [llength $pipe_ffs] bel_output_register_flops [llength $slice_ffs]"
-
-proc klt_stage {name args} {
-    puts "===KLT_STAGE_BEGIN $name==="
-    report_checks -path_delay max -digits 6 -format full_clock_expanded \
-        -group_path_count 1 -endpoint_path_count 1 {*}$args
-    puts "--- $name: endpoints with setup slack <= 0 ---"
-    report_checks -path_delay max -format end -group_path_count 1000 \
-        -endpoint_path_count 1 -slack_max 0.0 {*}$args
-    puts "--- $name: worst hold path ---"
-    report_checks -path_delay min -digits 6 -format full_clock_expanded \
-        -group_path_count 1 -endpoint_path_count 1 {*}$args
-    puts "===KLT_STAGE_END $name==="
-}
 
 klt_stage stage1-port -to $pipe_d -from $inputs_noclk
 klt_stage stage1-loop -to $pipe_d -from $slice_q
