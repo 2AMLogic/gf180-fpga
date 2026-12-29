@@ -27,3 +27,9 @@ output reflects the tile inputs of two clocks earlier. It is not adopted:
 `layout/`, the fabric model and the signoff record use the stamped tile. The
 measurements are in `../measurements/item5-stepa/`, the bitstream bench in
 `../verification/stepa/`.
+
+`stepb/` is the three-stage tile of ADR-0007 Step B (`logic_tile_routed_3stage.v`,
+`lut4_middle.v`, `lut4_output.v`) and `fabric_2x2_3stage.v`, the 2×2 model built
+from four of them on the seam map of `fabric_2x2.v` (issue #386). Neither is
+adopted. A BEL takes three clocks; `stepb/MAPPING.md` states what that means for
+mapping, and `../verification/fabric_stepb/` holds the fabric bench.
