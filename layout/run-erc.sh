@@ -47,6 +47,15 @@ klt erc --validate-spec "$spec" > /dev/null || exit 1
 klt erc "$stream" "$spec" --top "$top" \
   --deck gf180mcu --findings-only --compact --format json > "$report"
 rc=$?
-status="$(jq -r .erc_status "$report")"
+# Only completed klt runs have an ERC verdict. A redirection failure can
+# leave an earlier report at the destination.
+case "$rc" in
+  0|3|4) ;;
+  *)
+    echo "klt erc exit=$rc (could not generate $report)" >&2
+    exit "$rc"
+    ;;
+esac
+status="$(jq -er .erc_status "$report")" || exit 1
 echo "klt erc exit=$rc erc_status=$status (4 clean without --pdk, 3 violations)"
 [[ "$status" == "clean" ]]

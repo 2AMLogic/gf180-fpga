@@ -25,6 +25,7 @@
 # stub STA report, and checks what each stages from measurements/item5-24um.
 # Section 13 runs the replay's summary phase with no PDK, and checks that it
 # only reads the tree it is given.
+# Section 14 checks that the ERC writer fails if it cannot replace its report.
 #
 # SC2016 is deliberate: the expected records carry a literal $PDK_ROOT, which
 # only single quotes preserve.
@@ -712,5 +713,39 @@ run_summary no-reports-tree || summary_status=$?
 diff -u <(echo "::error::summary found no reports directory at no-reports-tree/$replay/reports") "$work/stderr" \
   || fail "summary without reports did not report one clear error"
 [[ ! -e "$work/no-reports-tree" ]] || fail "summary without reports created its tree"
+
+# ---------------------------------------------------------------- 14. ERC report write failure
+cp "$root/layout/run-erc.sh" "$tree/layout/"
+cat > "$tree/flow/klt.sh" <<'EOF'
+klt() {
+  [[ "$1" == erc ]] || return 2
+  [[ "$2" != --validate-spec ]] || return 0
+  printf '%s\n' "$ERC_REPORT"
+  return "$ERC_EXIT"
+}
+EOF
+(
+  cd "$work"
+  erc_args=(tile.gds tile supply.json erc.json)
+  clean_erc='{"erc_status":"clean"}'
+  ERC_REPORT="$clean_erc" ERC_EXIT=4 bash "$tree/layout/run-erc.sh" "${erc_args[@]}" > stdout \
+    || fail "run-erc.sh rejected a clean exit 4"
+  [[ "$(<erc.json)" == "$clean_erc" ]] || fail "run-erc.sh did not write the clean report"
+
+  # Noclobber forces a redirection failure even for a privileged test user.
+  violations='{"erc_status":"violations"}'
+  if LC_ALL=C ERC_REPORT="$violations" ERC_EXIT=3 \
+      bash -C "$tree/layout/run-erc.sh" "${erc_args[@]}" > stdout 2> stderr; then
+    fail "run-erc.sh accepted a stale clean report after a failed write"
+  fi
+  [[ "$(<stderr)" == *"cannot overwrite existing file"* ]] \
+    || fail "fixture: the ERC redirection did not fail as expected: $(<stderr)"
+  [[ "$(<erc.json)" == "$clean_erc" ]] || fail "run-erc.sh changed the stale report"
+
+  if ERC_REPORT="$violations" ERC_EXIT=3 bash "$tree/layout/run-erc.sh" "${erc_args[@]}" > stdout; then
+    fail "run-erc.sh accepted ERC violations"
+  fi
+  [[ "$(<erc.json)" == "$violations" ]] || fail "run-erc.sh did not write the violations report"
+)
 
 echo "ok"
