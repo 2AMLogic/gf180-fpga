@@ -33,10 +33,11 @@ What differs from the klt 0.9.2 / KLayout 0.30.12 records (baseline `bb277f3`):
 | `drc-native/*.drc.json` | same findings and counts. The deck runs in the host's standalone KLayout `0.30.12`, which klt 0.10.14 was not tested against, so these three carry `klayout_version_mismatch: true` |
 | item 9 attestation | 10 → 17 checks (a `dependency_binding` check per testbench); verdict unchanged |
 
-Kept at an earlier pin: `records/rescale.json` (scoped klt 0.10.11; it records
-how the committed stream was derived from the 0.0005 µm source, and the
-`run-par.sh` rescale step is now a byte-preserving no-op that leaves it alone),
-`records/abutment.json` (frozen, klt 0.9.0) and `records/lvs-vs-synth.json`
+`records/rescale.json` was regenerated at this pin on 2026-12-29 (#364), from
+the retained 0.0005 µm source: only its `tool` block and `equivalence.engine`
+changed, and the committed stream did not.
+
+Kept at an earlier pin: `records/abutment.json` (frozen, klt 0.9.0) and `records/lvs-vs-synth.json`
 (frozen, #106). Append-only records under `measurements/` were not touched.
 
 ## Files
@@ -701,13 +702,11 @@ every stored database-unit value of each stream was even, so the coarser unit
 is an exact halving with nothing rounded.
 
 `layout/rescale.sh` is the last step of `layout/run-par.sh`. It runs `klt
-rescale` — from a second, scoped pin (`klt_rescale_spec` in `flow/pdk.json`:
-release tag v0.10.11 by full commit, because no PyPI release carries the verb;
-every other verb, record and envelope stays on `klt_spec`) — which divides
+rescale`, from the `klt_spec` pin like every other verb, which divides
 every stored value by one whole factor and refuses, writing nothing, any
 value or path outline that would round. It then proves the copy with
-`layout/rescale.py --verify` on the pinned PyPI klt's engine, a build that did
-not do the rescaling: every stored value of the copy times the factor must
+`layout/rescale.py --verify`, a comparison of its own on the pinned klt
+environment's KLayout engine that does not rely on the verb: every stored value of the copy times the factor must
 equal the source's, in every cell, with cell names, text strings and instance
 transforms unchanged, and the flattened streams must XOR to nothing once the
 copy is refined back onto the source unit. The stream under `layout/` is
@@ -793,6 +792,14 @@ set to `null`. The rescale step was then re-run on
 `5771205d…:layout/logic_tile_routed.gds` (`ecf5be0a…`) as `run-par.sh` runs it:
 it wrote `records/rescale.json` byte-identical to the committed one, and
 `--check` on it re-derived the tile from `5771205d…` and matched.
+
+**Single pin (2026-12-29, #364).** Until then `klt rescale` came from a
+second, scoped git pin (klt 0.10.11), because no PyPI release carried the verb.
+At `klt_spec` 0.10.14 (KLayout 0.30.14), re-running the step on
+`5771205d…:layout/logic_tile_routed.gds` reproduced the committed tile
+`ef7d3a2b…` byte for byte, and `klt rescale` on
+`5771205d…:layout/fabric_2x2.gds` reproduced the committed fabric `0a655ac0…`,
+with the fabric proof again 54 313 values compared, 0 differing.
 
 `layout/run-par.sh --check` runs `klt place-and-route --check` and then this
 rescale check, and the `signoff` CI job runs the rescale check with a full
