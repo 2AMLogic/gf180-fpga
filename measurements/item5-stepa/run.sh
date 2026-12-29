@@ -287,7 +287,7 @@ case "$PHASE" in
     report_flags=()
     # These lumped-RC runs commit the full SPEF alongside the extraction report.
     case "$RUN" in
-      9t-380-control|9t-380-nodly|7t-212x30|9t-228x28)
+      9t-380-control|9t-380-nodly|7t-212x30|9t-228x28|9t-388-*)
         report_flags=(--report-parasitics slim)
         ;;
     esac

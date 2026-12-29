@@ -17,6 +17,9 @@ class EvidenceTest(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.measurements = Path(scratch.name) / "measurements"
+        flow = self.measurements.parent / "flow"
+        flow.mkdir()
+        shutil.copyfile(SOURCE.parent / "flow/pdk.json", flow / "pdk.json")
         for name in ("item5-stepa", "item5-stepb"):
             shutil.copytree(SOURCE / name, self.measurements / name)
         graded = self.measurements / "item5-24um"
@@ -75,3 +78,20 @@ class EvidenceTest(unittest.TestCase):
         with gzip.open(report, "wt") as stream:
             json.dump(data, stream)
         self.assert_rejected("7t-212x30: extraction report must use the slim parasitics shape")
+
+    def test_tns_at_passing_corner(self):
+        report = self.measurements / "item5-stepb/reports/9t-228x28/sta-spef.report.json"
+        data = json.loads(report.read_text())
+        data["corners"][0]["total_negative_hold_slack_ns"] = -0.001
+        report.write_text(json.dumps(data))
+        self.assert_rejected("inconsistent hold TNS")
+
+    def test_unrelated_launch_netlist_change(self):
+        sized = self.measurements / "item5-stepb/work/9t/logic_tile_routed_3stage_launch2.v"
+        sized.write_text(sized.read_text().replace(".D(lut_in[2])", ".D(lut_in[1])", 1))
+        self.assert_rejected("launch sizing changed other cells or connectivity")
+
+    def test_ungraded_trial(self):
+        reqs = self.measurements / "item5-stepb/requests"
+        shutil.copyfile(reqs / "par-9t-228x28.request.json", reqs / "par-9t-388-extra.request.json")
+        self.assert_rejected("repair trial inventory differs")
