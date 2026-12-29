@@ -284,10 +284,17 @@ case "$PHASE" in
   spef)
     say "extract $RUN"
     clear_req_klt
+    report_flags=()
+    # These lumped-RC runs commit the full SPEF alongside the extraction report.
+    case "$RUN" in
+      9t-380-control|9t-380-nodly|7t-212x30|9t-228x28)
+        report_flags=(--report-parasitics slim)
+        ;;
+    esac
     scratch_sp="$(mktemp -d)/${top}.sp"
     klt extract "$here_rel/work/$RUN/$top.gds" \
       --deck gf180mcu --pdk gf180mcuD --pdk-root "$PDK_ROOT" \
-      --parasitics --spef "$here_rel/reports/$RUN/$top.spef" \
+      --parasitics --spef "$here_rel/reports/$RUN/$top.spef" "${report_flags[@]}" \
       --def-net-names --def-net-connections "$here_rel/work/$RUN/$top.def" \
       --def-pins "$here_rel/work/$RUN/$top.def" \
       -o "$scratch_sp" --format json > "$here_rel/reports/$RUN/extract.report.json"

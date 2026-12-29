@@ -115,13 +115,15 @@ replay 7t-212x30 --stepb
 replay 9t-228x28 --stepb
 ```
 
-The full extraction JSONs are stored with `gzip -n -9`. The committed
-routed DEF and Verilog, extracted SPEF, stage transcripts and graded requests
-can also be inspected without rerouting. These commands check the committed
-records and replay the functional suite.
+Each run uses `--report-parasitics slim` for its extraction JSON, stored with
+`gzip -n -9` beside the full SPEF. The summary check matches the extraction
+and SPEF STA reports to the committed SPEF and checks the P&R request's seed,
+clock period and timing repair margins against the route report. These
+commands check the committed evidence and replay the functional suite.
 
 ```bash
 python3 -I measurements/item5-stepb/summarize.py --check
+python3 -I -m unittest discover -s measurements/item5-stepb
 verification/lint_rtl.sh
 verification/stepb/run.sh
 ```

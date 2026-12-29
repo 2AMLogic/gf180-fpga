@@ -76,6 +76,16 @@ def read_run(base, run):
             and all(rule["property"] == "LEF58_EOLENCLOSURE" for rule in skipped)), "incomplete P&R")
     require(par["route_drc_violation_count"] == par["antenna_violation_count"]
             == par["congestion"]["completeness"]["unrouted_net_count"] == 0, "unclean route")
+    require(req.get("seed") == par["seed"], "P&R request seed differs from the routed report")
+    constraints = req["constraints"]
+    clock_roots = [(clock["port"], clock["period_ns"]) for clock in par["clock_roots"]]
+    require(constraints.get("clocks") is None
+            and clock_roots == [(constraints.get("clock_port"), constraints.get("clock_period_ns"))],
+            "P&R request clock_period_ns or clock_port differs from the routed clock")
+    # klt reports an omitted margin as null, meaning OpenROAD's default.
+    for field in ("setup_margin_ns", "hold_margin_ns"):
+        require(constraints.get(field) == par["timing_repair"][field],
+                f"P&R request {field} differs from the routed report")
     synth = stepa.load(base / "reports" / lib / "synth.json")
     netlist_hash = sha256_file(reqs / req["netlist"])
     require(netlist_hash == "sha256:" + synth["netlist_sha256"]
@@ -106,6 +116,7 @@ def read_run(base, run):
 
     layout = work / f"{top}.def"
     spef = reports / f"{top}.spef"
+    spef_hash = sha256_file(spef)
     def_delays = re.findall(r"^ +- \S+ gf180mcu_fd_sc_\w+__dly\w+ ", layout.read_text(), re.M)
     require(delay_count == len(def_delays), "delay cell count differs between routed Verilog and DEF")
     failures, annotation = check_static(layout, spef)
@@ -116,6 +127,10 @@ def read_run(base, run):
     require(extract["status"] == "extracted" and extract["top"] == top
             and extract["def_pin_promotion"]["promoted"] == annotation["def_pins"]
             and not extract["def_pin_promotion"]["unmatched"], "incomplete DEF pin extraction")
+    require(extract.get("spef_content_hash") == spef_hash,
+            "extraction report SPEF digest differs from the committed SPEF")
+    require(extract["parasitics"].get("report_shape") == "slim",
+            "extraction report must use the slim parasitics shape")
 
     def_hash = sha256_file(layout)
     stages_expected = B_STAGES if is_b else stepa.STAGES
@@ -132,7 +147,7 @@ def read_run(base, run):
         digest = hashlib.sha256(json.dumps(request, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         require(request == expected and doc["provenance"]["request_sha256"] == digest
                 and doc["provenance"]["input"]["content_hash"] == def_hash
-                and doc.get("spef_content_hash") == (sha256_file(spef) if mode == "spef" else None)
+                and doc.get("spef_content_hash") == (spef_hash if mode == "spef" else None)
                 and doc["status"] == "ok" and doc["clock_mode"] == "ideal",
                 f"{mode}: wrong STA inputs, clock or constraints")
         results[mode] = stepa.corners(doc)
