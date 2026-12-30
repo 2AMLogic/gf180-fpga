@@ -10,10 +10,17 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ### 2026-12-29
 
+- **PR #394**: Test the 2x2 fabric of three-stage tiles against a cycle-accurate model
+- **PR #392**: Verify the physical layout of the 9-track Step B tile
+- **PR #393**: Close 9-track Step B timing at 20 ns with stronger LUT launch flops
+- **PR #390**: chore(loom): resync installed Loom to v0.20.203
 - **PR #385**: Drop the scoped klt_rescale_spec pin; run klt rescale from klt_spec
 - **PR #384**: chore(loom): resync installed Loom to v0.20.200
 - **PR #383**: Measure 9-track hold repair and the three-stage LUT tile at 20 ns
 - **PR #381**: chore(loom): resync installed Loom to v0.20.199
+- **Issue #386** (closed): Test the 2x2 fabric built from the three-stage tile against a cycle-accurate model
+- **Issue #387** (closed): Run DRC, LVS and supply checks on the routed 9-track three-stage tile
+- **Issue #388** (closed): Close the last two slow corners of the 9-track three-stage tile at 20 ns
 - **Issue #364** (closed): Drop the scoped klt_rescale_spec pin once klt_spec names a PyPI release that carries klt rescale
 - **Issue #380** (closed): Evaluate ADR-0007 9-track Step A hold repair without dly* delay cells at klt 0.10.14 and test the Step B 3-stage LUT4 split
 
