@@ -2,16 +2,16 @@
 
 import json
 from pathlib import Path
+import sys
 
 from klayout import db
 
 REPO = Path(__file__).resolve().parents[2]
 STEP = Path("measurements/item5-stepb")
-STREAMS = STEP / "work/9t-228x28"
 TOP = "logic_tile_routed_3stage"
 
 
-def write_supply_spec(layout, top):
+def write_supply_spec(layout, top, run):
     # Each well bar has small steps at some cell boundaries. Take the
     # full-width rectangles between n-well bounding boxes, then verify
     # each rectangle lies entirely inside a drawn LVPWELL strip.
@@ -36,10 +36,10 @@ def write_supply_spec(layout, top):
     spec = json.loads(template.read_text())
     substrate = next(tie for tie in spec["ties"] if tie["name"] == "substrate_tie")
     substrate["well_boxes"] = boxes
-    (STEP / "requests/erc-9t-228x28.spec.json").write_text(json.dumps(spec, indent=2) + "\n")
+    (STEP / f"requests/erc-{run}.spec.json").write_text(json.dumps(spec, indent=2) + "\n")
 
 
-def cut_vdd(layout, top):
+def cut_vdd(layout, top, streams):
     # SPECIALNETS VDD in the routed DEF feeds the first VDD followpin
     # from Metal4 at three crossings. Open just the Via1 cuts in those
     # stacks, leaving both landing pads, all cell pins and labels intact.
@@ -60,14 +60,16 @@ def cut_vdd(layout, top):
 
     options = db.SaveLayoutOptions()
     options.gds2_write_timestamps = False
-    layout.write(str(STREAMS / "cut-vdd.gds"), options)
+    layout.write(str(streams / "cut-vdd.gds"), options)
 
 
 if __name__ == "__main__":
+    run = sys.argv[1]
+    streams = STEP / "work" / run
     layout = db.Layout()
-    layout.read(str(STREAMS / f"{TOP}.gds"))
+    layout.read(str(streams / f"{TOP}.gds"))
     top = layout.top_cell()
     if top.name != TOP or layout.dbu != 0.001:
         raise ValueError(f"expected {TOP} at 0.001 µm/DBU")
-    write_supply_spec(layout, top)
-    cut_vdd(layout, top)
+    write_supply_spec(layout, top, run)
+    cut_vdd(layout, top, streams)
