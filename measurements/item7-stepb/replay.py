@@ -13,7 +13,8 @@ verification/stepb/benches.json, all through `klt functional-verification`:
 Exit 0: every timed case passes. Exit 3: every leg returned a verdict, the
 controls behaved, and at least one timed case failed (a valid evaluation
 result). Exit 2: replay error -- a hash, the annotation gate, a leg without a
-verdict, a control that misbehaved, or a result that differs from run.json.
+verdict, a control that misbehaved, or a result that differs from run.json. run.sh also exits 2 when run.json is
+unreadable.
 """
 
 import gzip
@@ -243,11 +244,24 @@ def run(klt, out):
     return 0 if all(r["timed"]["result"] == "pass" for r in record["cases"]) else 3
 
 
+def cases_by_id(cases, which):
+    """Index the cases, requiring each Step B ID exactly once."""
+    expected = [r["id"] for r in json.loads((ROOT / RECORD).read_text())["runs"]]
+    ids = [c["id"] for c in cases or []]
+    if sorted(ids) != sorted(expected):
+        repeated = sorted({i for i in ids if ids.count(i) > 1})
+        raise ReplayError(
+            f"the {which} run.json must hold each of the {len(expected)} IDs in "
+            f"{RECORD} once: {len(ids)} rows, repeated {repeated}"
+        )
+    return {c["id"]: c for c in cases}
+
+
 def differences(recorded, replayed):
     """Name what differs between two run.json documents."""
     a, b = comparable(recorded), comparable(replayed)
-    cases = {c["id"]: c for c in a.pop("cases")}
-    other = {c["id"]: c for c in b.pop("cases")}
+    cases = cases_by_id(a.pop("cases"), "recorded")
+    other = cases_by_id(b.pop("cases"), "replayed")
     found = [k for k in a if a[k] != b[k]]
     found += sorted(i for i in cases.keys() | other.keys() if cases.get(i) != other.get(i))
     return found
@@ -261,17 +275,20 @@ def main(argv):
             return 0
         if len(argv) == 3 and argv[0] == "run":
             return run(argv[1], Path(argv[2]).resolve())
+        if len(argv) == 3 and argv[0] == "compare":
+            recorded, replayed = (json.loads(Path(p).read_text()) for p in argv[1:])
+            changed = differences(recorded, replayed)
+            if changed:
+                print(
+                    f"item7-stepb: replay differs from the record: {changed}",
+                    file=sys.stderr,
+                )
+                return 2
+            print("item7-stepb: verdicts and annotation counts match the record")
+            return 0
     except (ReplayError, OSError, ValueError, KeyError) as error:
         print(f"item7-stepb: replay error: {error}", file=sys.stderr)
         return 2
-    if len(argv) == 3 and argv[0] == "compare":
-        recorded, replayed = (json.loads(Path(p).read_text()) for p in argv[1:])
-        changed = differences(recorded, replayed)
-        if changed:
-            print(f"item7-stepb: replay differs from the record: {changed}", file=sys.stderr)
-            return 2
-        print("item7-stepb: verdicts and annotation counts match the record")
-        return 0
     print(__doc__, file=sys.stderr)
     return 2
 

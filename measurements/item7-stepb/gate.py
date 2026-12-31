@@ -47,11 +47,21 @@ checker = load("check_spef_annotation", HERE.parent / "check_spef_annotation.py"
 
 
 def netless_failures(def_text, netlist_text, driver):
-    """`driver` (instance/pin) must have no net in the DEF or the netlist."""
+    """`driver` (instance/pin) must have no net in the DEF or the netlist.
+
+    Both DEF net sections count, and so does a special net's `( * pin )`.
+    """
     instance, pin = driver.split("/")
     failures = []
-    nets = def_text.partition("\nNETS ")[2].partition("\nEND NETS")[0]
-    pins = [p for i, p in re.findall(r"\(\s*(\S+)\s+(\S+)\s*\)", nets) if i == instance]
+    nets = "".join(
+        def_text.partition(f"\n{section} ")[2].partition(f"\nEND {section}")[0]
+        for section in ("NETS", "SPECIALNETS")
+    )
+    pins = [
+        p
+        for i, p in re.findall(r"\(\s*(\S+)\s+(\S+)\s*\)", nets)
+        if i == instance or (i == "*" and p == pin)
+    ]
     if not pins:
         failures.append(f"{instance}: not connected by any DEF net")
     if pin in pins:

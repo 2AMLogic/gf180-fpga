@@ -10,6 +10,7 @@ import gzip
 import importlib.util
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -79,6 +80,37 @@ class GateTest(unittest.TestCase):
         )
         self.assert_fails("clkload0/ZN: a DEF net connects it")
 
+    def test_accepted_output_on_a_special_net(self):
+        original = self.def_path.read_text()
+        report = json.loads(self.report.read_text())
+        for connection in ("( clkload0 ZN )", "( * ZN )"):
+            with self.subTest(connection):
+                head, mark, tail = original.partition("\nSPECIALNETS ")
+                text = head + mark + tail.replace("( * VDD )", "( * VDD ) " + connection, 1)
+                self.assertNotEqual(text, original)
+                self.def_path.write_text(text)
+                # Keep the report consistent with the edited DEF.
+                report["def_content_hash"] = gate.checker.sha256_file(self.def_path)
+                self.report.write_text(json.dumps(report))
+                self.assert_fails("clkload0/ZN: a DEF net connects it")
+
+
+class WrapperTest(unittest.TestCase):
+    def test_missing_reference_is_a_replay_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            here = Path(tmp) / "measurements/item7-stepb"
+            here.mkdir(parents=True)
+            shutil.copyfile(HERE / "run.sh", here / "run.sh")
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            out = Path(tmp) / "out"
+            proc = subprocess.run(
+                ["bash", str(here / "run.sh"), str(out)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("run.json is missing or unreadable", proc.stderr)
+            self.assertFalse(out.exists())
+
 
 class InputTest(unittest.TestCase):
     def setUp(self):
@@ -129,6 +161,20 @@ class RecordTest(unittest.TestCase):
         self.assertEqual(replay.differences(self.record, other), [])
         other["cases"][0]["timed"]["result"] = "pass"
         self.assertEqual(replay.differences(self.record, other), [other["cases"][0]["id"]])
+
+    def test_compare_rejects_duplicate_and_missing_ids(self):
+        duplicated = copy.deepcopy(self.record)
+        extra = copy.deepcopy(duplicated["cases"][0])
+        extra["timed"]["result"] = "pass"
+        duplicated["cases"].insert(0, extra)
+        short = copy.deepcopy(self.record)
+        del short["cases"][0]
+        swapped = copy.deepcopy(self.record)
+        swapped["cases"][0] = swapped["cases"][1]
+        for bad in (duplicated, short, swapped):
+            for pair in ((bad, self.record), (self.record, bad), (bad, bad)):
+                with self.assertRaisesRegex(replay.ReplayError, "IDs"):
+                    replay.differences(*pair)
 
 
 if __name__ == "__main__":

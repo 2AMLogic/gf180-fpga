@@ -441,11 +441,14 @@ about mutation sensitivity.
 **These failures are not a violation of the STA constraint, and they do not
 show that the tile works at 20 ns.** The shared bench
 (`verification/stepa/tb_logic_tile_2stage_bitstream.v`, unchanged) clocks with
-5 ns half-pulses, a **10 ns period**, half the constrained 20 ns. It also
-changes the pads and raises the first capturing edge **1 ns later**, while the
-STA run gives an input a full 20 ns period (zero input delay). Its `#1` and
-10 ns-period sampling are what these verdicts measure. No bench at a 20 ns
-sampling interval was run.
+5 ns half-pulses, so rising edges within one pulse sequence are **10 ns**
+apart, half the constrained 20 ns. It adds `#1` delays between sequences, which
+stretches those gaps: the back-to-back register test waits `#1` before every
+pulse, putting its edges **11 ns** apart, and some gaps are 12 ns. After a pad
+change it raises the next capturing edge **1 ns later**, while the STA run
+gives an input a full 20 ns period (zero input delay). This 1 ns input lead and
+these 10–12 ns edge intervals are what the verdicts measure. No bench at a
+20 ns sampling interval was run.
 
 ### Annotation status
 
@@ -455,7 +458,8 @@ no partially annotated driver. The strict
 `check_spef_annotation.py --report` **fails** (exit 1) on seven unannotated /
 floating drivers, `clkload0/ZN` … `clkload6/ZN`.
 [`gate.py`](item7-stepb/gate.py) accepts those seven only, after checking that
-neither the DEF nor the routed netlist connects a net to them.
+neither the DEF (`NETS` or `SPECIALNETS`) nor the routed netlist connects a net
+to them.
 
 SDF annotation in Icarus is **partial** in all 21 timed runs (101 instances
 renamed, no conditional-path wrappers). Identical counts per run:
@@ -488,8 +492,8 @@ report's `content_hash`, then runs the annotation gate. Read the exit status:
 | Exit | Meaning |
 | --- | --- |
 | 3 | **recorded timed failures**: every leg returned a verdict, controls behaved, verdicts and annotation counts equal `run.json` |
-| 0 | every timed case passed (with the committed `run.json` present this cannot happen; it would differ from the record) |
-| 2 | **replay error**: modified input or SDF, gate failure, build error, timeout or other missing verdict, a misbehaving control, or a difference from `run.json` |
+| 0 | every timed case passed and equals `run.json` (the committed record has 21 timed failures, so it cannot give this) |
+| 2 | **replay error**: modified input or SDF, gate failure, build error, timeout or other missing verdict, a misbehaving control, a missing or unreadable `run.json`, repeated or missing case IDs, or a difference from `run.json` |
 
 A modified input or SDF stops at verification
 (`python3 -I measurements/item7-stepb/replay.py verify`), and CI's

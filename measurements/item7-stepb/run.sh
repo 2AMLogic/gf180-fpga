@@ -11,6 +11,11 @@ out=$(realpath -m "$1")
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$repo"
 here=measurements/item7-stepb
+# Exit 3 asserts agreement with this record, so do not simulate without it.
+if [[ ! -f "$here/run.json" || ! -r "$here/run.json" ]]; then
+  echo "item7-stepb: replay error: $here/run.json is missing or unreadable" >&2
+  exit 2
+fi
 python3 -I "$here/replay.py" verify
 source flow/pdk-root.sh || exit 2
 pdk_init || exit 2
@@ -26,7 +31,5 @@ fi
 # Publish repo-relative paths only, as the other measurement writers do.
 report_path_rewrite "$repo" "$PDK_ROOT" "$out/work" -- \
   "$out"/reports/*.json "$out/run.json" "$out/annotation-check.json" || exit 2
-if [[ -f "$here/run.json" ]]; then
-  python3 -I "$here/replay.py" compare "$here/run.json" "$out/run.json" || exit 2
-fi
+python3 -I "$here/replay.py" compare "$here/run.json" "$out/run.json" || exit 2
 exit "$rc"
