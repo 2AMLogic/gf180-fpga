@@ -9,6 +9,7 @@ models. All 504 DEF design nets and all 193 DEF pins are covered.
 OpenROAD reports zero route DRC violations, antenna violations and
 unrouted nets. It skips `LEF58_EOLENCLOSURE` on Via1–Via4.
 The 2×2 functional and physical-deck evaluations are tracked in #386 and #387.
+This route also has [physical-check results](#physical-checks-on-the-route-that-closed-20-ns).
 
 ## 9-track timing-repair sweep (#388)
 
@@ -185,6 +186,59 @@ physical reports under `$tree/measurements/item5-stepb/reports/9t-228x28/physica
 tree=$(mktemp -d)
 measurements/item5-stepa/run.sh --stepb "$tree" par 9t-228x28
 measurements/item5-stepb/run-physical.sh "$tree"
+```
+
+## Physical checks on the route that closed 20 ns
+
+**The `9t-388-launch2` route passed curated DRC, tap distance, gate-level LVS
+and supply ERC.** This is evaluation evidence for ADR-0007. Adoption and
+signoff are separate decisions under that ADR. Replaying the committed seed-1
+request reproduced the routed DEF and as-built Verilog byte for byte, and the
+GDS SHA-256 (`85d586d4…3bce`) matches `provenance.input.content_hash` in the
+launch2 extraction report. The tool and PDK pins are the same as for the
+control above.
+[Request, mapped input, DEF, Verilog and GDS digests](reports/9t-388-launch2/physical/replay.json)
+
+| Check | Result on the replayed GDS |
+| --- | --- |
+| [Curated gf180mcu DRC](reports/9t-388-launch2/physical/drc.json) | `clean`, 0 violations, `rule_counts: {}`. |
+| [N-well tap distance, DF.13](reports/9t-388-launch2/physical/tap-nwell.json) | Worst-case upper bound **11.827 µm** against 15 µm, measured within each of 14 n-well islands. |
+| [Substrate tap distance, DF.14](reports/9t-388-launch2/physical/tap-psub.json) | Worst-case upper bound **11.684 µm** against 15 µm across the substrate. Both measurements cover all selected active geometry. |
+| [LVS against the as-built netlist](reports/9t-388-launch2/physical/lvs.json.gz) | `match`, 0 errors with the 9-track cells abstracted. `power_connectivity` is `match` across 776 instances, with no findings and no unchecked expected pins. |
+| [Supply ERC](reports/9t-388-launch2/physical/erc.json) | `erc_status: clean`, 0 findings. VDD and VSS each matched one expected island. Both tie checks and the through-substrate supply-short check ran. |
+| [2×2 pin alignment](reports/9t-388-launch2/physical/replay.json) | All 16 bit pairs in groups 0/1, 2/3, 4/5 and 6/7 aligned at 0.000 µm delta (0.01 µm tolerance). This measures opposite-edge coordinates on one tile. |
+
+**Coverage.** The DRC deck checked 84 rules and lists 63 skipped, 730
+unmodeled and 4 approximation disclosures (`whole_polygon_selection` and
+`non_complement_voltage_selection` on both MV tap-distance rules). It carries a
+Dualgate voltage-domain warning. The stream layers without rules are `0/0`,
+`21/10`, `34/10`, `36/10`, `42/10`, `63/63`, `81/10` and `204/10`. ERC ran
+with `--findings-only`, so antennas are not graded here. It lists `21/10`,
+`63/63` and `204/10` without a layer declaration.
+
+**Substrate assertions.** `prepare-physical.py` derives the substrate boxes
+from the replayed launch2 GDS and checks that each lies inside drawn LVPWELL
+(`204/0`). The [launch2 supply spec](requests/erc-9t-388-launch2.spec.json)
+comes out identical to the control's. The 15 boxes leave no Comp area outside
+n-well uncovered (`uncovered_tap_area_um2: 0`); 0.591214 of the top-cell extent
+lies outside them.
+
+**Supply-cut control.** The cut is the control's: the ten Via1 cuts at each of
+the three feeds (x = 33.04, 77.84 and 122.64 µm) of the first Metal1 VDD rail
+at y = 10.08 µm. With the same LVS reference and power expectations, 67 cell
+VDD pins reach the unnamed net `$80` instead of VDD. Signal LVS still reports
+`match`; `power_connectivity` reports `mismatch` with one
+`power.unexpected_pin_net` finding.
+[Control report](reports/9t-388-launch2/physical/cut-vdd.lvs.json.gz) · [LVS request](requests/lvs-9t-388-launch2.request.json)
+
+To replay the route and its checks from the checkout root, use a fresh scratch
+tree. The reports are written under
+`$tree/measurements/item5-stepb/reports/9t-388-launch2/physical/`.
+
+```bash
+tree=$(mktemp -d)
+measurements/item5-stepa/run.sh --stepb "$tree" par 9t-388-launch2
+measurements/item5-stepb/run-physical.sh "$tree" 9t-388-launch2
 ```
 
 ## Reproduction
