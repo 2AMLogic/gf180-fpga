@@ -9,12 +9,16 @@
     "'negative_control' swaps DUT sources for a deliberately broken copy kept outside common/",
     "and rtl/stepa/; that run must FAIL at simulation:",
     "  - the stamped UNPIPELINED composition under the two-stage module name (every run: the",
-    "    adapted tests must fail on the tile the streams were mapped for);",
+    "    adapted tests must fail on the tile the streams were mapped for). A port-only adapter",
+    "    instantiates rtl/common/rtl/logic_tile_routed.v, which those runs list as a source and",
+    "    their good legs leave unused ('-s' keeps the bench the only simulation root);",
     "  - the two-stage tile with bel_en left one cycle early (the regbel runs: their back-to-back",
     "    check changes EN between consecutive cycles)."
   ],
   "iverilog_args": [
-    "-g2012"
+    "-g2012",
+    "-s",
+    "tb_logic_tile_2stage_bitstream"
   ],
   "runs": [
     {
@@ -24,7 +28,8 @@
       "sources": [
         "rtl/stepa/logic_tile_routed_2stage.v",
         "rtl/common/rtl/logic_tile_switch_matrix.v",
-        "rtl/stepa/lut4_slice_reg.v"
+        "rtl/stepa/lut4_slice_reg.v",
+        "rtl/common/rtl/logic_tile_routed.v"
       ],
       "plusargs": [
         "+bin=verification/common/bitstream/corpus/{case}.bin",
@@ -44,7 +49,8 @@
       "sources": [
         "rtl/stepa/logic_tile_routed_2stage.v",
         "rtl/common/rtl/logic_tile_switch_matrix.v",
-        "rtl/stepa/lut4_slice_reg.v"
+        "rtl/stepa/lut4_slice_reg.v",
+        "rtl/common/rtl/logic_tile_routed.v"
       ],
       "plusargs": [
         "+bin=verification/common/bitstream/top_io.bin",
@@ -64,7 +70,8 @@
       "sources": [
         "rtl/stepa/logic_tile_routed_2stage.v",
         "rtl/common/rtl/logic_tile_switch_matrix.v",
-        "rtl/stepa/lut4_slice_reg.v"
+        "rtl/stepa/lut4_slice_reg.v",
+        "rtl/common/rtl/logic_tile_routed.v"
       ],
       "plusargs": [
         "+bin=verification/common/bitstream/top_reg.bin",

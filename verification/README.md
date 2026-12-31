@@ -183,7 +183,8 @@ loopbacks at 0 before any check and between perturbations.
 `stepa/benches.json` is its table: the 15 corpus cases, `top_io` and
 `top_reg`, and the four `regbel` cases a second time under the second control.
 Every run's negative control is the stamped unpipelined composition under the
-two-stage module name (`stepa/negative_control/unpipelined_as_2stage.v`); the
+two-stage module name (`stepa/negative_control/unpipelined_as_2stage.v`, a port-only adapter around
+`rtl/common/rtl/logic_tile_routed.v`); the
 `regbel` runs repeat with the tile whose `bel_en` reaches the output register
 one cycle early (`stepa/negative_control/logic_tile_routed_2stage_en_early.v`),
 which the back-to-back check catches. All of them must fail at simulation.
