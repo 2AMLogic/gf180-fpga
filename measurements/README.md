@@ -407,6 +407,99 @@ ports. The slacks are −0.341 ns on `s_out[2]`, −0.29 ns on `w_out[2]`
 and −0.23 ns on `e_out[2]`. These ports leave the ADR-0007 §2.2 gate
 unmet. Step B was skipped. [Repair settings and per-stage timing](item5-stepa/summary.md#repair-attempts-of-the-output-stage-issue-373)
 
+## item7-stepb/ — SDF-annotated benches on the 9t-388-launch2 tile (issue #400)
+
+An evaluation of the routed three-stage Step B tile (ADR-0007 §3 item 4) at
+`ss_125C_1v62`, the corner with the smallest extracted setup slack. It adopts
+nothing: the tile, characterization and `manifests/` grades are unchanged.
+klt `0.10.14` (the pin), OpenROAD `26Q3-1510-g6cb3f2b704`, Icarus 13.0,
+gf180mcuD 9-track library at open_pdks `f6eeac7…`, 2026-12-31.
+[STA request](item7-stepb/sta.request.json) ·
+[STA report](item7-stepb/sta.report.json) ·
+[archived SDF](item7-stepb/logic_tile_routed_3stage.ss_125C_1v62.sdf.gz) ·
+[input hashes](item7-stepb/inputs.sha256) ·
+[annotation gate](item7-stepb/annotation-check.json) ·
+[per-case record](item7-stepb/run.json) ·
+[timed klt reports](item7-stepb/reports/)
+
+STA (ideal `clk` at 20 ns, I/O delays 0, no false paths) reports `+1.94974 ns`
+worst setup and `+0.34364 ns` worst hold slack, as in the Step B sweep.
+
+### Observed outcomes
+
+| Leg (21 cases) | DUT | Result |
+| --- | --- | --- |
+| timed | routed netlist with SDF | **21 fail**, 0 pass |
+| zero-delay control | the same routed netlist, no SDF | 21 pass |
+| negative control | RTL with the table's substitutions, no SDF | 21 fail behaviorally |
+
+For example, `stepb_top_io` passes all 9,735 checks at zero delay and fails
+464 of them with SDF. Each timed baseline (unperturbed configuration) already
+has failures, so the timed verdicts' "0 perturbations survived" says nothing
+about mutation sensitivity.
+
+**These failures are not a violation of the STA constraint, and they do not
+show that the tile works at 20 ns.** The shared bench
+(`verification/stepa/tb_logic_tile_2stage_bitstream.v`, unchanged) clocks with
+5 ns half-pulses, a **10 ns period**, half the constrained 20 ns. It also
+changes the pads and raises the first capturing edge **1 ns later**, while the
+STA run gives an input a full 20 ns period (zero input delay). Its `#1` and
+10 ns-period sampling are what these verdicts measure. No bench at a 20 ns
+sampling interval was run.
+
+### Annotation status
+
+Net annotation in STA is complete: 504 of 504 nets carry capacitance, 193 SPEF
+ports equal the DEF pins, 504 of 504 design nets annotated, no reader warning,
+no partially annotated driver. The strict
+`check_spef_annotation.py --report` **fails** (exit 1) on seven unannotated /
+floating drivers, `clkload0/ZN` … `clkload6/ZN`.
+[`gate.py`](item7-stepb/gate.py) accepts those seven only, after checking that
+neither the DEF nor the routed netlist connects a net to them.
+
+SDF annotation in Icarus is **partial** in all 21 timed runs (101 instances
+renamed, no conditional-path wrappers). Identical counts per run:
+
+| `environment.sdf.dropped` kind | Entries | Effect |
+| --- | --- | --- |
+| `iopath_cond_expression` | 3,912 | conditional IOPATHs removed; the arc keeps its unconditional delay |
+| `iopath_cond_unsupported` | 64 | conditional IOPATHs not applied; same fallback |
+| `iopath_ifnone_edge_modpath` | 32 | edge-sensitive `ifnone` arcs (`mux2_1` S→Z) simulate with **no** cell delay |
+| `timingcheck` | 60 | TIMINGCHECK sections dropped; no setup/hold check in simulation |
+| `zero_delay_bus_port_source_interconnect` | 366 | zero-delay interconnects removed |
+| `zero_delay_internal_bus_net_interconnect` | 155 | zero-delay interconnects removed |
+
+The run selects `typ`, the middle member of each SDF triple.
+
+### Replay
+
+From the repository root, with the PDK in `flow/pdk.json` and Icarus 13.0, into
+a directory that does not exist yet (about ten minutes, serial):
+
+```bash
+scratch=$(mktemp -d)
+measurements/item7-stepb/run.sh "$scratch/replay"; echo $?
+```
+
+Before simulating, `run.sh` checks `inputs.sha256`, the DEF and netlist hashes
+in the #397 `physical/replay.json`, and the uncompressed SDF against the STA
+report's `content_hash`, then runs the annotation gate. Read the exit status:
+
+| Exit | Meaning |
+| --- | --- |
+| 3 | **recorded timed failures**: every leg returned a verdict, controls behaved, verdicts and annotation counts equal `run.json` |
+| 0 | every timed case passed (with the committed `run.json` present this cannot happen; it would differ from the record) |
+| 2 | **replay error**: modified input or SDF, gate failure, build error, timeout or other missing verdict, a misbehaving control, or a difference from `run.json` |
+
+A modified input or SDF stops at verification
+(`python3 -I measurements/item7-stepb/replay.py verify`), and CI's
+`stepb-tile` job runs `python3 -I -m unittest discover -s
+measurements/item7-stepb` to check that and the gate's rejections.
+
+To re-emit the SDF, run `klt sta measurements/item7-stepb/sta.request.json`
+with the pinned klt and PDK; OpenSTA stamps a `DATE` header, so the archive,
+not a re-emission, is the hash of record.
+
 ## item7-fullspef/ — item 7 replayed with every net annotated (issue #351)
 
 Same stream, netlist, benches, corner and 20 ns constraint as `item7/`; the

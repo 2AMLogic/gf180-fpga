@@ -227,6 +227,8 @@ jobs:
         run: python3 -I -m unittest discover -s measurements/item5-stepb
       - name: Verify hold-repair and mid-LUT timing evidence
         run: python3 -I measurements/item5-stepb/summarize.py --check
+      - name: Step B SDF-annotated bitstream evidence
+        run: python3 -I -m unittest discover -s measurements/item7-stepb
 
   blinky:
     # Issue #144: the documented one-command blinky demo (./flow/blinky.sh,
