@@ -8,6 +8,15 @@ Chronological record of merged PRs and closed issues (maintained by the Guide ro
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #401**: measurements: SDF-annotated Step B benches on the 9t-388-launch2 tile at ss_125C_1v62
+- **PR #399**: verification: use the stamped tile in the Step A latency control
+- **PR #398**: Add physical checks for the 9t-388-launch2 route that closed 20 ns
+- **Issue #400** (closed): Run the SDF-annotated bitstream benches on the 9t-388-launch2 tile at ss_125C_1v62
+- **Issue #391** (closed): Use the stamped tile directly in the Step A latency control
+- **Issue #397** (closed): Run DRC, LVS, tap-distance and supply ERC on the 9t-388-launch2 route that closed 20 ns
+
 ### 2026-12-29
 
 - **PR #394**: Test the 2x2 fabric of three-stage tiles against a cycle-accurate model
