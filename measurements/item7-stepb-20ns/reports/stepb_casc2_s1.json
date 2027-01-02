@@ -1,0 +1,655 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "logic_tile_routed_3stage",
+  "testbench": "tb_logic_tile_3stage_bitstream",
+  "status": "fail",
+  "test_count": 1,
+  "passed_count": 0,
+  "failed_count": 1,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "tb_logic_tile_3stage_bitstream",
+      "status": "failed",
+      "sim_time_ns": null,
+      "real_time_s": null,
+      "error_type": "VerilogBenchFailure",
+      "error_message": "fail_marker 'FAIL' found in the transcript"
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": null,
+    "results_xml": {
+      "path": null,
+      "scope": "absent",
+      "sha256": null
+    },
+    "test_log": {
+      "path": null,
+      "scope": "external",
+      "sha256": "sha256:52824127cf1788cc6dd8c6a7d31f4d603a3ed62faed7a8a8e50e583dca2974d1"
+    },
+    "build_log": {
+      "path": null,
+      "scope": "external",
+      "sha256": "sha256:ec5dd5030985c63b55c666881a5868b5abf1282189bd12ee153f548635930c05"
+    },
+    "random_seed": null,
+    "source_defines": [],
+    "parameters": {},
+    "plusargs": [
+      "+bin=verification/common/bitstream/corpus/casc2_s1.bin",
+      "+map=verification/common/bitstream/logic4_configmem.map",
+      "+wiring=verification/common/bitstream/corpus/casc2_s1.wiring",
+      "+design=casc2",
+      "+mutate",
+      "+clk_half_ns=10",
+      "+launch_ns=0.1",
+      "+sample_ns=0.1"
+    ],
+    "initial_state": null,
+    "sdf": {
+      "file": {
+        "path": null,
+        "scope": "external",
+        "sha256": "sha256:da85c7404c402e326eadbe3919607f1011fa05f9efd736bf76f8fd5b8df8c358"
+      },
+      "corner": "typ",
+      "entries": "all",
+      "annotated": true,
+      "partial": true,
+      "dropped": {
+        "iopath_cond_expression": {
+          "count": 3912,
+          "reason": "Icarus Verilog's SDF parser accepts only a bare signal or a simple equality as a conditional-path condition; an operator expression (e.g. '(COND ~CLK&~D&SETN (IOPATH ...))', OpenSTA's write_sdf shape for state-dependent arcs) is 'Invalid/malformed COND' and aborts the whole annotation. Those COND-wrapped IOPATH entries were removed before annotation and counted here, and 'arcs' names every affected cell arc. The cell's unconditional arcs are kept, but the state-dependent delay detail of the dropped arcs is NOT represented in this run. A dropped arc with no unconditional IOPATH on the same from/to in the same cell would run with no delay, so the run is refused before the build (issue #9513) and a refusal's 'count' and 'arcs' cover only those arcs. Simple 'COND D' / 'COND D==1'b1' and CONDELSE entries stay in the SDF, counted as 'iopath_cond_unsupported'",
+          "arcs": [
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__aoi211_1",
+              "from": "B",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__aoi211_1",
+              "from": "C",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__aoi21_1",
+              "from": "B",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__aoi22_1",
+              "from": "A1",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__aoi22_1",
+              "from": "A2",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__aoi22_1",
+              "from": "B1",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__aoi22_1",
+              "from": "B2",
+              "to": "ZN"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_1",
+              "from": "I0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_1",
+              "from": "I1",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_1",
+              "from": "I2",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_1",
+              "from": "I3",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_1",
+              "from": "S0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_1",
+              "from": "S1",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_2",
+              "from": "I0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_2",
+              "from": "I1",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_2",
+              "from": "I2",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_2",
+              "from": "I3",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_2",
+              "from": "S0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux4_2",
+              "from": "S1",
+              "to": "Z"
+            }
+          ]
+        },
+        "iopath_cond_unsupported": {
+          "count": 64,
+          "reason": "Icarus Verilog applies no COND-wrapped IOPATH entry. A simple condition (e.g. '(COND D (IOPATH ...))' or '(COND D==1'b1 ...)') and CONDELSE parse, but the simulator discards the entry unannotated ('COND not supported.' / 'CONDELSE not supported.', printed only under 'vvp -sdf-warn', which this run passes). Those entries were left in the SDF and counted here, and 'arcs' names every affected cell arc. Each listed arc still carries the delay of the unconditional IOPATH on the same from/to in the same cell, because an arc with none is refused before the build (issue #9513); only the state-dependent delay detail of the conditional entries is not represented in this run",
+          "arcs": [
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux2_1",
+              "from": "I0",
+              "to": "Z"
+            },
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux2_1",
+              "from": "I1",
+              "to": "Z"
+            }
+          ]
+        },
+        "iopath_ifnone_edge_modpath": {
+          "count": 32,
+          "reason": "The cell's own Verilog model declares this arc only through 'ifnone' edge-sensitive module paths (e.g. 'ifnone (posedge A1 => (Z:A1))', the shape gf180mcu models give XOR/XNOR inputs and MUX selects), which Icarus Verilog does not support: it discards every such path at elaboration ('sorry: ifnone with an edge-sensitive path is not supported'), so no IOPATH entry -- unqualified or edge-qualified -- can match it ('Unable to match ModPath'). Those IOPATH entries were removed before annotation and counted here, and 'arcs' names every affected cell arc. Removing them cannot change simulated timing relative to annotating them, but the listed arcs simulate with NO module-path delay at all (neither the SDF's nor the model's placeholder): their characterised cell delay is not represented in this run. An IOPATH that fails to match any other arc is left in place and still fails loudly",
+          "arcs": [
+            {
+              "celltype": "gf180mcu_fd_sc_mcu9t5v0__mux2_1",
+              "from": "S",
+              "to": "Z"
+            }
+          ]
+        },
+        "timingcheck": {
+          "count": 60,
+          "reason": "Icarus Verilog implements SDF delay annotation (IOPATH/INTERCONNECT) but not SDF TIMINGCHECK -- every TIMINGCHECK section in the SDF is dropped, so $setup/$hold/$width checks run against the cell library's own placeholder timing, not the characterised limits in the SDF"
+        },
+        "zero_delay_bus_port_source_interconnect": {
+          "count": 366,
+          "reason": "Icarus Verilog can fail to insert an intermodpath for an INTERCONNECT entry whose source is a bit-selected top-level input port -- such an entry fails with 'Could not find intermodpath!'. Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same source is left in place and still fails loudly"
+        },
+        "zero_delay_internal_bus_net_interconnect": {
+          "count": 155,
+          "reason": "Icarus Verilog fails to insert an intermodpath for EVERY INTERCONNECT entry that runs across a bit-select of an internal wire -- both endpoints are ordinary instance pins, and the entry's text is byte-identical to an entry on a scalar net that annotates cleanly, so the decision is made from the netlist the run already compiles (measured live on Icarus 13.0, issue #6075: 0-of-N entries applied at any fanout, unlike a top-level port bit's last-declared-survivor rule). Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same net is left in place and still fails loudly"
+        }
+      },
+      "renamed": [
+        {
+          "from": "g_slice[0].u_mid/_04_",
+          "to": "g_slice_0__u_mid__04_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_05_",
+          "to": "g_slice_0__u_mid__05_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_06_",
+          "to": "g_slice_0__u_mid__06_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_07_",
+          "to": "g_slice_0__u_mid__07_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_08_",
+          "to": "g_slice_0__u_mid__08_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_09_",
+          "to": "g_slice_0__u_mid__09_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_10_",
+          "to": "g_slice_0__u_mid__10_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_11_",
+          "to": "g_slice_0__u_mid__11_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_12_",
+          "to": "g_slice_0__u_mid__12_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_13_",
+          "to": "g_slice_0__u_mid__13_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_14_",
+          "to": "g_slice_0__u_mid__14_"
+        },
+        {
+          "from": "g_slice[0].u_mid/_15_",
+          "to": "g_slice_0__u_mid__15_"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold52",
+          "to": "g_slice_0__u_mid_hold52"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold53",
+          "to": "g_slice_0__u_mid_hold53"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold54",
+          "to": "g_slice_0__u_mid_hold54"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold55",
+          "to": "g_slice_0__u_mid_hold55"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold56",
+          "to": "g_slice_0__u_mid_hold56"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold57",
+          "to": "g_slice_0__u_mid_hold57"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold66",
+          "to": "g_slice_0__u_mid_hold66"
+        },
+        {
+          "from": "g_slice[0].u_mid/hold67",
+          "to": "g_slice_0__u_mid_hold67"
+        },
+        {
+          "from": "g_slice[0].u_output/_4_",
+          "to": "g_slice_0__u_output__4_"
+        },
+        {
+          "from": "g_slice[0].u_output/_5_",
+          "to": "g_slice_0__u_output__5_"
+        },
+        {
+          "from": "g_slice[0].u_output/_6_",
+          "to": "g_slice_0__u_output__6_"
+        },
+        {
+          "from": "g_slice[0].u_output/_7_",
+          "to": "g_slice_0__u_output__7_"
+        },
+        {
+          "from": "g_slice[0].u_output/_8_",
+          "to": "g_slice_0__u_output__8_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_04_",
+          "to": "g_slice_1__u_mid__04_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_05_",
+          "to": "g_slice_1__u_mid__05_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_06_",
+          "to": "g_slice_1__u_mid__06_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_07_",
+          "to": "g_slice_1__u_mid__07_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_08_",
+          "to": "g_slice_1__u_mid__08_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_09_",
+          "to": "g_slice_1__u_mid__09_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_10_",
+          "to": "g_slice_1__u_mid__10_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_11_",
+          "to": "g_slice_1__u_mid__11_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_12_",
+          "to": "g_slice_1__u_mid__12_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_13_",
+          "to": "g_slice_1__u_mid__13_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_14_",
+          "to": "g_slice_1__u_mid__14_"
+        },
+        {
+          "from": "g_slice[1].u_mid/_15_",
+          "to": "g_slice_1__u_mid__15_"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold58",
+          "to": "g_slice_1__u_mid_hold58"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold59",
+          "to": "g_slice_1__u_mid_hold59"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold60",
+          "to": "g_slice_1__u_mid_hold60"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold61",
+          "to": "g_slice_1__u_mid_hold61"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold74",
+          "to": "g_slice_1__u_mid_hold74"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold75",
+          "to": "g_slice_1__u_mid_hold75"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold76",
+          "to": "g_slice_1__u_mid_hold76"
+        },
+        {
+          "from": "g_slice[1].u_mid/hold77",
+          "to": "g_slice_1__u_mid_hold77"
+        },
+        {
+          "from": "g_slice[1].u_output/_4_",
+          "to": "g_slice_1__u_output__4_"
+        },
+        {
+          "from": "g_slice[1].u_output/_5_",
+          "to": "g_slice_1__u_output__5_"
+        },
+        {
+          "from": "g_slice[1].u_output/_6_",
+          "to": "g_slice_1__u_output__6_"
+        },
+        {
+          "from": "g_slice[1].u_output/_7_",
+          "to": "g_slice_1__u_output__7_"
+        },
+        {
+          "from": "g_slice[1].u_output/_8_",
+          "to": "g_slice_1__u_output__8_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_04_",
+          "to": "g_slice_2__u_mid__04_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_05_",
+          "to": "g_slice_2__u_mid__05_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_06_",
+          "to": "g_slice_2__u_mid__06_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_07_",
+          "to": "g_slice_2__u_mid__07_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_08_",
+          "to": "g_slice_2__u_mid__08_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_09_",
+          "to": "g_slice_2__u_mid__09_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_10_",
+          "to": "g_slice_2__u_mid__10_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_11_",
+          "to": "g_slice_2__u_mid__11_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_12_",
+          "to": "g_slice_2__u_mid__12_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_13_",
+          "to": "g_slice_2__u_mid__13_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_14_",
+          "to": "g_slice_2__u_mid__14_"
+        },
+        {
+          "from": "g_slice[2].u_mid/_15_",
+          "to": "g_slice_2__u_mid__15_"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold64",
+          "to": "g_slice_2__u_mid_hold64"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold65",
+          "to": "g_slice_2__u_mid_hold65"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold68",
+          "to": "g_slice_2__u_mid_hold68"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold69",
+          "to": "g_slice_2__u_mid_hold69"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold78",
+          "to": "g_slice_2__u_mid_hold78"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold79",
+          "to": "g_slice_2__u_mid_hold79"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold81",
+          "to": "g_slice_2__u_mid_hold81"
+        },
+        {
+          "from": "g_slice[2].u_mid/hold82",
+          "to": "g_slice_2__u_mid_hold82"
+        },
+        {
+          "from": "g_slice[2].u_output/_4_",
+          "to": "g_slice_2__u_output__4_"
+        },
+        {
+          "from": "g_slice[2].u_output/_5_",
+          "to": "g_slice_2__u_output__5_"
+        },
+        {
+          "from": "g_slice[2].u_output/_6_",
+          "to": "g_slice_2__u_output__6_"
+        },
+        {
+          "from": "g_slice[2].u_output/_7_",
+          "to": "g_slice_2__u_output__7_"
+        },
+        {
+          "from": "g_slice[2].u_output/_8_",
+          "to": "g_slice_2__u_output__8_"
+        },
+        {
+          "from": "g_slice[2].u_output/rebuffer11",
+          "to": "g_slice_2__u_output_rebuffer11"
+        },
+        {
+          "from": "g_slice[3].u_mid/_04_",
+          "to": "g_slice_3__u_mid__04_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_05_",
+          "to": "g_slice_3__u_mid__05_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_06_",
+          "to": "g_slice_3__u_mid__06_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_07_",
+          "to": "g_slice_3__u_mid__07_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_08_",
+          "to": "g_slice_3__u_mid__08_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_09_",
+          "to": "g_slice_3__u_mid__09_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_10_",
+          "to": "g_slice_3__u_mid__10_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_11_",
+          "to": "g_slice_3__u_mid__11_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_12_",
+          "to": "g_slice_3__u_mid__12_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_13_",
+          "to": "g_slice_3__u_mid__13_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_14_",
+          "to": "g_slice_3__u_mid__14_"
+        },
+        {
+          "from": "g_slice[3].u_mid/_15_",
+          "to": "g_slice_3__u_mid__15_"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold62",
+          "to": "g_slice_3__u_mid_hold62"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold63",
+          "to": "g_slice_3__u_mid_hold63"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold70",
+          "to": "g_slice_3__u_mid_hold70"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold71",
+          "to": "g_slice_3__u_mid_hold71"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold72",
+          "to": "g_slice_3__u_mid_hold72"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold73",
+          "to": "g_slice_3__u_mid_hold73"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold83",
+          "to": "g_slice_3__u_mid_hold83"
+        },
+        {
+          "from": "g_slice[3].u_mid/hold84",
+          "to": "g_slice_3__u_mid_hold84"
+        },
+        {
+          "from": "g_slice[3].u_output/_4_",
+          "to": "g_slice_3__u_output__4_"
+        },
+        {
+          "from": "g_slice[3].u_output/_5_",
+          "to": "g_slice_3__u_output__5_"
+        },
+        {
+          "from": "g_slice[3].u_output/_6_",
+          "to": "g_slice_3__u_output__6_"
+        },
+        {
+          "from": "g_slice[3].u_output/_7_",
+          "to": "g_slice_3__u_output__7_"
+        },
+        {
+          "from": "g_slice[3].u_output/_8_",
+          "to": "g_slice_3__u_output__8_"
+        }
+      ],
+      "timescale": "1ns",
+      "time_unit": "1ns"
+    },
+    "sources": [
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "5fe849706cb8e79d471f60ccd5b71a44d5ba59548b5b6d6737ca981c3c7172ce"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "fc47cb4d4e50feb06847eba4bb1d67bec09a648fe2ab7aeab30248cb75d3609c"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "7dc2d6578c3580b0716c6a883a1b33c6cc7172f29c74ac1b148b0b20f981fe16"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.14",
+    "klt_git_commit": "06e558f074904665748c3c4c62f544a0a5dba083",
+    "klt_reinstall_spec": "klayout-tools==0.10.14",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:3c49d471fc7caec972331aa111eeb11e152f753b0b3df8e22ee0c4cf7c97e4a0"
+    },
+    "request_sha256": "2e320d77241fb78021f77f9db0417a88646e64c728e2f078de189e21f62df3e0",
+    "sdf_sha256": "da85c7404c402e326eadbe3919607f1011fa05f9efd736bf76f8fd5b8df8c358"
+  }
+}

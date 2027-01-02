@@ -191,6 +191,12 @@ which the back-to-back check catches. All of them must fail at simulation.
 `stepa/records/` holds the committed evidence (runner verdict and transcript);
 CI runs the table in the `stepa-tile` job of `verification.yml`. No PDK.
 
+`stepb/tb_logic_tile_bitstream_timed.v` is a copy of this bench whose clock
+period, input launch and output sample times are plusargs, used by
+`measurements/item7-stepb-20ns/`. `stepb/test_timed_bench.py` checks in CI that
+its defaults reproduce this bench's transcript and port waveforms, and reads the
+20 ns mode's edge, launch and sample times from a VCD.
+
 ## RTL lint
 
 `lint_rtl.sh [dir]` runs `verilator --lint-only -Wall` over every `.v`/`.sv`
