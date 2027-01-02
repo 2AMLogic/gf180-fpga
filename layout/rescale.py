@@ -25,6 +25,7 @@ Prints a JSON proof and exits 0 when the two streams are the same layout in
 micrometres, 1 otherwise. Reads only; writes nothing.
 """
 import hashlib
+from itertools import islice
 import json
 import sys
 
@@ -122,6 +123,11 @@ def layer_map(lay):
     return {(lay.get_info(li).layer, lay.get_info(li).datatype): li for li in lay.layer_indexes()}
 
 
+def only_in(left, right):
+    """The first three entries of left that right lacks."""
+    return list(islice((x for x in left if x not in right), 3))
+
+
 def verify(finer_path, coarser_path):
     fine, coarse = pya.Layout(), pya.Layout()
     fine.read(finer_path)
@@ -135,9 +141,9 @@ def verify(finer_path, coarser_path):
         for name in sorted(set(a) | set(b)):
             for part in ("shapes", "instances", "properties"):
                 if a.get(name, {}).get(part) != b.get(name, {}).get(part):
-                    only_a = [x for x in a.get(name, {}).get(part, []) if x not in b.get(name, {}).get(part, [])]
-                    only_b = [x for x in b.get(name, {}).get(part, []) if x not in a.get(name, {}).get(part, [])]
-                    sys.exit(f"ERROR: {part} of cell '{name}' differ: only in finer {only_a[:3]}, only in coarser {only_b[:3]}")
+                    in_a, in_b = a.get(name, {}).get(part, []), b.get(name, {}).get(part, [])
+                    only_a, only_b = only_in(in_a, in_b), only_in(in_b, in_a)
+                    sys.exit(f"ERROR: {part} of cell '{name}' differ: only in finer {only_a}, only in coarser {only_b}")
         sys.exit("ERROR: streams differ")
     n_values = sum(count_values(v) for cell in a.values() for v in cell.values())
     kinds = {}
