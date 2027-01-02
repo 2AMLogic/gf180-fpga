@@ -1,0 +1,279 @@
+{
+  "simulated": {
+    "stepb_quad4_s1": {
+      "vector": "{f,e,d,c,b,a} = 000011",
+      "launch_edge_ns": 399.9,
+      "capture": "s_out[2], sampled 19.9 ns after the edge",
+      "first_mismatch": "mismatch: y = a^b^c^d @420000",
+      "baseline": "baseline: 3057 checks, 255 failures",
+      "simulated_arrival_ns": {
+        "clkbuf_0_clk/Z": 2.237,
+        "clkbuf_3_0__f_clk/Z": 4.638,
+        "g_slice[3].u_output/_8_/Q": 9.809,
+        "u_sm/place3/Z": 11.844,
+        "u_sm/_185_/Z": 16.131,
+        "u_sm/_188_/ZN": 18.957,
+        "u_sm/_191_/ZN": 20.069
+      }
+    },
+    "stepb_casc2_s1": {
+      "vector": "{f,e,d,c,b,a} = 010001",
+      "launch_edge_ns": 2599.9,
+      "capture": "_02_/D, captured by _02_/CLK of the next edge",
+      "first_mismatch": "mismatch: y = ((a^b^c^d)&e)^f @2680000",
+      "baseline": "baseline: 1521 checks, 160 failures",
+      "simulated_arrival_ns": {
+        "g_slice[2].u_output/_8_/CLK": 4.716,
+        "g_slice[2].u_output/_8_/Q": 9.749,
+        "u_sm/rebuffer4/Z": 11.623,
+        "u_sm/_213_/Z": 18.219,
+        "u_sm/_214_/ZN": 19.722,
+        "u_sm/_215_/ZN": 20.842,
+        "u_sm/_234_/I1": 20.942,
+        "u_sm/_234_/Z": 27.154,
+        "_02_/D": 29.343
+      },
+      "simulated_capture_clock_ns": 24.671
+    }
+  },
+  "baseline_mismatches": {
+    "stepb_quad4_s1": {
+      "y = a^b^c^d": 160,
+      "z = (a|b)&(c|d)": 95
+    },
+    "stepb_quad4_s2": {
+      "v = a ? b^c : d": 128,
+      "w = ab|cd": 95
+    },
+    "stepb_quad4_s3": {
+      "v = a ? b^c : d": 128,
+      "y = a^b^c^d": 160
+    },
+    "stepb_casc2_s1": {
+      "y = ((a^b^c^d)&e)^f": 160
+    },
+    "stepb_casc2_s2": {
+      "y = ((a^b^c^d)&e)^f": 80
+    },
+    "stepb_casc2_s3": {
+      "y = ((a^b^c^d)&e)^f": 120
+    },
+    "stepb_casc_fan_s1": {
+      "w = t|e": 32,
+      "y = t&e": 32,
+      "z = t^e": 32
+    },
+    "stepb_casc_fan_s2": {
+      "w = t|e": 32,
+      "y = t&e": 32,
+      "z = t^e": 64
+    },
+    "stepb_casc_fan_s3": {
+      "w = t|e": 32,
+      "y = t&e": 32,
+      "z = t^e": 32
+    },
+    "stepb_regcasc_s1": {
+      "established state": 256,
+      "q after the pipeline fills": 128,
+      "q holds until the clock edge": 256,
+      "random: q after the clocks": 54,
+      "random: q before the clocks": 27
+    },
+    "stepb_regcasc_s3": {
+      "established state": 256,
+      "q after the pipeline fills": 128,
+      "random: q after the clocks": 54,
+      "random: q before the clocks": 26
+    },
+    "stepb_regbel_a_s1": {},
+    "stepb_regbel_b_s1": {},
+    "stepb_regbel_c_s1": {
+      "back-to-back: q after edge": 318,
+      "back-to-back: q before edge": 317,
+      "established state": 85,
+      "q after the pipeline fills": 304,
+      "seq: reset beats enable and data": 8,
+      "seq: reset with en=0": 8
+    },
+    "stepb_regbel_d_s1": {
+      "back-to-back: q after edge": 318,
+      "back-to-back: q before edge": 317,
+      "established state": 85,
+      "q after the pipeline fills": 304,
+      "seq: reset beats enable and data": 8,
+      "seq: reset with en=0": 8
+    },
+    "stepb_top_io": {
+      "y = a^b^c^d": 40
+    },
+    "stepb_top_reg": {
+      "established state": 192,
+      "q after the pipeline fills": 64,
+      "random: q after the clocks": 181,
+      "seq: capture 1 (1^1^1)": 8,
+      "seq: capture after reset": 8
+    },
+    "stepb_regbel_a_s1_en_early": {},
+    "stepb_regbel_b_s1_en_early": {},
+    "stepb_regbel_c_s1_en_early": {
+      "back-to-back: q after edge": 318,
+      "back-to-back: q before edge": 317,
+      "established state": 85,
+      "q after the pipeline fills": 304,
+      "seq: reset beats enable and data": 8,
+      "seq: reset with en=0": 8
+    },
+    "stepb_regbel_d_s1_en_early": {
+      "back-to-back: q after edge": 318,
+      "back-to-back: q before edge": 317,
+      "established state": 85,
+      "q after the pipeline fills": 304,
+      "seq: reset beats enable and data": 8,
+      "seq: reset with en=0": 8
+    }
+  },
+  "sta": {
+    "ideal": {
+      "output": {
+        "arrival_ns": {
+          "g_slice[3].u_output/_8_/CLK": 0.0,
+          "g_slice[3].u_output/_8_/Q": 5.171,
+          "u_sm/place3/Z": 7.207,
+          "u_sm/_185_/Z": 11.494,
+          "u_sm/_188_/ZN": 14.321,
+          "u_sm/_191_/ZN": 15.551,
+          "s_out[2]": 15.551
+        },
+        "slack_ns": 4.449
+      },
+      "loop_out": {
+        "arrival_ns": {
+          "g_slice[2].u_output/_8_/CLK": 0.0,
+          "g_slice[2].u_output/_8_/Q": 5.033,
+          "u_sm/rebuffer4/Z": 6.906,
+          "u_sm/_213_/Z": 13.502,
+          "u_sm/_214_/ZN": 15.014,
+          "u_sm/_215_/ZN": 16.134,
+          "w_out[1]": 16.134
+        },
+        "slack_ns": 3.866
+      },
+      "loop_in": {
+        "arrival_ns": {
+          "e_in[2]": 0.0,
+          "u_sm/_234_/Z": 6.213,
+          "hold27/Z": 8.418,
+          "_02_/D": 8.418
+        },
+        "slack_ns": 9.75
+      },
+      "registers": {
+        "arrival_ns": {
+          "_08_/CLK": 0.0,
+          "_08_/Q": 6.436,
+          "g_slice[2].u_mid/_06_/Z": 13.811,
+          "g_slice[2].u_mid/hold82/Z": 16.187,
+          "g_slice[2].u_mid/_10_/D": 16.187
+        },
+        "slack_ns": 1.95
+      },
+      "all_outputs": {
+        "w_out[3]": 3.786,
+        "n_out[0]": 3.838,
+        "w_out[1]": 3.866,
+        "s_out[3]": 3.886,
+        "w_out[0]": 3.905,
+        "e_out[2]": 3.911,
+        "w_out[2]": 3.936,
+        "n_out[3]": 3.942,
+        "e_out[0]": 3.971,
+        "s_out[1]": 3.971,
+        "e_out[3]": 3.979,
+        "e_out[1]": 3.991,
+        "s_out[0]": 3.999,
+        "n_out[2]": 4.053,
+        "s_out[2]": 4.122,
+        "n_out[1]": 4.319
+      }
+    },
+    "propagated": {
+      "output": {
+        "arrival_ns": {
+          "clk": 0.0,
+          "clkbuf_0_clk/Z": 2.237,
+          "clkbuf_3_0__f_clk/Z": 4.638,
+          "g_slice[3].u_output/_8_/CLK": 4.638,
+          "g_slice[3].u_output/_8_/Q": 10.413,
+          "u_sm/place3/Z": 12.448,
+          "u_sm/_185_/Z": 16.735,
+          "u_sm/_188_/ZN": 19.562,
+          "u_sm/_191_/ZN": 20.792,
+          "s_out[2]": 20.792
+        },
+        "slack_ns": -0.792
+      },
+      "loop_out": {
+        "arrival_ns": {
+          "clk": 0.0,
+          "clkbuf_0_clk/Z": 2.237,
+          "clkbuf_3_1__f_clk/Z": 4.716,
+          "g_slice[2].u_output/_8_/CLK": 4.716,
+          "g_slice[2].u_output/_8_/Q": 10.402,
+          "u_sm/rebuffer4/Z": 12.276,
+          "u_sm/_213_/Z": 18.872,
+          "u_sm/_214_/ZN": 20.384,
+          "u_sm/_215_/ZN": 21.504,
+          "w_out[1]": 21.504
+        },
+        "slack_ns": -1.504
+      },
+      "loop_in": {
+        "arrival_ns": {
+          "e_in[2]": 0.0,
+          "u_sm/_234_/Z": 6.213,
+          "hold27/Z": 8.418,
+          "_02_/D": 8.418,
+          "clk": 20.0,
+          "clkbuf_0_clk/Z": 22.237,
+          "clkbuf_3_6__f_clk/Z": 24.671,
+          "_02_/CLK": 24.671
+        },
+        "slack_ns": 15.071
+      },
+      "registers": {
+        "arrival_ns": {
+          "clk": 20.0,
+          "clkbuf_0_clk/Z": 22.237,
+          "clkbuf_3_5__f_clk/Z": 4.642,
+          "_08_/CLK": 4.642,
+          "_08_/Q": 11.675,
+          "g_slice[2].u_mid/_06_/Z": 19.052,
+          "g_slice[2].u_mid/hold82/Z": 21.428,
+          "g_slice[2].u_mid/_10_/D": 21.428,
+          "clkbuf_3_3__f_clk/Z": 24.685,
+          "g_slice[2].u_mid/_10_/CLK": 24.685
+        },
+        "slack_ns": 2.057
+      },
+      "all_outputs": {
+        "w_out[3]": -1.583,
+        "n_out[0]": -1.532,
+        "w_out[1]": -1.504,
+        "s_out[3]": -1.483,
+        "w_out[0]": -1.465,
+        "e_out[2]": -1.458,
+        "w_out[2]": -1.433,
+        "n_out[3]": -1.428,
+        "e_out[0]": -1.399,
+        "s_out[1]": -1.398,
+        "e_out[3]": -1.39,
+        "e_out[1]": -1.379,
+        "s_out[0]": -1.37,
+        "s_out[2]": -1.248,
+        "n_out[2]": -1.243,
+        "n_out[1]": -1.051
+      }
+    }
+  }
+}

@@ -447,8 +447,8 @@ stretches those gaps: the back-to-back register test waits `#1` before every
 pulse, putting its edges **11 ns** apart, and some gaps are 12 ns. After a pad
 change it raises the next capturing edge **1 ns later**, while the STA run
 gives an input a full 20 ns period (zero input delay). This 1 ns input lead and
-these 10–12 ns edge intervals are what the verdicts measure. No bench at a
-20 ns sampling interval was run.
+these 10–12 ns edge intervals are what the verdicts measure. The same cases at
+a 20 ns interval are in [item7-stepb-20ns/](#item7-stepb-20ns--the-same-benches-at-stas-20-ns-timing-issue-407).
 
 ### Annotation status
 
@@ -503,6 +503,144 @@ measurements/item7-stepb` to check that and the gate's rejections.
 To re-emit the SDF, run `klt sta measurements/item7-stepb/sta.request.json`
 with the pinned klt and PDK; OpenSTA stamps a `DATE` header, so the archive,
 not a re-emission, is the hash of record.
+
+## item7-stepb-20ns/ — the same benches at STA's 20 ns timing (issue #407)
+
+The `item7-stepb/` evaluation repeated with stimulus timed like its STA
+constraint. Same tile, SDF, STA request, annotation gate, 21 cases and three
+legs; nothing is adopted and no constraint or grade changes. klt `0.10.14`,
+Icarus 13.0, OpenROAD `26Q3-1510-g6cb3f2b704`, 2027-01-02.
+[request](item7-stepb-20ns/request.json) ·
+[input hashes](item7-stepb-20ns/inputs.sha256) ·
+[annotation gate](item7-stepb-20ns/annotation-check.json) ·
+[per-case record](item7-stepb-20ns/run.json) ·
+[timed klt reports](item7-stepb-20ns/reports/) ·
+[failure localization](item7-stepb-20ns/localization.json)
+
+**Result: the tile does not pass at 20 ns in timed simulation.** 17 of 21 timed
+cases fail. The two failures traced below come from delays the +1.94974 ns STA
+result does not include: the clock network, and a loopback crossed within one
+clock.
+
+| Leg (21 cases) | DUT | Result |
+| --- | --- | --- |
+| timed | routed netlist with SDF | **17 fail**, 4 `incomplete_annotation` (bench passes, SDF partly dropped) |
+| zero-delay control | the same routed netlist, no SDF | 21 pass |
+| negative control | RTL with the table's substitutions, no SDF | 21 fail behaviorally |
+
+The four are `regbel_a_s1` and `regbel_b_s1`, each listed twice because the
+table repeats the `regbel` cases with a second negative control.
+
+Failures in the unperturbed configuration, out of the baseline checks:
+
+| Case | 10–12 ns edges (`item7-stepb/`) | 20 ns edges |
+| --- | --- | --- |
+| `quad4` s1 / s2 / s3 (3,057) | 1,769 / 1,676 / 1,802 | 255 / 223 / 288 |
+| `casc2` s1 / s2 / s3 (1,521) | 439 / 439 / 447 | 160 / 80 / 120 |
+| `casc_fan` s1 / s2 / s3 (2,545) | 558 / 525 / 912 | 96 / 128 / 96 |
+| `regcasc` s1 / s3 (11,201) | 4,267 / 3,541 | 721 / 464 |
+| `regbel` a / b / c / d (9,969) | 4,143 / 3,731 / 3,743 / 3,729 | **0 / 0** / 1,040 / 1,040 |
+| `top_io` (497) | 285 | 40 |
+| `top_reg` (4,209) | 1,358 | 453 |
+
+### Measured stimulus timing
+
+`verification/stepb/tb_logic_tile_bitstream_timed.v` is the shared bench with
+its timing as plusargs; the shared bench stays as #400 pinned it. The bench
+measures its own signals and the replay rejects any leg that differs. All 63
+legs measured:
+
+| Quantity | Value |
+| --- | --- |
+| rising edge to rising edge, every pair | 20.000 ns |
+| data, enable, reset, unused-track, `cfg` and loopback-flush changes after an edge | 0.100 ns |
+| those changes before the capturing edge, including the first vector at time 0 | 19.900 ns |
+| output comparison before the next edge | 0.100 ns |
+
+Each BEL still takes three clocks. Because inputs change only after an edge,
+that edge captures the previous settled inputs once more; the back-to-back
+register test still applies one vector per clock.
+
+### Where the failures come from
+
+[`localize.py`](item7-stepb-20ns/localize.py) dumps two failing vectors and reports the same paths from STA.
+
+**1. Register to output, `stepb_quad4_s1`.** Vector `000011` (`f…a`), first
+mismatch `y = a^b^c^d`. BEL D's register launches at the `clk` edge at
+399.9 ns; `s_out[2]` must fall before the comparison 19.9 ns later. Times in ns
+after that edge:
+
+| Pin | Simulated | STA, ideal clock (the graded run) | STA, propagated clock |
+| --- | --- | --- | --- |
+| `clkbuf_3_0__f_clk/Z` (leaf clock) | 4.638 | 0 | 4.638 |
+| `g_slice[3].u_output/_8_/Q` | 9.809 | 5.171 | 10.413 |
+| `u_sm/place3/Z` | 11.844 | 7.207 | 12.448 |
+| `u_sm/_185_/Z` | 16.131 | 11.494 | 16.735 |
+| `u_sm/_188_/ZN` | 18.957 | 14.321 | 19.562 |
+| `u_sm/_191_/ZN` = `s_out[2]` | **20.069** | **15.551** | **20.792** |
+| slack to the 20 ns edge | −0.069 | +4.449 | −0.792 |
+
+The data path agrees with the graded STA within 0.12 ns. The difference is the
+4.638 ns clock network: the pre-registered constraint uses an ideal clock, so
+STA starts the path at the register, while the SDF delays the clock to it.
+With `propagated_clock` as the only change to the constraints, klt reports
+**−1.58332 ns** worst setup slack, 16 setup violations (all 16 outputs, −1.05 to
+−1.58 ns) and +0.03019 ns worst hold slack
+([request](item7-stepb-20ns/sta-propagated.request.json),
+[report](item7-stepb-20ns/sta-propagated.report.json)). The
+worst register-to-register slack is positive in both modes (+1.95 ns ideal,
++2.06 ns propagated). This is a diagnostic at one corner, not a grade.
+
+**2. Loopback within one clock, `stepb_casc2_s1`.** Vector `010001`, first
+mismatch `y = ((a^b^c^d)&e)^f`. BEL C's output leaves on `w_out[1]` at
+20.842 ns, returns through the bench's 0.1 ns loopback on `e_in[2]`, and
+reaches `_02_/D` at **29.343 ns**. The next edge reaches `_02_/CLK` at
+24.671 ns, so BEL A captures the value one clock late. STA has no such path: it
+ends one at the output and starts another at the input, each with a full period.
+Its ideal-clock pieces (16.134 and 8.418 ns) already sum to 24.55 ns, so this
+path misses 20 ns without any clock network delay.
+
+The other failing cases were not traced individually. Their baseline mismatches
+are counted by check in `localization.json` (`baseline_mismatches`). No case
+fails a "before BEL capture" check, which is where a settled vector captured one
+edge early would show.
+
+### Annotation limits
+
+Annotation is partial, with the same counts in every timed run as in
+`item7-stepb/`: 3,912 `iopath_cond_expression`, 64 `iopath_cond_unsupported`,
+32 `iopath_ifnone_edge_modpath`, 60 `timingcheck`, 366
+`zero_delay_bus_port_source_interconnect`, 155
+`zero_delay_internal_bus_net_interconnect`; 101 instances renamed, `typ` triple.
+
+- The 32 `mux2_1` S→Z `ifnone` arcs have no cell delay. Neither traced path
+  uses one (`_185_` switches through `I1`), but other paths can look faster
+  than they are.
+- No setup or hold check runs, so a late arrival that still beats the clock edge
+  passes, and the four passing cases do not show setup or hold is met.
+- The SDF comes from the ideal-clock STA run, so its clock-to-Q delays assume an
+  ideal clock edge: 5.171 ns here against 5.775 ns with the clock propagated.
+  Simulation is optimistic by that 0.6 ns on this stage.
+
+### Replay
+
+```bash
+scratch=$(mktemp -d)
+measurements/item7-stepb-20ns/run.sh "$scratch/replay"; echo $?
+```
+
+About twelve minutes, serial. Exit **3**: the replay equals `run.json`, with
+timed failures or incomplete annotation and valid controls (this record).
+Exit 0: every timed case passes with complete annotation. Exit 2: replay error
+(modified input, gate failure, missing or repeated case, missing verdict, wrong
+stimulus timing, misbehaving control, or a difference from `run.json`).
+
+To repeat the localization on that output:
+
+```bash
+source flow/pdk-root.sh && pdk_init
+python3 -I measurements/item7-stepb-20ns/localize.py "$scratch/replay" "$scratch/localization.json"
+```
 
 ## item7-fullspef/ — item 7 replayed with every net annotated (issue #351)
 

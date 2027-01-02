@@ -1,0 +1,6401 @@
+{
+  "request": {
+    "issue": 407,
+    "table": "verification/stepb/benches.json",
+    "bench": "verification/stepb/tb_logic_tile_bitstream_timed.v",
+    "timing_plusargs": [
+      "+clk_half_ns=10",
+      "+launch_ns=0.1",
+      "+sample_ns=0.1"
+    ],
+    "expected_timing_ns": {
+      "edge_gap": 20.0,
+      "launch_after_edge": 0.1,
+      "launch_before_capture": 19.9,
+      "sample_after_edge": 19.9,
+      "sample_before_next_edge": 0.1
+    },
+    "sta_request": "measurements/item7-stepb/sta.request.json",
+    "sta_report": "measurements/item7-stepb/sta.report.json"
+  },
+  "bench_sha256": "sha256:5fe849706cb8e79d471f60ccd5b71a44d5ba59548b5b6d6737ca981c3c7172ce",
+  "corner": "ss_125C_1v62",
+  "sdf_sha256": "sha256:da85c7404c402e326eadbe3919607f1011fa05f9efd736bf76f8fd5b8df8c358",
+  "netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b",
+  "model_sha256": {
+    "primitives.v": "sha256:fc47cb4d4e50feb06847eba4bb1d67bec09a648fe2ab7aeab30248cb75d3609c",
+    "gf180mcu_fd_sc_mcu9t5v0.v": "sha256:7dc2d6578c3580b0716c6a883a1b33c6cc7172f29c74ac1b148b0b20f981fe16"
+  },
+  "klt": "klt 0.10.14",
+  "icarus": "Icarus Verilog version 13.0 (stable) (v13_0)",
+  "annotation_gate": true,
+  "cases": [
+    {
+      "id": "stepb_quad4_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/quad4_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/quad4_s1.wiring",
+        "+design=quad4",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 3057 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 0 failures; 48/48 perturbations detected, 4 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 3057 checks, 255 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 415 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_quad4_s1.json",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 3057 checks, 440 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 715 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_quad4_s2",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/quad4_s2.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/quad4_s2.wiring",
+        "+design=quad4",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 3057 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 0 failures; 48/48 perturbations detected, 4 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 3057 checks, 223 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 363 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_quad4_s2.json",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 3057 checks, 440 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 715 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_quad4_s3",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/quad4_s3.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/quad4_s3.wiring",
+        "+design=quad4",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 3057 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 0 failures; 48/48 perturbations detected, 4 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 3057 checks, 288 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 468 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_quad4_s3.json",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 3057 checks, 440 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[quad4] (114983 checks, 715 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 77305,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 19264,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 301,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 97,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 100,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 57189,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_casc2_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/casc2_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/casc2_s1.wiring",
+        "+design=casc2",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 1521 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 0 failures; 22/22 perturbations detected, 2 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 1521 checks, 160 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 260 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_casc2_s1.json",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 1521 checks, 8 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 13 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_casc2_s2",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/casc2_s2.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/casc2_s2.wiring",
+        "+design=casc2",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 1521 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 0 failures; 22/22 perturbations detected, 2 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 1521 checks, 80 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 130 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_casc2_s2.json",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 1521 checks, 8 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 13 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_casc2_s3",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/casc2_s3.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/casc2_s3.wiring",
+        "+design=casc2",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 1521 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 0 failures; 22/22 perturbations detected, 2 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 1521 checks, 120 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 195 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_casc2_s3.json",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 1521 checks, 8 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc2] (27551 checks, 13 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 65151,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 9280,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 145,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 45,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 48,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 27549,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_casc_fan_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/casc_fan_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/casc_fan_s1.wiring",
+        "+design=casc_fan",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 2545 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 0 failures; 50/50 perturbations detected, 4 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 2545 checks, 96 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 156 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_casc_fan_s1.json",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 2545 checks, 280 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 455 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_casc_fan_s2",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/casc_fan_s2.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/casc_fan_s2.wiring",
+        "+design=casc_fan",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 2545 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 0 failures; 50/50 perturbations detected, 4 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 2545 checks, 128 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 209 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_casc_fan_s2.json",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 2545 checks, 280 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 455 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_casc_fan_s3",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/casc_fan_s3.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/casc_fan_s3.wiring",
+        "+design=casc_fan",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 2545 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 0 failures; 50/50 perturbations detected, 4 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 2545 checks, 96 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 156 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_casc_fan_s3.json",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 2545 checks, 280 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[casc_fan] (99535 checks, 455 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 140639,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 20032,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 313,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 101,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 104,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 59469,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_regcasc_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regcasc_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regcasc_s1.wiring",
+        "+design=regcasc",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 11201 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regcasc] (295401 checks, 0 failures; 33/33 perturbations detected, 3 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 1209414,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 116940,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 60456,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 57209,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 211,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 67,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 70,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 295399,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 11201 checks, 721 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regcasc] (295401 checks, 1160 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regcasc_s1.json",
+        "timing": {
+          "edges": {
+            "n": 1209414,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 116940,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 60456,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 57209,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 211,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 67,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 70,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 295399,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 11201 checks, 512 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regcasc] (295401 checks, 832 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 1209414,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 116940,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 60456,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 57209,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 211,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 67,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 70,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 295399,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_regcasc_s3",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regcasc_s3.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regcasc_s3.wiring",
+        "+design=regcasc",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 11201 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regcasc] (295401 checks, 0 failures; 33/33 perturbations detected, 3 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 1209414,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 116940,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 60456,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 57209,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 211,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 67,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 70,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 295399,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 11201 checks, 464 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regcasc] (295401 checks, 750 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regcasc_s3.json",
+        "timing": {
+          "edges": {
+            "n": 1209414,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 116940,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 60456,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 57209,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 211,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 67,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 70,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 295399,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 11201 checks, 512 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regcasc] (295401 checks, 832 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 1209414,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 116940,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 60456,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 57209,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 211,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 67,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 70,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 295399,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_a_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_a_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_a_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (158243 checks, 0 failures; 19/19 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 171935,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 66773,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 35936,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 25503,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 127,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 39,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 42,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 120268,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 0,
+        "result": "incomplete_annotation",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (158243 checks, 0 failures; 19/19 perturbations detected, 1 reg_sel flips dropped by name)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_a_s1.json",
+        "timing": {
+          "edges": {
+            "n": 171935,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 66773,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 35936,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 25503,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 127,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 39,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 42,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 120268,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1664 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (158243 checks, 2763 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 171935,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 66773,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 35936,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 25503,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 127,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 39,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 42,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 120268,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_b_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_b_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_b_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 0,
+        "result": "incomplete_annotation",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_b_s1.json",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1664 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 2753 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_c_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_c_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_c_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1040 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 1711 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_c_s1.json",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1664 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 2753 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_d_s1",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_d_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_d_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1040 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 1711 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_d_s1.json",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1664 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 2753 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/stepa/logic_tile_routed_2stage.v",
+          "rtl/stepb/lut4_output.v": "rtl/stepa/lut4_slice_reg.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_2stage_as_3stage.v": "sha256:83a6fabf4b8c36bb314e1ae9ce59c40ea438053725500e4f59c41747715b9ab2",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/stepa/logic_tile_routed_2stage.v": "sha256:59fee5f01a0e8f9d100656c4c086cf3ca410e574425020ebfa3dde04e36dfd43",
+          "rtl/stepa/lut4_slice_reg.v": "sha256:75c77fbe9532665d9da5181d6d8ea64137ae2b0bd02d2bf54497f84cb6e39ba4"
+        }
+      }
+    },
+    {
+      "id": "stepb_top_io",
+      "plusargs": [
+        "+bin=verification/common/bitstream/top_io.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/top_io.wiring",
+        "+design=comb",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 497 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[comb] (9735 checks, 0 failures; 24/24 perturbations detected, 2 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 10177,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 2512,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 157,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 49,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 52,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 7221,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 497 checks, 40 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[comb] (9735 checks, 65 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_top_io.json",
+        "timing": {
+          "edges": {
+            "n": 10177,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 2512,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 157,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 49,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 52,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 7221,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 497 checks, 176 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[comb] (9735 checks, 286 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 10177,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 2512,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 1,
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 157,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 49,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 52,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 7221,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/common/rtl/logic_tile_routed.v",
+          "rtl/stepb/lut4_output.v": "rtl/common/rtl/lut4_slice.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_as_3stage.v": "sha256:097fb3f80daf1f31175b91b77fd215187df39191c7e54799bad7b24ad6181fed",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/common/rtl/logic_tile_routed.v": "sha256:6f5c0fee5e882ecff60851c8d9daf6a86486abab6eb0da3e82b45ff143670fd0",
+          "rtl/common/rtl/lut4_slice.v": "sha256:670559dfb7e57cb8b9b636a211187406e9c9f6e09a9b5ff2c044024030a7a4aa"
+        }
+      }
+    },
+    {
+      "id": "stepb_top_reg",
+      "plusargs": [
+        "+bin=verification/common/bitstream/top_reg.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/top_reg.wiring",
+        "+design=reg",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 4209 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[reg] (85739 checks, 0 failures; 25/25 perturbations detected, 2 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 268350,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 33082,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 19333,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 14983,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 163,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 51,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 54,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 85737,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 4209 checks, 453 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[reg] (85739 checks, 727 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_top_reg.json",
+        "timing": {
+          "edges": {
+            "n": 268350,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 33082,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 19333,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 14983,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 163,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 51,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 54,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 85737,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 4209 checks, 384 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[reg] (85739 checks, 624 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 268350,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 33082,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 19333,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 14983,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 163,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 51,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 54,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 85737,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "verification/stepb/negative_control/logic_tile_routed_as_3stage.v",
+          "rtl/stepb/lut4_middle.v": "rtl/common/rtl/logic_tile_routed.v",
+          "rtl/stepb/lut4_output.v": "rtl/common/rtl/lut4_slice.v"
+        },
+        "source_sha256": {
+          "verification/stepb/negative_control/logic_tile_routed_as_3stage.v": "sha256:097fb3f80daf1f31175b91b77fd215187df39191c7e54799bad7b24ad6181fed",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "rtl/common/rtl/logic_tile_routed.v": "sha256:6f5c0fee5e882ecff60851c8d9daf6a86486abab6eb0da3e82b45ff143670fd0",
+          "rtl/common/rtl/lut4_slice.v": "sha256:670559dfb7e57cb8b9b636a211187406e9c9f6e09a9b5ff2c044024030a7a4aa"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_a_s1_en_early",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_a_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_a_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (158243 checks, 0 failures; 19/19 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 171935,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 66773,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 35936,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 25503,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 127,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 39,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 42,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 120268,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 0,
+        "result": "incomplete_annotation",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (158243 checks, 0 failures; 19/19 perturbations detected, 1 reg_sel flips dropped by name)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_a_s1_en_early.json",
+        "timing": {
+          "edges": {
+            "n": 171935,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 66773,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 35936,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 25503,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 127,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 39,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 42,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 120268,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1414 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (158243 checks, 2378 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 171935,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 66773,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 35936,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 25503,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 127,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 39,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 42,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 120268,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/lut4_middle.v": "verification/stepb/negative_control/lut4_middle_en_early.v"
+        },
+        "source_sha256": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "sha256:85cee05f2ef640b3b1c8e987c4f18d9d6f5ac5c1a68b5294df108d035d087aff",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "verification/stepb/negative_control/lut4_middle_en_early.v": "sha256:1eb2dc1b7f90673b0ce98cb260826d98cf0315bc8c4a0794d44b1be1bed37a8e",
+          "rtl/stepb/lut4_output.v": "sha256:800f446e218216aa80734ad46de64c33f058659fa51ad89a426a478726e9b273"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_b_s1_en_early",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_b_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_b_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 0,
+        "result": "incomplete_annotation",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_b_s1_en_early.json",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1414 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 2316 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/lut4_middle.v": "verification/stepb/negative_control/lut4_middle_en_early.v"
+        },
+        "source_sha256": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "sha256:85cee05f2ef640b3b1c8e987c4f18d9d6f5ac5c1a68b5294df108d035d087aff",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "verification/stepb/negative_control/lut4_middle_en_early.v": "sha256:1eb2dc1b7f90673b0ce98cb260826d98cf0315bc8c4a0794d44b1be1bed37a8e",
+          "rtl/stepb/lut4_output.v": "sha256:800f446e218216aa80734ad46de64c33f058659fa51ad89a426a478726e9b273"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_c_s1_en_early",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_c_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_c_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1040 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 1711 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_c_s1_en_early.json",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1414 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 2316 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/lut4_middle.v": "verification/stepb/negative_control/lut4_middle_en_early.v"
+        },
+        "source_sha256": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "sha256:85cee05f2ef640b3b1c8e987c4f18d9d6f5ac5c1a68b5294df108d035d087aff",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "verification/stepb/negative_control/lut4_middle_en_early.v": "sha256:1eb2dc1b7f90673b0ce98cb260826d98cf0315bc8c4a0794d44b1be1bed37a8e",
+          "rtl/stepb/lut4_output.v": "sha256:800f446e218216aa80734ad46de64c33f058659fa51ad89a426a478726e9b273"
+        }
+      }
+    },
+    {
+      "id": "stepb_regbel_d_s1_en_early",
+      "plusargs": [
+        "+bin=verification/common/bitstream/corpus/regbel_d_s1.bin",
+        "+map=verification/common/bitstream/logic4_configmem.map",
+        "+wiring=verification/common/bitstream/corpus/regbel_d_s1.wiring",
+        "+design=regbel",
+        "+mutate"
+      ],
+      "control": {
+        "klt_exit": 0,
+        "result": "pass",
+        "baseline": "baseline: 9969 checks, 0 failures",
+        "bench_verdict": "PASS: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 0 failures; 16/16 perturbations detected, 1 reg_sel flips dropped by name)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:6273df71dff3ac8d6578998b6a8a235fa88b101fd315371f836d1ba9a890991b"
+      },
+      "timed": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1040 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 1711 failures, 0 perturbations survived)",
+        "annotation": {
+          "annotated": true,
+          "partial": true,
+          "corner": "typ",
+          "dropped": {
+            "iopath_cond_expression": 3912,
+            "iopath_cond_unsupported": 64,
+            "iopath_ifnone_edge_modpath": 32,
+            "timingcheck": 60,
+            "zero_delay_bus_port_source_interconnect": 366,
+            "zero_delay_internal_bus_net_interconnect": 155
+          },
+          "renamed_instances": 101,
+          "cond_path_wrappers": 0
+        },
+        "report": "reports/stepb_regbel_d_s1_en_early.json",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "compiled_netlist_sha256": "sha256:a8cbc8adf6dcb96fe99de28127295bbfa915ad58367ebdbd5f558d811d4259c9"
+      },
+      "negative_control": {
+        "klt_exit": 3,
+        "result": "fail",
+        "baseline": "baseline: 9969 checks, 1414 failures",
+        "bench_verdict": "FAIL: tb_logic_tile_3stage_bitstream[regbel] (135815 checks, 2316 failures, 0 perturbations survived)",
+        "timing": {
+          "edges": {
+            "n": 147566,
+            "gap": [
+              20.0,
+              20.0
+            ]
+          },
+          "data": {
+            "n": 57289,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "enable": {
+            "n": 30828,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "reset": {
+            "n": 21906,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "unused": {
+            "n": 109,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "cfg": {
+            "n": 33,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "flush": {
+            "n": 36,
+            "after": [
+              0.1,
+              0.1
+            ],
+            "before": [
+              19.9,
+              19.9
+            ]
+          },
+          "sample": {
+            "n": 103222,
+            "after": [
+              19.9,
+              19.9
+            ],
+            "before": [
+              0.1,
+              0.1
+            ]
+          }
+        },
+        "substitutions": {
+          "rtl/stepb/lut4_middle.v": "verification/stepb/negative_control/lut4_middle_en_early.v"
+        },
+        "source_sha256": {
+          "rtl/stepb/logic_tile_routed_3stage.v": "sha256:85cee05f2ef640b3b1c8e987c4f18d9d6f5ac5c1a68b5294df108d035d087aff",
+          "rtl/common/rtl/logic_tile_switch_matrix.v": "sha256:34f38f5837b7384e919dc4e21081124786600638aba41159379d95262636eb65",
+          "verification/stepb/negative_control/lut4_middle_en_early.v": "sha256:1eb2dc1b7f90673b0ce98cb260826d98cf0315bc8c4a0794d44b1be1bed37a8e",
+          "rtl/stepb/lut4_output.v": "sha256:800f446e218216aa80734ad46de64c33f058659fa51ad89a426a478726e9b273"
+        }
+      }
+    }
+  ]
+}

@@ -229,6 +229,10 @@ jobs:
         run: python3 -I measurements/item5-stepb/summarize.py --check
       - name: Step B SDF-annotated bitstream evidence
         run: python3 -I -m unittest discover -s measurements/item7-stepb
+      - name: Timed Step B bench against the shared bench (issue #407)
+        run: python3 -I -m unittest discover -s verification/stepb
+      - name: Step B 20 ns bitstream evidence
+        run: python3 -I -m unittest discover -s measurements/item7-stepb-20ns
 
   blinky:
     # Issue #144: the documented one-command blinky demo (./flow/blinky.sh,
